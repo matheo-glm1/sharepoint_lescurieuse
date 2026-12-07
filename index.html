@@ -288,6 +288,7 @@
   .page.wide { max-width: 1100px; }
   .page > h1 { margin-bottom: 1.4rem; }
   .users { list-style: none; padding: 0; margin: 0; }
+  .users-group { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1.1rem 0 .2rem; }
   .users > li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
   .users > li:last-child { border-bottom: none; }
   .users > li .row strong { word-break: break-all; color: var(--violet); }
@@ -731,8 +732,9 @@ alter table public.permissions drop constraint if exists permissions_grade_check
 alter table public.permissions add constraint permissions_grade_check
   check (grade is null or grade in ('visiteur', 'intervenant', 'travailleur'));
 -- Un accès concerne soit une personne, soit un grade
+-- (« not valid » : ne bloque pas une ré-exécution quand des accès par pôle existent ; la v4 remplace cette règle)
 alter table public.permissions drop constraint if exists permissions_who_check;
-alter table public.permissions add constraint permissions_who_check check ((email is null) <> (grade is null));
+alter table public.permissions add constraint permissions_who_check check ((email is null) <> (grade is null)) not valid;
 create unique index if not exists permissions_grade_folder
   on public.permissions (grade, folder_id) where folder_id is not null and grade is not null;
 create unique index if not exists permissions_grade_document
@@ -3024,9 +3026,13 @@ function usersView() {
 
   // Filtre de la liste : adresse, grade, pôle ou « admin »
   const q = S.memberFilter.trim().toLowerCase();
+  // Les administrateurs ont leur propre case : ils ne comptent dans aucun grade
   const shown = S.members.filter((m) => !q || m.email.includes(q) ||
-    (gradeLabel[m.grade] || "").toLowerCase() === q || (gradeLabel[m.grade] || "").toLowerCase().includes(q) ||
-    polesOf(m.email).some((p) => p.name.toLowerCase().includes(q)) || (q === "admin" && m.is_admin));
+    (!m.is_admin && (gradeLabel[m.grade] || "").toLowerCase().includes(q)) ||
+    polesOf(m.email).some((p) => p.name.toLowerCase().includes(q)) || (m.is_admin && "administrateur".includes(q)));
+  const shownAdmins = shown.filter((m) => m.is_admin);
+  const shownOthers = shown.filter((m) => !m.is_admin);
+  const adminCount = S.members.filter((m) => m.is_admin).length;
   const filterInput = h("input", { type: "search", placeholder: "Rechercher une personne, un grade ou un pôle…", value: S.memberFilter, id: "member-filter",
     "aria-label": "Rechercher une personne", oninput: (e) => {
       S.memberFilter = e.target.value;
@@ -3121,15 +3127,23 @@ function usersView() {
     h("section", { class: "card" },
       h("h2", {}, S.members.length + " personne" + (S.members.length > 1 ? "s invitées" : " invitée")),
       !S.needsMigration && h("div", { class: "row small filters" },
+        filterPill("Admin", h("span", { class: "badge admin" }, "Admin"), adminCount),
+        h("span", { class: "tabs-sep light" }),
         GRADES.map(([g, lbl]) => filterPill(lbl, h("span", { class: "badge grade-" + g }, lbl),
           S.members.filter((m) => !m.is_admin && m.grade === g).length)),
         polesOn && S.poles.length > 0 && h("span", { class: "tabs-sep light" }),
         polesOn && S.poles.map((p) => filterPill(p.name, h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name), membersOf(p.id).length))),
       h("div", { class: "users-tools" }, filterInput),
       shown.length === 0 && h("p", { class: "muted small" }, "Personne ne correspond à « " + S.memberFilter + " »."),
-      h("ul", { class: "users" }, shown.map((m) => {
+      [[shownAdmins, "Administrateurs"], [shownOthers, "Membres"]].map(([list, title]) => list.length > 0 && [
+        shownAdmins.length > 0 && shownOthers.length > 0 && h("h3", { class: "users-group" }, title + " · " + list.length),
+        h("ul", { class: "users" }, list.map(memberItem)),
+      ])));
+
+  function memberItem(m) {
         const perms = S.perms.filter((p) => p.email === m.email);
-        const gradeSel = !S.needsMigration && h("select", { class: "small", "aria-label": "Grade de " + m.email },
+        // Un administrateur a le contrôle total : ni grade ni pôle à régler
+        const gradeSel = !S.needsMigration && !m.is_admin && h("select", { class: "small", "aria-label": "Grade de " + m.email },
           GRADES.map(([g, lbl]) => h("option", { value: g, selected: m.grade === g }, lbl)));
         if (gradeSel) gradeSel.addEventListener("change", () => setMemberGrade(m, gradeSel.value));
         const isMe = m.email === S.me.email;
@@ -3147,7 +3161,7 @@ function usersView() {
             !isMe && h("button", { class: "small ghost", onclick: () => setMemberAdmin(m, !m.is_admin) },
               m.is_admin ? "Retirer admin" : "Rendre admin"),
             !isMe && h("button", { class: "small ghost danger", onclick: () => removeMember(m) }, "Retirer l'accès")),
-          polesOn && S.poles.length > 0 && h("div", { class: "pole-row" },
+          polesOn && !m.is_admin && S.poles.length > 0 && h("div", { class: "pole-row" },
             h("span", { class: "small muted" }, "Pôles :"),
             S.poles.map((p) => {
               const on = mine.includes(p.id);
@@ -3165,7 +3179,7 @@ function usersView() {
                   h("span", {}, label[p.folder_id || p.document_id] || "—"),
                   h("span", { class: "muted" }, roleLong[p.role]),
                   h("button", { class: "small ghost danger", onclick: () => revoke(p.id) }, "Retirer")))));
-      }))));
+  }
 }
 
 // Section toujours visible pour l'admin : copier le script de mise à jour (sous-dossiers + grades).
