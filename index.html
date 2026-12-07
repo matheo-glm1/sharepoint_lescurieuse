@@ -455,6 +455,30 @@
   .badge.lvl-editor { margin-left: 0; background: var(--gold); color: var(--violet); }
   .badge.lvl-full { margin-left: 0; background: var(--violet); color: var(--white); }
 
+  /* ---------- Pôles ---------- */
+  .badge.pole { margin-left: 0; }
+  .av.pole { border-radius: 9px; font-size: .68rem; text-transform: none; }
+  .pole-toggle { padding: .2rem .7rem; font-size: .8rem; font-weight: 500; border: 1.5px dashed currentColor; background: transparent; }
+  .pole-toggle:hover:not(:disabled) { background: var(--violet-mist); color: inherit; }
+  .pole-toggle.on { border-style: solid; font-weight: 600; }
+  .pole-toggle.on:hover:not(:disabled) { filter: brightness(.96); }
+  .pole-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .55rem 0 0 calc(30px + .7rem); }
+  .pole-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .6rem; }
+  .pole-list li { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--violet-mist); }
+  .pole-list .who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
+  .pole-list .who strong { color: var(--violet); }
+  .pole-list button.icon { padding: .3rem; }
+  .filters { gap: .35rem; margin-top: .3rem; }
+  .pill-filter { border-color: transparent; padding: .25rem .55rem; }
+  .pill-filter.on { border-color: var(--violet); background: var(--violet-mist); }
+  .pill-filter:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); }
+  .tabs-sep.light { background: var(--line-2); height: 18px; }
+  .grade-card.add-pole { justify-content: center; border-style: dashed; border-color: var(--line-2); color: var(--violet-2); box-shadow: none; font-weight: 500; border-radius: var(--r-sm); }
+  .grade-card.add-pole:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); border-color: var(--violet-2); }
+  table.grades tr.col-groups th { background: var(--white); color: var(--violet); font-size: .7rem; text-align: center; padding: .45rem 1rem; border-bottom: 1px solid var(--line); }
+  table.grades tr.col-groups th.poles-head, table.grades th.pole-col { background: #f3f8f5; }
+  table.grades tr.col-groups th + th { border-left: 2px solid var(--line); }
+
   /* ---------- Écrans moyens et petits ---------- */
   @media (max-width: 1150px) {
     .hide-md { display: none; }
@@ -788,6 +812,125 @@ drop policy if exists permissions_select on public.permissions;
 create policy permissions_select on public.permissions for select to authenticated
   using (public.perm_is_mine(email, grade) or public.is_admin());
 </script>
+<script type="text/plain" id="sql-v4">
+-- =====================================================================
+-- Mise à jour v4 : pôles (équipes : Communication, Pédagogie, Finance…)
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v3 (grades).
+-- Une personne peut faire partie de plusieurs pôles ; un accès peut être donné
+-- à une personne, à un grade OU à un pôle. Un dossier reste invisible pour qui n'y a aucun accès.
+-- =====================================================================
+
+create table if not exists public.poles (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null unique check (length(trim(name)) > 0),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.member_poles (
+  email   text not null references public.members (email) on delete cascade on update cascade,
+  pole_id uuid not null references public.poles (id) on delete cascade,
+  primary key (email, pole_id)
+);
+
+alter table public.permissions add column if not exists pole_id uuid references public.poles (id) on delete cascade;
+-- Un accès concerne soit une personne, soit un grade, soit un pôle
+alter table public.permissions drop constraint if exists permissions_who_check;
+alter table public.permissions add constraint permissions_who_check
+  check ((email is not null)::int + (grade is not null)::int + (pole_id is not null)::int = 1);
+create unique index if not exists permissions_pole_folder
+  on public.permissions (pole_id, folder_id) where folder_id is not null and pole_id is not null;
+create unique index if not exists permissions_pole_document
+  on public.permissions (pole_id, document_id) where document_id is not null and pole_id is not null;
+
+-- Cet accès me concerne-t-il ? (mon adresse, mon grade ou l'un de mes pôles)
+create or replace function public.perm_is_mine(p_email text, p_grade text, p_pole uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(p_email = public.my_email(), false)
+      or coalesce(p_grade = public.my_grade(), false)
+      or (p_pole is not null and exists (
+            select 1 from public.member_poles mp
+            where mp.pole_id = p_pole and mp.email = public.my_email()));
+$$;
+
+create or replace function public.folder_role(f uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.is_admin() then 'editor'
+    else (
+      with recursive anc as (
+        select id, parent_id, 0 as depth from public.folders where id = f
+        union all
+        select p.id, p.parent_id, anc.depth + 1
+        from public.folders p join anc on p.id = anc.parent_id
+        where anc.depth < 50
+      )
+      select case when bool_or(role = 'editor') then 'editor'
+                  when count(*) > 0 then 'viewer' end
+      from public.permissions
+      where public.perm_is_mine(email, grade, pole_id) and folder_id in (select id from anc)
+    )
+  end;
+$$;
+
+create or replace function public.doc_role(d uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.is_admin() then 'editor'
+    else (
+      select case when bool_or(r = 'editor') then 'editor'
+                  when count(*) > 0 then 'viewer' end
+      from (
+        select p.role as r from public.permissions p
+        where public.perm_is_mine(p.email, p.grade, p.pole_id) and p.document_id = d
+        union all
+        select public.folder_role(doc.folder_id) from public.documents doc
+        where doc.id = d and doc.folder_id is not null
+      ) x
+      where r is not null
+    )
+  end;
+$$;
+
+create or replace function public.folder_visible(f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.folder_role(f) is not null or exists (
+    with recursive sub as (
+      select id, 0 as depth from public.folders where id = f
+      union all
+      select c.id, sub.depth + 1
+      from public.folders c join sub on c.parent_id = sub.id
+      where sub.depth < 50
+    )
+    select 1
+    from public.permissions p
+    left join public.documents doc on doc.id = p.document_id
+    where public.perm_is_mine(p.email, p.grade, p.pole_id)
+      and (p.folder_id in (select id from sub) or doc.folder_id in (select id from sub))
+  );
+$$;
+
+-- Chacun voit les accès qui le concernent (personnels, de son grade ou de ses pôles) ; l'admin voit tout
+drop policy if exists permissions_select on public.permissions;
+create policy permissions_select on public.permissions for select to authenticated
+  using (public.perm_is_mine(email, grade, pole_id) or public.is_admin());
+
+-- Pôles : tout le monde voit leur nom ; seul l'admin les crée, renomme, supprime
+alter table public.poles        enable row level security;
+alter table public.member_poles enable row level security;
+drop policy if exists poles_select on public.poles;
+drop policy if exists poles_admin  on public.poles;
+create policy poles_select on public.poles for select to authenticated using (true);
+create policy poles_admin  on public.poles for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+-- Appartenance aux pôles : chacun voit les siennes ; seul l'admin les modifie
+drop policy if exists member_poles_select on public.member_poles;
+drop policy if exists member_poles_admin  on public.member_poles;
+create policy member_poles_select on public.member_poles for select to authenticated
+  using (email = public.my_email() or public.is_admin());
+create policy member_poles_admin  on public.member_poles for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.poles, public.member_poles to authenticated;
+</script>
 <script type="text/plain" id="sql-v2">
 -- =====================================================================
 -- Mise à jour v2 : sous-dossiers (dossiers dans des dossiers)
@@ -930,7 +1073,27 @@ const roleLabel = { viewer: "Lecture", editor: "Modification" };
 const GRADES = [["visiteur", "Visiteur"], ["intervenant", "Intervenant"], ["travailleur", "Travailleur"]];
 const gradeLabel = Object.fromEntries(GRADES);
 // Libellé de "qui" reçoit un accès : une personne ou un grade
-function whoLabel(p) { return p.email || "Grade " + (gradeLabel[p.grade] || p.grade); }
+function whoLabel(p) {
+  if (p.email) return p.email;
+  if (p.pole_id) return "Pôle " + ((poleById(p.pole_id) || {}).name || "?");
+  return "Grade " + (gradeLabel[p.grade] || p.grade);
+}
+
+// ----- Pôles -----
+function poleById(id) { return S.poles.find((p) => p.id === id) || null; }
+function polesOf(email) { const ids = S.memberPoles.filter((x) => x.email === email).map((x) => x.pole_id); return S.poles.filter((p) => ids.includes(p.id)); }
+function membersOf(poleId) { return S.memberPoles.filter((x) => x.pole_id === poleId).map((x) => x.email); }
+// Une couleur différente par pôle (teinte pastel + texte foncé), dans l'ordre alphabétique des pôles
+const POLE_COLORS = [["#DCEBFB", "#1d4f8a"], ["#D7EFE3", "#1f6b46"], ["#FBE3D2", "#8a4313"], ["#F2C4CE", "#7a2738"], ["#E6DDFB", "#4A2FA0"], ["#FBF3D6", "#7a5f08"], ["#D6F1F3", "#11616a"]];
+function poleColor(p) {
+  const i = S.poles.findIndex((x) => x.id === p.id);
+  return POLE_COLORS[(i < 0 ? 0 : i) % POLE_COLORS.length];
+}
+function poleStyle(p, on) { const [bg, fg] = poleColor(p); return on ? "background:" + bg + ";color:" + fg + ";border-color:" + bg : "color:" + fg; }
+function poleAvatar(p) {
+  const [bg, fg] = poleColor(p);
+  return h("span", { class: "av pole", title: "Pôle " + p.name, style: "background:" + bg + ";color:" + fg }, p.name.slice(0, 2));
+}
 // Libellés longs (menus de partage)
 const roleLong = { viewer: "Peut consulter", editor: "Peut modifier" };
 
@@ -1092,6 +1255,10 @@ const S = {
   permDocs: "folders", // onglet Autorisations : "folders" | "all"
   permOpen: new Set(), // dossiers dont on affiche les documents (onglet Autorisations)
   permCheck: null,     // « Vérifier les accès » d'une personne (adresse)
+  poles: [],           // { id, name }
+  memberPoles: [],     // { email, pole_id }
+  noPoles: false,      // base pas encore mise à jour (v4)
+  invitePoles: [],     // pôles choisis pour les personnes invitées
 };
 
 const GUIDE_KEY = "depot-documents-guide-vu";
@@ -1123,7 +1290,8 @@ function folderPath(id) { return ancestors(id).map((f) => f.name).join(" / "); }
 // ----- Droits calculés côté page, uniquement pour afficher les bons boutons -----
 // La vraie protection est appliquée par la base de données.
 function myPerms() {
-  return S.perms.filter((p) => p.email === S.me.email || (!!p.grade && p.grade === S.me.grade));
+  const poles = S.memberPoles.filter((x) => x.email === S.me.email).map((x) => x.pole_id);
+  return S.perms.filter((p) => p.email === S.me.email || (!!p.grade && p.grade === S.me.grade) || (!!p.pole_id && poles.includes(p.pole_id)));
 }
 function maxRole(a, b) { return a === "editor" || b === "editor" ? "editor" : a || b || null; }
 function folderRole(fid) {
@@ -1282,10 +1450,13 @@ async function signOut() {
 
 async function loadData() {
   const sb = S.sb;
-  const [f, p] = await Promise.all([
+  let [f, p] = await Promise.all([
     sb.from("folders").select("id, name, parent_id").order("name"),
-    sb.from("permissions").select("id, email, grade, folder_id, document_id, role"),
+    sb.from("permissions").select("id, email, grade, pole_id, folder_id, document_id, role"),
   ]);
+  // Base sans pôles (mise à jour v4 pas encore lancée) : on relit sans la colonne pole_id
+  S.noPoles = !!(p.error && p.error.code === "42703");
+  if (S.noPoles) p = await sb.from("permissions").select("id, email, grade, folder_id, document_id, role");
   // Base installée avant les mises à jour : colonnes absentes (code 42703)
   const noFolders = !!(f.error && f.error.code === "42703");
   const noGrades = !!(p.error && p.error.code === "42703");
@@ -1297,6 +1468,16 @@ async function loadData() {
     ? check(await sb.from("permissions").select("id, email, folder_id, document_id, role")) || []
     : check(p) || [];
   if (S.folderId && !folderById(S.folderId)) S.folderId = null;
+
+  // Pôles (chacun voit tous les noms, et ses propres appartenances ; l'admin voit tout)
+  if (!S.noPoles) {
+    const [pl, mp] = await Promise.all([
+      sb.from("poles").select("id, name").order("name"),
+      sb.from("member_poles").select("email, pole_id"),
+    ]);
+    if (pl.error || mp.error) { S.noPoles = true; S.poles = []; S.memberPoles = []; }
+    else { S.poles = pl.data || []; S.memberPoles = mp.data || []; }
+  } else { S.poles = []; S.memberPoles = []; }
 
   let q = sb.from("documents").select("*").order("name");
   q = S.folderId ? q.eq("folder_id", S.folderId) : q.is("folder_id", null);
@@ -1546,10 +1727,10 @@ async function deleteFolder(f) {
 // Actions : droits et utilisateurs (admin)
 // ====================================================================
 
-// who : { email } pour une personne, ou { grade } pour tout un grade. role null = retirer l'accès.
+// who : { email } pour une personne, { grade } pour tout un grade, { pole_id } pour tout un pôle. role null = retirer l'accès.
 function grant(target, who, role) {
   const col = target.kind === "folder" ? "folder_id" : "document_id";
-  const key = who.grade ? "grade" : "email";
+  const key = who.grade ? "grade" : who.pole_id ? "pole_id" : "email";
   return run(null, async () => {
     // Remplace l'éventuel accès existant sur cette cible
     check(await S.sb.from("permissions").delete().eq(key, who[key]).eq(col, target.id));
@@ -1575,6 +1756,8 @@ function inviteMembers(emails, isAdmin, grade) {
   run("Invitation…", async () => {
     const rows = fresh.map((email) => S.needsMigration ? { email, is_admin: isAdmin } : { email, is_admin: isAdmin, grade });
     check(await S.sb.from("members").insert(rows));
+    const poles = S.noPoles ? [] : S.invitePoles.filter((id) => poleById(id));
+    if (poles.length) check(await S.sb.from("member_poles").insert(fresh.flatMap((email) => poles.map((pole_id) => ({ email, pole_id })))));
     S.invites = fresh;
     S.inviteDraft = [];
     return (fresh.length > 1 ? fresh.length + " personnes invitées." : fresh[0] + " est invité(e).") +
@@ -1614,6 +1797,41 @@ function shareMessage(t, role) {
     (t.kind === "folder" ? "Le dossier « " : "Le document « ") + t.name + " » vient d'être partagé avec vous sur l'espace documents des Curieuses" +
     " (" + roleLong[role || "viewer"].toLowerCase() + ").\n\n" +
     "Pour l'ouvrir :\n" + targetLink(t) + "\n";
+}
+
+// ----- Pôles : création, renommage, suppression, appartenance -----
+function createPole(name) {
+  name = name.trim();
+  if (!name) return;
+  if (S.poles.some((p) => p.name.toLowerCase() === name.toLowerCase())) { S.error = "Ce pôle existe déjà."; return updateToasts(); }
+  run("Création du pôle…", async () => {
+    check(await S.sb.from("poles").insert({ name }));
+    return "Pôle « " + name + " » créé. Ajoutez-y des membres, puis ouvrez-lui des dossiers dans Autorisations.";
+  });
+}
+async function renamePole(p) {
+  const name = await ask({ title: "Renommer le pôle", value: p.name, okLabel: "Renommer" });
+  if (!name || name === p.name) return;
+  run("Renommage…", async () => { check(await S.sb.from("poles").update({ name }).eq("id", p.id)); });
+}
+async function deletePole(p) {
+  const n = membersOf(p.id).length;
+  const a = S.perms.filter((x) => x.pole_id === p.id).length;
+  if (!await ask({ title: "Supprimer le pôle « " + p.name + " » ?",
+    message: "Ses " + plural(n, "membre") + " restent inscrits, mais perdent les " + plural(a, "accès") +
+      " donnés au pôle. Les dossiers et documents ne sont pas supprimés.", okLabel: "Supprimer le pôle", danger: true })) return;
+  run("Suppression du pôle…", async () => {
+    check(await S.sb.from("poles").delete().eq("id", p.id));
+    if (S.memberFilter.toLowerCase() === p.name.toLowerCase()) S.memberFilter = "";
+    return "Pôle « " + p.name + " » supprimé.";
+  });
+}
+function togglePole(email, p, on) {
+  run(null, async () => {
+    if (on) check(await S.sb.from("member_poles").insert({ email, pole_id: p.id }));
+    else check(await S.sb.from("member_poles").delete().eq("email", email).eq("pole_id", p.id));
+    return on ? email + " ajouté(e) au pôle " + p.name + "." : email + " retiré(e) du pôle " + p.name + ".";
+  });
 }
 
 function setMemberGrade(m, grade) {
@@ -1793,8 +2011,7 @@ function renderMessage(title, text, withSignOut) {
 
 function renderSetup() {
   const sqlTemplate = document.getElementById("sql").textContent.trim() + "\n\n" +
-    document.getElementById("sql-v2").textContent.trim() + "\n\n" +
-    document.getElementById("sql-v3").textContent.trim();
+    updateSql();
   const sqlBox = h("textarea", { rows: 12, readOnly: true });
   const adminInput = h("input", { type: "email", class: "grow", placeholder: "votre.adresse@exemple.fr" });
   const updateSql = () => {
@@ -2023,7 +2240,7 @@ function guideCard() {
     " des fichiers en les glissant sur la page, ou avec le bouton « Déposer des fichiers ». Le crayon renomme, la corbeille supprime."));
   if (S.me.is_admin) steps.push(h("li", {}, h("strong", {}, "Partagez"),
     " : bouton « Partager » sur un dossier ou un document, tapez une ou plusieurs adresses — les nouvelles personnes sont invitées automatiquement. " +
-    "Pour régler un grade entier (dossiers et documents), utilisez l'onglet « Autorisations »."));
+    "Pour ouvrir un dossier à tout un grade ou à un pôle (Communication, Pédagogie…), utilisez l'onglet « Autorisations »."));
   steps.push(h("li", {}, h("strong", {}, "Envoyez un lien"),
     " : « Copier le lien » donne l'adresse directe d'un dossier ou d'un document. Seules les personnes qui y ont accès pourront l'ouvrir."));
   return h("section", { class: "guide reveal" },
@@ -2060,13 +2277,14 @@ function effectiveAccess(m, kind, id, folderId) {
   const chain = (kind === "folder" ? ancestors(id) : ancestors(folderId)).map((f) => f.id);
   let best = null;
   for (const p of S.perms) {
-    const mine = p.email === m.email || (!!p.grade && p.grade === m.grade);
+    const mine = p.email === m.email || (!!p.grade && p.grade === m.grade) ||
+      (!!p.pole_id && S.memberPoles.some((x) => x.email === m.email && x.pole_id === p.pole_id));
     if (!mine) continue;
     const onItem = kind === "folder" ? p.folder_id === id : p.document_id === id;
     const inherited = !onItem && p.folder_id && chain.includes(p.folder_id);
     if (!onItem && !inherited) continue;
     if (best && RANK[best.role] >= RANK[p.role]) continue;
-    const who = p.grade ? "grade " + gradeLabel[p.grade] : "accès personnel";
+    const who = p.grade ? "grade " + gradeLabel[p.grade] : p.pole_id ? "pôle " + ((poleById(p.pole_id) || {}).name || "") : "accès personnel";
     best = { role: p.role, via: inherited ? who + ", hérité de « " + (folderById(p.folder_id) || {}).name + " »" : who };
   }
   return best || { role: null, via: "" };
@@ -2086,12 +2304,16 @@ function gradesView() {
   Object.values(docsIn).forEach((l) => l.sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true })));
   const showDocs = (fid) => mode === "all" || S.permOpen.has(fid);
 
-  const directGrade = (kind, id, g) => {
-    const p = S.perms.find((x) => x.grade === g && (kind === "folder" ? x.folder_id === id : x.document_id === id));
+  // Colonnes : les 3 grades, puis un pôle par colonne
+  const cols = GRADES.map(([g, lbl]) => ({ field: "grade", val: g, label: lbl, kind: "grade" }))
+    .concat(S.noPoles ? [] : S.poles.map((pl) => ({ field: "pole_id", val: pl.id, label: pl.name, kind: "pole", pole: pl })));
+  const nPoles = cols.length - GRADES.length;
+  const directGrade = (kind, id, c) => {
+    const p = S.perms.find((x) => x[c.field] === c.val && (kind === "folder" ? x.folder_id === id : x.document_id === id));
     return p ? p.role : "";
   };
   // Le plus fort des accès venant des dossiers au-dessus
-  const inheritedGrade = (chainIds, g) => bestRole(chainIds.map((fid) => directGrade("folder", fid, g)).filter(Boolean));
+  const inheritedGrade = (chainIds, c) => bestRole(chainIds.map((fid) => directGrade("folder", fid, c)).filter(Boolean));
   const peopleOn = (kind, id) => S.perms.filter((p) => p.email && (kind === "folder" ? p.folder_id === id : p.document_id === id)).length;
 
   // ----- Lignes du tableau -----
@@ -2112,7 +2334,7 @@ function gradesView() {
     }
   }
 
-  const cell = (r, g) => {
+  const cell = (r, g) => { // g : une colonne (grade ou pôle)
     const it = r.item;
     const chainIds = r.kind === "folder" ? ancestors(it.id).slice(0, -1).map((f) => f.id) : ancestors(it.folder_id).map((f) => f.id);
     const value = directGrade(r.kind, it.id, g);
@@ -2120,12 +2342,12 @@ function gradesView() {
     const useless = value && inh && RANK[inh] >= RANK[value];
     const sel = h("select", {
       class: "grade-select" + (value ? " set-" + value : inh ? " inherited" : ""),
-      "aria-label": "Accès du grade " + gradeLabel[g] + " sur " + it.name,
+      "aria-label": "Accès " + (g.kind === "grade" ? "du grade " : "du pôle ") + g.label + " sur " + it.name,
     },
       h("option", { value: "", selected: !value }, inh ? "↳ " + roleLabel[inh] : "Aucun"),
       h("option", { value: "viewer", selected: value === "viewer" }, roleLabel.viewer),
       h("option", { value: "editor", selected: value === "editor" }, roleLabel.editor));
-    sel.addEventListener("change", () => grant({ kind: r.kind, id: it.id }, { grade: g }, sel.value || null));
+    sel.addEventListener("change", () => grant({ kind: r.kind, id: it.id }, { [g.field]: g.val }, sel.value || null));
     return h("td", {}, sel,
       useless ? h("div", { class: "inherit-note warn" }, "Déjà hérité : sans effet")
         : !value && inh ? h("div", { class: "inherit-note" }, "hérité du dossier parent") : "");
@@ -2197,10 +2419,13 @@ function gradesView() {
         h("p", {}, l.can), h("p", { class: "muted" }, l.cant)))),
       h("h3", {}, "Comment les accès s'appliquent"),
       h("ol", { class: "rules" },
+        h("li", {}, h("strong", {}, "Grades et pôles. "), "Le grade dit la place de la personne dans l'association (Visiteur, Intervenant, Travailleur) ; " +
+          "le pôle dit son équipe (Communication, Pédagogie…). Ouvrez les dossiers de travail d'une équipe à son pôle seulement : " +
+          "ceux qui n'y ont aucun accès ne voient même pas qu'ils existent."),
         h("li", {}, h("strong", {}, "Héritage. "), "Un accès donné sur un dossier s'applique à tous ses sous-dossiers et à tous ses documents."),
-        h("li", {}, h("strong", {}, "Accès sur un document. "), "Vous pouvez ouvrir un seul document à un grade sans ouvrir tout le dossier : affichez « Dossiers et documents » et réglez la ligne du document."),
-        h("li", {}, h("strong", {}, "On ajoute, on ne retire pas. "), "Un accès hérité ne peut pas être réduit sur un sous-dossier ou un document. Pour cacher un document à un grade, rangez-le dans un dossier auquel ce grade n'a pas accès."),
-        h("li", {}, h("strong", {}, "Le plus élevé l'emporte. "), "Une personne cumule l'accès de son grade et ses accès personnels (bouton Partager) : c'est le niveau le plus élevé qui compte."),
+        h("li", {}, h("strong", {}, "Accès sur un document. "), "Vous pouvez ouvrir un seul document à un grade ou à un pôle sans ouvrir tout le dossier : affichez « Dossiers et documents » et réglez la ligne du document."),
+        h("li", {}, h("strong", {}, "On ajoute, on ne retire pas. "), "Un accès hérité ne peut pas être réduit sur un sous-dossier ou un document. Pour cacher un document à un grade ou à un pôle, rangez-le dans un dossier auquel il n'a pas accès."),
+        h("li", {}, h("strong", {}, "Le plus élevé l'emporte. "), "Une personne cumule l'accès de son grade, de ses pôles et ses accès personnels (bouton Partager) : c'est le niveau le plus élevé qui compte."),
         h("li", {}, h("strong", {}, "Administrateurs. "), "Ils ont le contrôle total sur tout, sans réglage."))),
 
     // Grades
@@ -2208,7 +2433,15 @@ function gradesView() {
       gradeAvatar(g),
       h("span", { class: "who" }, h("strong", {}, lbl), h("small", {}, GRADE_HINT[g])),
       h("button", { class: "link small", title: "Voir les membres de ce grade", onclick: () => { S.memberFilter = lbl; setView("users"); } },
-        plural(count(g), "personne"))))),
+        plural(count(g), "personne")))),
+      !S.noPoles && S.poles.map((pl) => h("div", { class: "grade-card" },
+        poleAvatar(pl),
+        h("span", { class: "who" }, h("strong", {}, pl.name), h("small", {}, "Pôle")),
+        h("button", { class: "link small", title: "Voir les membres de ce pôle", onclick: () => { S.memberFilter = pl.name; setView("users"); } },
+          plural(membersOf(pl.id).length, "membre")))),
+      !S.noPoles && h("button", { class: "grade-card add-pole", onclick: () => setView("users") },
+        icon("plus"), S.poles.length ? "Gérer les pôles" : "Créer des pôles (Communication, Pédagogie…)")),
+    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
 
     h("div", { class: "perm-tools" }, search, seg, checkSel),
     checkM && h("p", { class: "info small" }, icon("info"),
@@ -2217,17 +2450,24 @@ function gradesView() {
     rows.length === 0
       ? h("div", { class: "empty" }, q ? "Aucun dossier ni document ne correspond à « " + S.permQuery + " »." : "Aucun dossier. Créez d'abord des dossiers dans l'onglet Documents.")
       : h("div", { class: "table-wrap scroll" },
-          h("table", { class: "docs grades" },
-            h("thead", {}, h("tr", {},
-              h("th", {}, "Élément"),
-              GRADES.map(([g, lbl]) => h("th", {}, h("span", { class: "badge grade-" + g }, lbl))),
-              checkM && h("th", { class: "check-col" }, "Accès de " + checkM.email.split("@")[0]))),
+          h("table", { class: "docs grades", style: "min-width:" + (300 + cols.length * 165 + (checkM ? 220 : 0)) + "px" },
+            h("thead", {},
+              nPoles > 0 && h("tr", { class: "col-groups" },
+                h("th", {}), h("th", { colSpan: GRADES.length }, "Grades"),
+                h("th", { colSpan: nPoles, class: "poles-head" }, "Pôles"),
+                checkM && h("th", { class: "check-col" })),
+              h("tr", {},
+                h("th", {}, "Élément"),
+                cols.map((c) => h("th", { class: c.kind === "pole" ? "pole-col" : "" }, c.kind === "grade"
+                  ? h("span", { class: "badge grade-" + c.val }, c.label)
+                  : h("span", { class: "badge pole", style: poleStyle(c.pole, true) }, c.label))),
+                checkM && h("th", { class: "check-col" }, "Accès de " + checkM.email.split("@")[0]))),
             h("tbody", {}, rows.map((r) => r.kind === "group"
-              ? h("tr", { class: "group-row" }, h("td", { colSpan: 4 + (checkM ? 1 : 0) }, r.label))
+              ? h("tr", { class: "group-row" }, h("td", { colSpan: 1 + cols.length + (checkM ? 1 : 0) }, r.label))
               : h("tr", { class: r.kind === "document" ? "doc-row" : "" },
-                  firstCell(r), GRADES.map(([g]) => cell(r, g)), checkCell(r)))))),
+                  firstCell(r), cols.map((c) => cell(r, c)), checkCell(r)))))),
     h("p", { class: "muted small" },
-      "Pour donner un accès à une seule personne en plus de son grade, cliquez sur l'icône Partager d'une ligne."));
+      "Pour donner un accès à une seule personne en plus de son grade et de ses pôles, cliquez sur l'icône Partager d'une ligne."));
 }
 
 // ====================================================================
@@ -2238,7 +2478,7 @@ function settingsView() {
   const linkInput = h("input", { type: "url", class: "grow", placeholder: "https://mon-depot.netlify.app", value: link || "" });
   return h("main", { class: "page" },
     h("h1", {}, "Paramètres"),
-    S.needsMigration && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
+    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
     h("section", { class: "card stack" },
       h("h2", {}, "Adresse du site"),
       SITE_URL
@@ -2354,14 +2594,20 @@ function header() {
         h("button", { class: "icon", title: "Déconnexion", "aria-label": "Déconnexion", onclick: signOut }, icon("logout")))));
 }
 
-// Encadré affiché à l'admin tant que la mise à jour "sous-dossiers" n'a pas été lancée
+// Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
+function updateSql() {
+  return ["sql-v2", "sql-v3", "sql-v4"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+}
+function needsUpdate() { return S.needsMigration || S.noPoles; }
+
+// Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
-  if (!S.needsMigration || !S.me.is_admin) return null;
-  const sql = document.getElementById("sql-v2").textContent.trim() + "\n\n" +
-    document.getElementById("sql-v3").textContent.trim();
+  if (!needsUpdate() || !S.me.is_admin) return null;
+  const sql = updateSql();
   return h("div", { class: "info stack", style: "display:flex" },
     h("div", { class: "row" }, icon("info"),
-      h("strong", {}, "Mise à jour de la base nécessaire (sous-dossiers et grades)")),
+      h("strong", {}, S.needsMigration ? "Mise à jour de la base nécessaire (sous-dossiers, grades et pôles)"
+        : "Mise à jour de la base nécessaire pour activer les pôles")),
     h("span", { class: "small" },
       "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). " +
       "Vos dossiers et documents actuels sont conservés."),
@@ -2617,14 +2863,15 @@ function accessSummary(f) {
   const perms = S.perms.filter((p) => chain.includes(p.folder_id));
   const grades = GRADES.map(([g]) => g).filter((g) => perms.some((p) => p.grade === g));
   const people = [...new Set(perms.filter((p) => p.email).map((p) => p.email))];
-  const names = grades.map((g) => gradeLabel[g]);
+  const poles = S.poles.filter((pl) => perms.some((p) => p.pole_id === pl.id));
+  const names = grades.map((g) => gradeLabel[g]).concat(poles.map((pl) => "pôle " + pl.name));
   if (people.length) names.push(people.length + " personne" + (people.length > 1 ? "s" : ""));
   const txt = names.length
     ? "Visible par " + (names.length > 1 ? names.slice(0, -1).join(", ") + " et " + names[names.length - 1] : names[0])
     : "Réservé aux administrateurs pour l'instant";
   return h("div", { class: "hero-access" },
-    (grades.length || people.length) && h("span", { class: "stack-av" },
-      grades.map(gradeAvatar), people.slice(0, 4).map((e) => avatar(e))),
+    (grades.length || poles.length || people.length) && h("span", { class: "stack-av" },
+      grades.map(gradeAvatar), poles.map(poleAvatar), people.slice(0, 4).map((e) => avatar(e))),
     h("span", { class: "txt" }, txt),
     h("button", { class: "small", onclick: () => { S.share = { kind: "folder", id: f.id, name: f.name }; render(); } }, icon("share"), "Partager"));
 }
@@ -2695,7 +2942,7 @@ function shareDialog() {
     sel.addEventListener("change", () => sel.value ? grant(t, { email: p.email }, sel.value) : revoke(p.id));
     return h("li", {}, avatar(p.email),
       h("span", { class: "who" }, h("strong", {}, p.email),
-        h("small", {}, m ? "Grade " + (gradeLabel[m.grade] || "—") : "Retirée des utilisateurs")),
+        h("small", {}, m ? "Grade " + (gradeLabel[m.grade] || "—") + polesOf(p.email).map((pl) => " · " + pl.name).join("") : "Retirée des membres")),
       sel);
   };
   const inheritedPeople = inherited.filter((p) => p.email && !direct.some((d) => d.email === p.email));
@@ -2713,6 +2960,21 @@ function shareDialog() {
       sel);
   };
 
+  // ----- Par pôle -----
+  const poleRow = (pl) => {
+    const cur = onTarget.find((x) => x.pole_id === pl.id);
+    const value = cur ? cur.role : "";
+    const inh = inherited.filter((p) => p.pole_id === pl.id).reduce((r, p) => maxRole(r, p.role), null);
+    const sel = h("select", { "aria-label": "Accès du pôle " + pl.name },
+      h("option", { value: "", selected: !value }, inh ? "Hérité : " + roleLong[inh].toLowerCase() : "Aucun accès"),
+      ["viewer", "editor"].map((x) => h("option", { value: x, selected: value === x }, roleLong[x])));
+    sel.addEventListener("change", () => grant(t, { pole_id: pl.id }, sel.value || null));
+    const n = membersOf(pl.id).length;
+    return h("li", {}, poleAvatar(pl),
+      h("span", { class: "who" }, h("strong", {}, pl.name), h("small", {}, plural(n, "membre"))),
+      sel);
+  };
+
   return h("div", { class: "overlay", onclick: closeShare },
     h("div", { class: "dialog share", role: "dialog", "aria-modal": "true", "aria-label": "Partager " + t.name, onclick: (e) => e.stopPropagation() },
       h("div", { class: "dialog-head" },
@@ -2722,7 +2984,7 @@ function shareDialog() {
       h("h3", {}, "Personnes ayant accès"),
       direct.length === 0 && inheritedPeople.length === 0
         ? h("p", { class: "muted small" }, "Aucune personne en particulier. " +
-            (t.kind === "folder" ? "Les accès par grade ci-dessous s'appliquent." : "Les accès du dossier s'appliquent."))
+            (t.kind === "folder" ? "Les accès par grade et par pôle ci-dessous s'appliquent." : "Les accès du dossier s'appliquent."))
         : h("ul", { class: "people" },
             direct.map(personRow),
             inheritedPeople.map((p) => h("li", {}, avatar(p.email),
@@ -2731,6 +2993,13 @@ function shareDialog() {
       !S.needsMigration && [
         h("h3", {}, "Accès par grade"),
         h("ul", { class: "people" }, GRADES.map(gradeRow)),
+      ],
+      !S.noPoles && [
+        h("h3", {}, "Accès par pôle"),
+        S.poles.length
+          ? h("ul", { class: "people" }, S.poles.map(poleRow))
+          : h("p", { class: "muted small" }, "Aucun pôle pour l'instant. ",
+              h("button", { class: "link small", onclick: () => { closeShare(); setView("users"); } }, "Créer des pôles dans Membres")),
       ],
       h("p", { class: "muted small", style: "margin:.8rem 0 0" },
         "Les administrateurs ont accès à tout. " +
@@ -2747,15 +3016,18 @@ function usersView() {
   const label = {};
   S.folders.forEach((f) => (label[f.id] = "📁 " + folderPath(f.id)));
   S.allDocs.forEach((d) => (label[d.id] = "📄 " + d.name));
+  const polesOn = !S.noPoles;
 
   const chips = chipInput(S.inviteDraft, { placeholder: "Une ou plusieurs adresses (vous pouvez coller une liste)…" });
   const adminBox = h("input", { type: "checkbox" });
   const gradeSelect = h("select", { "aria-label": "Grade" }, GRADES.map(([g, lbl]) => h("option", { value: g }, lbl)));
 
-  // Filtre de la liste
+  // Filtre de la liste : adresse, grade, pôle ou « admin »
   const q = S.memberFilter.trim().toLowerCase();
-  const shown = S.members.filter((m) => !q || m.email.includes(q) || (gradeLabel[m.grade] || "").toLowerCase().includes(q) || (q === "admin" && m.is_admin));
-  const filterInput = h("input", { type: "search", placeholder: "Rechercher une personne ou un grade…", value: S.memberFilter, id: "member-filter",
+  const shown = S.members.filter((m) => !q || m.email.includes(q) ||
+    (gradeLabel[m.grade] || "").toLowerCase() === q || (gradeLabel[m.grade] || "").toLowerCase().includes(q) ||
+    polesOf(m.email).some((p) => p.name.toLowerCase().includes(q)) || (q === "admin" && m.is_admin));
+  const filterInput = h("input", { type: "search", placeholder: "Rechercher une personne, un grade ou un pôle…", value: S.memberFilter, id: "member-filter",
     "aria-label": "Rechercher une personne", oninput: (e) => {
       S.memberFilter = e.target.value;
       const pos = e.target.selectionStart;
@@ -2763,18 +3035,35 @@ function usersView() {
       const el = document.getElementById("member-filter");
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
     } });
+  const filterPill = (key, content, n) => h("button", {
+    class: "small pill-filter" + (q === key.toLowerCase() ? " on" : ""),
+    onclick: () => { S.memberFilter = q === key.toLowerCase() ? "" : key; render(); } }, content, " " + n);
 
+  // Pôles choisis pour les personnes invitées
+  const invitePoles = polesOn && S.poles.length > 0 && h("div", { class: "row small" },
+    h("span", { class: "muted" }, "Pôles :"),
+    S.poles.map((p) => {
+      const on = S.invitePoles.includes(p.id);
+      return h("button", { type: "button", class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
+        onclick: () => { S.invitePoles = on ? S.invitePoles.filter((x) => x !== p.id) : [...S.invitePoles, p.id]; render(); } },
+        on ? "✓ " : "+ ", p.name);
+    }));
+
+  const newPoleInput = h("input", { type: "text", class: "grow", placeholder: "Nom du pôle (ex. Communication)", maxLength: 60 });
   const invites = S.invites;
   return h("main", { class: "page" },
     h("h1", {}, "Membres"),
-    S.needsMigration && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
+    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
     !siteLink() && h("p", { class: "info small" }, icon("info"),
       h("span", {}, "Le site n'a pas encore d'adresse en ligne : les invitations demanderont d'ouvrir un fichier joint. ",
         h("button", { class: "link small", onclick: () => setView("settings") }, "Régler l'adresse dans Paramètres"))),
+
+    // ----- Inviter -----
     h("section", { class: "card stack" },
       h("h2", {}, "Inviter des personnes"),
       h("p", { class: "muted small" },
-        "Tapez ou collez une ou plusieurs adresses, choisissez leur grade, puis envoyez-leur le message qui s'affiche. " +
+        "Tapez ou collez une ou plusieurs adresses, choisissez leur grade" + (polesOn ? " et leurs pôles" : "") +
+        ", puis envoyez-leur le message qui s'affiche. " +
         "Astuce : pour inviter quelqu'un directement sur un dossier, utilisez plutôt « Partager » sur ce dossier."),
       h("form", { class: "share-form", onsubmit: (e) => {
         e.preventDefault();
@@ -2785,6 +3074,7 @@ function usersView() {
         !S.needsMigration && gradeSelect,
         h("label", { class: "row small", style: "align-self:center" }, adminBox, "Administrateur"),
         h("button", { class: "primary" }, "Inviter")),
+      invitePoles,
       invites.length > 0 && h("div", { class: "invite-box" },
         h("strong", { class: "small" }, invites.length > 1
           ? "Messages à envoyer (Gmail, Outlook, Teams…) — un par personne, avec son adresse déjà remplie :"
@@ -2801,14 +3091,40 @@ function usersView() {
             "Ou un seul e-mail groupé pour tout le monde"),
           h("span", { class: "spacer" }),
           h("button", { class: "small ghost", onclick: () => { S.invites = []; render(); } }, "Fermer")))),
+
+    // ----- Pôles -----
+    h("section", { class: "card stack" },
+      h("h2", {}, "Pôles"),
+      h("p", { class: "muted small" },
+        "Un pôle regroupe une équipe (Communication, Pédagogie, Finance…). Une personne peut être dans plusieurs pôles. " +
+        "Ouvrez ensuite les dossiers de chaque pôle dans l'onglet Autorisations : " +
+        "un dossier auquel une personne n'a aucun accès lui reste complètement invisible."),
+      !polesOn
+        ? h("p", { class: "small" }, h("strong", {}, "Pour activer les pôles, lancez la mise à jour de la base (encadré ci-dessus)."))
+        : [
+            S.poles.length === 0
+              ? h("p", { class: "muted small" }, "Aucun pôle pour l'instant.")
+              : h("ul", { class: "pole-list" }, S.poles.map((p) => {
+                  const n = membersOf(p.id).length;
+                  return h("li", {},
+                    poleAvatar(p),
+                    h("span", { class: "who" }, h("strong", {}, p.name),
+                      h("button", { class: "link small", onclick: () => { S.memberFilter = p.name; render(); } }, plural(n, "membre"))),
+                    h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer " + p.name, onclick: () => renamePole(p) }, icon("pencil")),
+                    h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer " + p.name, onclick: () => deletePole(p) }, icon("trash")));
+                })),
+            h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); createPole(newPoleInput.value); } },
+              newPoleInput, h("button", { class: "primary" }, icon("plus"), "Créer le pôle")),
+          ]),
+
+    // ----- Liste des membres -----
     h("section", { class: "card" },
       h("h2", {}, S.members.length + " personne" + (S.members.length > 1 ? "s invitées" : " invitée")),
-      !S.needsMigration && h("div", { class: "row small" }, GRADES.map(([g, lbl]) => {
-        const n = S.members.filter((m) => !m.is_admin && m.grade === g).length;
-        return h("button", { class: "small" + (q === lbl.toLowerCase() ? " primary" : " ghost"), onclick: () => {
-          S.memberFilter = q === lbl.toLowerCase() ? "" : lbl; render();
-        } }, h("span", { class: "badge grade-" + g }, lbl), " " + n);
-      })),
+      !S.needsMigration && h("div", { class: "row small filters" },
+        GRADES.map(([g, lbl]) => filterPill(lbl, h("span", { class: "badge grade-" + g }, lbl),
+          S.members.filter((m) => !m.is_admin && m.grade === g).length)),
+        polesOn && S.poles.length > 0 && h("span", { class: "tabs-sep light" }),
+        polesOn && S.poles.map((p) => filterPill(p.name, h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name), membersOf(p.id).length))),
       h("div", { class: "users-tools" }, filterInput),
       shown.length === 0 && h("p", { class: "muted small" }, "Personne ne correspond à « " + S.memberFilter + " »."),
       h("ul", { class: "users" }, shown.map((m) => {
@@ -2817,6 +3133,7 @@ function usersView() {
           GRADES.map(([g, lbl]) => h("option", { value: g, selected: m.grade === g }, lbl)));
         if (gradeSel) gradeSel.addEventListener("change", () => setMemberGrade(m, gradeSel.value));
         const isMe = m.email === S.me.email;
+        const mine = polesOf(m.email).map((p) => p.id);
         return h("li", {},
           h("div", { class: "head" },
             avatar(m.email),
@@ -2830,11 +3147,20 @@ function usersView() {
             !isMe && h("button", { class: "small ghost", onclick: () => setMemberAdmin(m, !m.is_admin) },
               m.is_admin ? "Retirer admin" : "Rendre admin"),
             !isMe && h("button", { class: "small ghost danger", onclick: () => removeMember(m) }, "Retirer l'accès")),
+          polesOn && S.poles.length > 0 && h("div", { class: "pole-row" },
+            h("span", { class: "small muted" }, "Pôles :"),
+            S.poles.map((p) => {
+              const on = mine.includes(p.id);
+              return h("button", { class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
+                title: on ? "Retirer de " + p.name : "Ajouter à " + p.name, onclick: () => togglePole(m.email, p, !on) },
+                on ? "✓ " : "+ ", p.name);
+            })),
           m.is_admin
-            ? h("p", { class: "muted small" }, "Accès à tout.")
+            ? h("p", { class: "muted small" }, "Contrôle total sur tout.")
             : perms.length === 0
-              ? h("p", { class: "muted small" }, S.needsMigration ? "Aucun accès pour l'instant." :
-                  "Pas d'accès personnel : voit ce qui est partagé au grade " + (gradeLabel[m.grade] || "") + ".")
+              ? h("p", { class: "muted small" }, S.needsMigration ? "Aucun accès personnel pour l'instant." :
+                  "Pas d'accès personnel : voit ce qui est ouvert au grade " + (gradeLabel[m.grade] || "") +
+                  (mine.length ? " et à ses pôles." : "."))
               : h("ul", { class: "perm-list" }, perms.map((p) => h("li", {},
                   h("span", {}, label[p.folder_id || p.document_id] || "—"),
                   h("span", { class: "muted" }, roleLong[p.role]),
@@ -2845,13 +3171,12 @@ function usersView() {
 // Section toujours visible pour l'admin : copier le script de mise à jour (sous-dossiers + grades).
 // Le script peut être relancé sans risque.
 function dbMaintenanceCard() {
-  const sql = document.getElementById("sql-v2").textContent.trim() + "\n\n" +
-    document.getElementById("sql-v3").textContent.trim();
-  return h("details", { class: "card stack maint", open: S.needsMigration },
+  const sql = updateSql();
+  return h("details", { class: "card stack maint", open: needsUpdate() },
     h("summary", {}, "Maintenance de la base (avancé)"),
     h("p", { class: "small" },
-      S.needsMigration
-        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : les sous-dossiers et/ou les grades ne sont pas encore activés. ")
+      needsUpdate()
+        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : les sous-dossiers, les grades et/ou les pôles ne sont pas encore activés. ")
         : h("span", { class: "muted" }, "Votre base est à jour. "),
       "Copiez le script, collez-le dans Supabase › SQL Editor (après avoir tout effacé), cliquez sur Run, " +
       "puis rechargez cette page avec Ctrl+F5. Vos dossiers, documents et utilisateurs sont conservés ; " +
