@@ -632,14 +632,14 @@
   .pole-toggle.on { border-style: solid; font-weight: 600; }
   .pole-toggle.on:hover:not(:disabled) { filter: brightness(.96); }
   .pole-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .55rem 0 0 calc(30px + .7rem); }
-  .pole-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .6rem; }
-  .pole-list li { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--violet-mist); }
+  .pole-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: .8rem; }
+  .pole-list li { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; min-height: 64px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--violet-mist); }
   .pole-list .who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
-  .pole-list .who strong { color: var(--violet); }
+  .pole-list .who strong { color: var(--violet); font-size: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pole-list button.icon { padding: .3rem; }
   .filters { gap: .35rem; margin-top: .3rem; }
   .pill-filter { border-color: transparent; padding: .25rem .55rem; }
-  .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: 1fr; gap: .65rem; margin: .5rem 0 1.1rem; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); grid-auto-rows: 1fr; gap: .65rem; margin: .5rem 0 1.1rem; }
   .filter-tile { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .7rem; min-height: 62px; padding: .6rem .85rem;
     border-radius: 12px; background: var(--tile-bg); color: var(--tile-fg); cursor: pointer; border: 2px solid transparent;
     transition: transform .12s, box-shadow .12s; font-family: inherit; }
@@ -1333,6 +1333,21 @@ const CONFIG_KEY = "depot-documents-config";
 const PAGE_SOURCE = "<!doctype html>\n" + document.documentElement.outerHTML;
 
 // Construit un élément DOM. Le texte est toujours inséré comme texte (pas de HTML injecté).
+// Grilles de blocs : autant de colonnes que possible (blocs d'au moins data-fill px), puis on choisit
+// le nombre de colonnes qui laisse le moins de trous ; s'il en reste, le dernier bloc s'élargit pour remplir la ligne.
+function layoutFill(el) {
+  const items = [...el.children], n = items.length;
+  if (!n || !el.clientWidth) return;
+  const min = +el.dataset.fill || 240, gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  const max = Math.max(1, Math.min(n, Math.floor((el.clientWidth + gap) / (min + gap))));
+  let cols = max, holes = Infinity;
+  for (let c = max; c >= (max > 2 ? max - 1 : max); c--) { const hl = (c - n % c) % c; if (hl < holes) { cols = c; holes = hl; } }
+  el.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+  items.forEach((it) => { it.style.gridColumn = ""; });
+  if (holes) items[n - 1].style.gridColumn = "span " + (holes + 1);
+}
+const FILL_RO = new ResizeObserver((entries) => { for (const e of entries) layoutFill(e.target); });
+
 function h(tag, props, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -1346,6 +1361,7 @@ function h(tag, props, ...children) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : String(c));
   }
+  if (el.dataset.fill) FILL_RO.observe(el);
   return el;
 }
 
@@ -5421,7 +5437,7 @@ function usersView() {
         : [
             S.poles.length === 0
               ? h("p", { class: "muted small" }, "Aucun pôle pour l'instant.")
-              : h("ul", { class: "pole-list" }, S.poles.map((p) => {
+              : h("ul", { class: "pole-list", "data-fill": "300" }, S.poles.map((p) => {
                   const n = membersOf(p.id).length;
                   return h("li", {},
                     poleAvatar(p),
@@ -5438,7 +5454,7 @@ function usersView() {
     // ----- Liste des membres -----
     h("section", { class: "card" },
       h("h2", {}, S.members.length + " personne" + (S.members.length > 1 ? "s invitées" : " invitée")),
-      !S.needsMigration && h("div", { class: "filter-grid" },
+      !S.needsMigration && h("div", { class: "filter-grid", "data-fill": "240" },
         filterPill("Admin", "Admin", adminCount, ["#FBEFC4", "#6b5205"]),
         polesOn && S.poles.map((p) => filterPill(p.name, p.name, membersOf(p.id).length, poleColor(p)))),
       h("div", { class: "users-tools" }, filterInput),
