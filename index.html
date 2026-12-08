@@ -288,6 +288,18 @@
   .page.wide { max-width: 1100px; }
   .page > h1 { margin-bottom: 1.4rem; }
   .users { list-style: none; padding: 0; margin: 0; }
+  [draggable="true"] { cursor: grab; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .45rem; vertical-align: middle; flex: none; }
+  .dot.on { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.18); }
+  .dot.off { background: #d64541; }
+  .edit-cell { white-space: nowrap; font-size: .84rem; }
+  .edit-name { vertical-align: middle; }
+  button.me-email { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+  button.me-email:hover { color: #fff; text-decoration: underline; }
+  .users .who strong .icon { opacity: .5; margin-left: .2rem; }
+  .users .who strong .icon:hover { opacity: 1; }
+  body.moving [draggable="true"] { cursor: grabbing; }
+  .drop-on { outline: 2px dashed var(--violet-2); outline-offset: 2px; background: var(--violet-mist) !important; }
   .users-group { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1.1rem 0 .2rem; }
   .users > li { padding: 1rem 0; border-bottom: 1px solid var(--line); }
   .users > li:last-child { border-bottom: none; }
@@ -933,6 +945,116 @@ create policy member_poles_admin  on public.member_poles for all to authenticate
   using (public.is_admin()) with check (public.is_admin());
 grant select, insert, update, delete on public.poles, public.member_poles to authenticated;
 </script>
+<script type="text/plain" id="sql-v5">
+-- =====================================================================
+-- Mise à jour v5 : déplacer dossiers et documents (glisser-déposer)
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v4 (pôles).
+-- Déplacer : admin partout ; sinon il faut pouvoir modifier le dossier de départ ET celui d'arrivée.
+-- =====================================================================
+
+create or replace function public.move_folder(f uuid, target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare src uuid;
+begin
+  select parent_id into src from public.folders where id = f;
+  if not found then raise exception 'Dossier introuvable'; end if;
+  if not public.is_admin() and (src is null or target is null
+      or public.folder_role(src) is distinct from 'editor' or public.folder_role(target) is distinct from 'editor') then
+    raise exception 'Vous n''avez pas le droit de déplacer ce dossier ici';
+  end if;
+  if target is not null and exists (
+    with recursive sub as (
+      select id, 0 as depth from public.folders where id = f
+      union all
+      select c.id, sub.depth + 1 from public.folders c join sub on c.parent_id = sub.id where sub.depth < 50
+    )
+    select 1 from sub where id = target) then
+    raise exception 'Impossible de déplacer un dossier dans lui-même ou dans l''un de ses sous-dossiers';
+  end if;
+  update public.folders set parent_id = target where id = f;
+end $$;
+
+create or replace function public.move_document(d uuid, target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare src uuid;
+begin
+  select folder_id into src from public.documents where id = d;
+  if not found then raise exception 'Document introuvable'; end if;
+  if not public.is_admin() and (src is null or target is null
+      or public.folder_role(src) is distinct from 'editor' or public.folder_role(target) is distinct from 'editor') then
+    raise exception 'Vous n''avez pas le droit de déplacer ce document ici';
+  end if;
+  update public.documents set folder_id = target where id = d;
+end $$;
+
+grant execute on function public.move_folder(uuid, uuid), public.move_document(uuid, uuid) to authenticated;
+
+-- Tout dossier ou document ajouté à l'accueil est ouvert en Lecture à tous les pôles
+create or replace function public.open_root_to_poles() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_table_name = 'folders' then
+    if new.parent_id is null then
+      insert into public.permissions (pole_id, folder_id, role) select id, new.id, 'viewer' from public.poles on conflict do nothing;
+    end if;
+  elsif new.folder_id is null then
+    insert into public.permissions (pole_id, document_id, role) select id, new.id, 'viewer' from public.poles on conflict do nothing;
+  end if;
+  return new;
+end $$;
+drop trigger if exists folders_open_root on public.folders;
+create trigger folders_open_root after insert on public.folders for each row execute function public.open_root_to_poles();
+drop trigger if exists documents_open_root on public.documents;
+create trigger documents_open_root after insert on public.documents for each row execute function public.open_root_to_poles();
+
+-- =====================================================================
+-- Mise à jour v6 : synchronisation depuis un PC et « en cours de modification »
+-- Peut être exécutée plusieurs fois sans risque.
+-- =====================================================================
+
+-- Remplacer le contenu d'un document met aussi à jour sa taille et son type
+grant update (name, updated_at, size_bytes, mime_type) on public.documents to authenticated;
+
+-- Document ouvert en ce moment dans Word, Excel… (signalé par le programme de synchronisation)
+create table if not exists public.document_editing (
+  document_id uuid primary key references public.documents (id) on delete cascade,
+  email       text not null default lower(auth.jwt() ->> 'email'),
+  since       timestamptz not null default now(),
+  seen_at     timestamptz not null default now()
+);
+alter table public.document_editing enable row level security;
+drop policy if exists document_editing_select on public.document_editing;
+drop policy if exists document_editing_write  on public.document_editing;
+create policy document_editing_select on public.document_editing for select to authenticated
+  using (public.doc_role(document_id) is not null);
+create policy document_editing_write on public.document_editing for all to authenticated
+  using (public.doc_role(document_id) = 'editor')
+  with check (public.doc_role(document_id) = 'editor' and email = public.my_email());
+grant select, insert, update, delete on public.document_editing to authenticated;
+
+-- Nom affiché de chaque personne (l'admin le règle dans Membres, chacun peut changer le sien)
+alter table public.members add column if not exists display_name text;
+alter table public.members drop constraint if exists members_display_name_check;
+alter table public.members add constraint members_display_name_check
+  check (display_name is null or length(trim(display_name)) between 1 and 80);
+create or replace function public.set_my_name(n text) returns void
+language sql security definer set search_path = public as $$
+  update public.members set display_name = nullif(trim(n), '') where email = public.my_email();
+$$;
+grant execute on function public.set_my_name(text) to authenticated;
+
+-- Le nom de la personne qui modifie est recopié dans document_editing (visible par tous ceux qui voient le document)
+alter table public.document_editing add column if not exists name text;
+create or replace function public.document_editing_name() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select coalesce(display_name, email) into new.name from public.members where email = new.email;
+  return new;
+end $$;
+drop trigger if exists document_editing_name on public.document_editing;
+create trigger document_editing_name before insert or update on public.document_editing
+  for each row execute function public.document_editing_name();
+</script>
 <script type="text/plain" id="sql-v2">
 -- =====================================================================
 -- Mise à jour v2 : sous-dossiers (dossiers dans des dossiers)
@@ -1312,6 +1434,67 @@ function canCreateIn(fid) { return S.me.is_admin || (!!fid && !S.needsMigration 
 // Renommer / supprimer ce dossier
 function canManageFolder(f) { return S.me.is_admin || (!!f.parent_id && folderRole(f.parent_id) === "editor"); }
 
+// ----- Ranger par glisser-déposer (dossiers et documents) -----
+// La base vérifie aussi les droits (fonctions move_folder / move_document).
+let DRAG = null; // élément en cours de déplacement : { kind, id, name, from }
+function canMoveItem(it) { return S.me.is_admin || (!!it.from && folderRole(it.from) === "editor"); }
+function canDropInto(it, target) {
+  if (!it || (it.from || null) === (target || null)) return false;
+  if (it.kind === "folder" && target && subtreeIds(it.id).includes(target)) return false;
+  return S.me.is_admin || (!!target && folderRole(target) === "editor");
+}
+function moveItem(it, target) {
+  const dest = target ? (folderById(target) || {}).name : "Accueil";
+  run("Déplacement…", async () => {
+    const r = await S.sb.rpc(it.kind === "folder" ? "move_folder" : "move_document",
+      it.kind === "folder" ? { f: it.id, target } : { d: it.id, target });
+    if (r.error && (r.error.code === "PGRST202" || r.error.code === "42883")) {
+      throw new Error("Le déplacement demande une mise à jour de la base : Paramètres › Maintenance de la base › " +
+        "« Copier le script », puis Run dans Supabase › SQL Editor.");
+    }
+    check(r);
+    return "« " + it.name + " » déplacé dans « " + dest + " ».";
+  });
+}
+const endDrag = () => {
+  DRAG = null;
+  document.body.classList.remove("moving");
+  document.querySelectorAll(".drop-on").forEach((x) => x.classList.remove("drop-on"));
+};
+// Propriétés à ajouter à un élément que l'on peut faire glisser
+function dragSource(it) {
+  if (!canMoveItem(it)) return {};
+  return {
+    draggable: true,
+    ondragstart: (e) => {
+      DRAG = it;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", it.name);
+      document.body.classList.add("moving");
+    },
+    ondragend: endDrag,
+  };
+}
+// Propriétés à ajouter à un dossier (ou à l'Accueil, target = null) sur lequel on peut déposer
+function dropTarget(target) {
+  return {
+    ondragover: (e) => {
+      if (!canDropInto(DRAG, target)) return;
+      e.preventDefault(); e.stopPropagation();
+      e.dataTransfer.dropEffect = "move";
+      e.currentTarget.classList.add("drop-on");
+    },
+    ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("drop-on"); },
+    ondrop: (e) => {
+      if (!canDropInto(DRAG, target)) return;
+      e.preventDefault(); e.stopPropagation();
+      const it = DRAG;
+      endDrag();
+      moveItem(it, target);
+    },
+  };
+}
+
 // ====================================================================
 // Démarrage et connexion
 // ====================================================================
@@ -1339,7 +1522,7 @@ async function init() {
 
 async function afterLogin(user) {
   const email = (user.email || "").toLowerCase();
-  let res = await S.sb.from("members").select("email, is_admin, grade").eq("email", email).maybeSingle();
+  let res = await S.sb.from("members").select("*").eq("email", email).maybeSingle();
   // Base pas encore mise à jour (pas de colonne "grade")
   if (res.error && res.error.code === "42703") {
     res = await S.sb.from("members").select("email, is_admin").eq("email", email).maybeSingle();
@@ -1497,15 +1680,16 @@ async function loadData() {
 
   if (S.me.is_admin) {
     const [m, d] = await Promise.all([
-      sb.from("members").select(noGrades ? "email, is_admin, invited_at" : "email, is_admin, grade, invited_at").order("email"),
+      sb.from("members").select("*").order("email"),
       sb.from("documents").select("id, name, folder_id, created_at"),
     ]);
     S.members = check(m) || [];
     S.allDocs = check(d) || [];
     // L'admin a pu modifier son propre statut ailleurs
     const self = S.members.find((x) => x.email === S.me.email);
-    if (self) S.me = { email: self.email, is_admin: self.is_admin, grade: self.grade };
+    if (self) S.me = { email: self.email, is_admin: self.is_admin, grade: self.grade, display_name: self.display_name };
   }
+  await loadEditing();
 }
 
 async function reload() {
@@ -1854,6 +2038,70 @@ function setMemberGrade(m, grade) {
   run(null, async () => {
     check(await S.sb.from("members").update({ grade }).eq("email", m.email));
   });
+}
+
+// ----- Noms affichés -----
+// Sans nom enregistré : « prenom.nom@… » devient « Prenom Nom »
+function prettyEmail(e) {
+  return (e || "").split("@")[0].split(/[._-]+/).filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || e || "";
+}
+function personName(email) {
+  if (!email) return "—";
+  if (S.me && email === S.me.email && S.me.display_name) return S.me.display_name;
+  const m = (S.members || []).find((x) => x.email === email);
+  return (m && m.display_name) || prettyEmail(email);
+}
+async function renameMember(m) {
+  const name = await ask({ title: "Nom affiché", message: "Nom affiché sur le site pour " + m.email + ".",
+    value: m.display_name || prettyEmail(m.email), okLabel: "Enregistrer" });
+  if (!name) return;
+  run(null, async () => {
+    check(await S.sb.from("members").update({ display_name: name }).eq("email", m.email));
+    return "Nom enregistré : " + name + ".";
+  });
+}
+async function renameMe() {
+  const name = await ask({ title: "Mon nom affiché", message: "C'est ce nom que les autres voient (par exemple quand vous modifiez un document).",
+    value: S.me.display_name || prettyEmail(S.me.email), okLabel: "Enregistrer" });
+  if (!name) return;
+  run(null, async () => {
+    const r = await S.sb.rpc("set_my_name", { n: name });
+    if (r.error && (r.error.code === "PGRST202" || r.error.code === "42883")) throw new Error("Mise à jour de la base nécessaire (Paramètres › Maintenance).");
+    check(r);
+    S.me.display_name = name;
+    return "Votre nom est maintenant « " + name + " ».";
+  });
+}
+
+// ----- « En cours de modification » : pastille verte + nom, sinon rouge -----
+// Signalé par le programme de synchronisation (fichier ouvert dans Word, Excel…).
+// Toutes les pages ouvertes relisent l'état toutes les 10 s : tout le monde voit les mêmes pastilles.
+const EDIT_FRESH = 90 * 1000;
+async function loadEditing() {
+  if (!S.sb || !S.me) return;
+  const r = await S.sb.from("document_editing").select("document_id, email, name, since, seen_at");
+  S.editing = r.error ? [] : r.data || [];
+}
+function editingOf(docId) {
+  const e = (S.editing || []).find((x) => x.document_id === docId);
+  return e && Date.now() - new Date(e.seen_at).getTime() < EDIT_FRESH ? e : null;
+}
+function fillEditCell(td, docId) {
+  const e = editingOf(docId);
+  td.title = e ? "En cours de modification par " + (e.name || personName(e.email)) + " depuis " +
+      new Date(e.since).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+    : "Personne ne modifie ce document en ce moment";
+  td.replaceChildren(
+    h("span", { class: "dot " + (e ? "on" : "off"), "aria-hidden": "true" }),
+    h("span", { class: "edit-name" + (e ? "" : " muted") }, e ? (e.name || personName(e.email)) : "Libre"));
+  return td;
+}
+function editCell(d) { return fillEditCell(h("td", { class: "edit-cell", "data-doc": d.id }), d.id); }
+async function pollEditing() {
+  if (!S.sb || !S.me || document.hidden) return;
+  await loadEditing();
+  document.querySelectorAll(".edit-cell[data-doc]").forEach((td) => fillEditCell(td, td.dataset.doc));
 }
 
 function setMemberAdmin(m, isAdmin) {
@@ -2252,6 +2500,8 @@ function guideCard() {
     h("li", {}, h("strong", {}, "Cliquez sur un document"), " pour l'afficher, ou sur la flèche ↓ pour le télécharger."),
     h("li", {}, h("strong", {}, "Cherchez"), " un document par son nom avec la barre de recherche, dans tous vos dossiers."),
   ];
+  if (canEditSomewhere) steps.push(h("li", {}, h("strong", {}, "Rangez"),
+    " : faites glisser un dossier ou un document sur un autre dossier (cartes, colonne de gauche ou fil d'Ariane) pour l'y déplacer."));
   if (canEditSomewhere) steps.push(h("li", {}, h("strong", {}, "Déposez"),
     " des fichiers en les glissant sur la page, ou avec le bouton « Déposer des fichiers ». Le crayon renomme, la corbeille supprime."));
   if (S.me.is_admin) steps.push(h("li", {}, h("strong", {}, "Partagez"),
@@ -2595,7 +2845,7 @@ function header() {
         h("button", { class: "icon", title: "Aide", "aria-label": "Aide", onclick: () => {
           S.view = "docs"; S.guide = !S.guide; render(); window.scrollTo({ top: 0 });
         } }, icon("help")),
-        h("span", { class: "me-email" }, S.me.email),
+        h("button", { class: "me-email", title: S.me.email + " — changer mon nom affiché", onclick: renameMe }, personName(S.me.email)),
         S.me.is_admin && h("span", { class: "badge admin" }, "admin"),
         h("button", { class: "icon", title: "Changer mon mot de passe", "aria-label": "Changer mon mot de passe", onclick: changePassword }, icon("key")),
         avatar(S.me.email, "avatar"),
@@ -2604,7 +2854,7 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
 function needsUpdate() { return S.needsMigration || S.noPoles; }
 
@@ -2652,7 +2902,8 @@ function docsView() {
     const hasKids = childrenOf(f.id).length > 0;
     const open = S.expanded.has(f.id);
     return [
-      h("div", { class: "folder-row" + (f.id === S.folderId ? " active" : ""), style: "padding-left:" + depth * 14 + "px" },
+      h("div", { class: "folder-row" + (f.id === S.folderId ? " active" : ""), style: "padding-left:" + depth * 14 + "px",
+        ...dragSource({ kind: "folder", id: f.id, name: f.name, from: f.parent_id || null }), ...dropTarget(f.id) },
         hasKids
           ? h("button", { class: "twisty" + (open ? " open" : ""), "aria-label": open ? "Replier" : "Déplier", onclick: () => toggleFolder(f.id) }, icon("chevron"))
           : h("span", { class: "twisty-space" }),
@@ -2664,7 +2915,7 @@ function docsView() {
 
   const sidebar = h("aside", { class: "sidebar" },
     h("div", { class: "sidebar-title" }, h("span", {}, "Index"), h("span", {}, pad2(S.folders.length))),
-    h("div", { class: "folder-row" + (S.folderId ? "" : " active") },
+    h("div", { class: "folder-row" + (S.folderId ? "" : " active"), ...dropTarget(null) },
       h("span", { class: "twisty-space" }),
       h("button", { class: "folder", onclick: () => openFolder(null) }, icon("home"), h("span", {}, "Accueil"))),
     tree(null, 0),
@@ -2691,9 +2942,9 @@ function docsView() {
     h("nav", { class: "crumbs", "aria-label": "Emplacement" },
       cur && h("button", { class: "back", title: "Revenir au dossier précédent", onclick: () => openFolder(parent ? parent.id : null) },
         icon("arrow"), "Retour"),
-      h("button", { onclick: () => openFolder(null) }, "Accueil"),
+      h("button", { onclick: () => openFolder(null), ...dropTarget(null) }, "Accueil"),
       ancestors(S.folderId).map((f) => [h("span", { class: "sep" }, "/"),
-        f.id === S.folderId ? h("span", {}, f.name) : h("button", { onclick: () => openFolder(f.id) }, f.name)])),
+        f.id === S.folderId ? h("span", {}, f.name) : h("button", { onclick: () => openFolder(f.id), ...dropTarget(f.id) }, f.name)])),
     h("h1", { class: "display" }, cur ? cur.name : "Accueil"),
     h("p", { class: "hero-summary" },
       h("strong", {}, plural(subfolders.length, "dossier") + " · " + plural(S.docs.length, "document")),
@@ -2724,6 +2975,7 @@ function docsView() {
         class: "fcard reveal", style: rv(), tabIndex: 0, role: "button", "aria-label": "Ouvrir " + f.name,
         onclick: () => openFolder(f.id),
         onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFolder(f.id); } },
+        ...dragSource({ kind: "folder", id: f.id, name: f.name, from: f.parent_id || null }), ...dropTarget(f.id),
       },
         h("div", { class: "fcard-top" }, h("span", { class: "fcard-num" }, pad2(i + 1)), h("span", { class: "fcard-arrow" }, icon("arrow"))),
         h("div", { class: "fcard-name" }, f.name),
@@ -2752,14 +3004,15 @@ function docsView() {
   const docTable = (list, withLocation, keepOrder) => h("div", { class: "table-wrap" },
     h("table", { class: "docs" },
       h("thead", {}, h("tr", {},
-        h("th", { class: "num" }, "N°"), sortTh("name", "Nom"), sortTh("size", "Taille", "hide-sm hide-md"),
+        h("th", { class: "num" }, "N°"), sortTh("name", "Nom"), h("th", { class: "edit-col" }, "Modification"), sortTh("size", "Taille", "hide-sm hide-md"),
         sortTh("date", "Ajouté le", "hide-sm"), h("th", { class: "hide-sm hide-md" }, "Par"), h("th", {}))),
       h("tbody", {}, (keepOrder ? list : list.slice().sort(sorters[S.sort])).map((d, i) => docRow(d, i, withLocation)))));
 
   const docRow = (d, i, withLocation) => {
     const role = docRole(d);
     const kind = fileKind(d.name);
-    return h("tr", { class: "reveal" + (d.id === S.highlight ? " flash" : ""), style: rv() },
+    return h("tr", { class: "reveal" + (d.id === S.highlight ? " flash" : ""), style: rv(),
+      ...dragSource({ kind: "document", id: d.id, name: d.name, from: d.folder_id || null }) },
       h("td", { class: "num" }, pad2(i + 1)),
       h("td", {},
         h("div", { class: "file" },
@@ -2770,9 +3023,10 @@ function docsView() {
               "Dans : " + (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil")),
             h("span", { class: "file-meta" }, formatSize(d.size_bytes) + " · " + formatDate(d.created_at))),
           !S.me.is_admin && role && h("span", { class: "badge " + role }, role === "editor" ? "modification" : "lecture"))),
+      editCell(d),
       h("td", { class: "hide-sm hide-md muted" }, formatSize(d.size_bytes)),
       h("td", { class: "hide-sm muted" }, formatDate(d.created_at)),
-      h("td", { class: "hide-sm hide-md muted" }, d.uploaded_by_email || "—"),
+      h("td", { class: "hide-sm hide-md muted", title: d.uploaded_by_email || "" }, personName(d.uploaded_by_email)),
       h("td", { class: "row-actions" },
         h("span", { class: "icons" },
           h("button", { class: "icon", title: "Télécharger", "aria-label": "Télécharger", onclick: () => downloadDoc(d) }, icon("download")),
@@ -2823,10 +3077,10 @@ function docsView() {
 
   const main = h("main", {
     class: "content",
-    ondragover: (e) => { if (!canUpload) return; e.preventDefault(); main.classList.add("dragging"); },
+    ondragover: (e) => { if (!canUpload || DRAG) return; e.preventDefault(); main.classList.add("dragging"); },
     ondragleave: (e) => { if (!main.contains(e.relatedTarget)) main.classList.remove("dragging"); },
     ondrop: (e) => {
-      if (!canUpload) return;
+      if (!canUpload || DRAG) return;
       e.preventDefault();
       main.classList.remove("dragging");
       const target = S.folderId;
@@ -3126,8 +3380,9 @@ function usersView() {
           h("div", { class: "head" },
             avatar(m.email),
             h("span", { class: "who" },
-              h("strong", {}, m.email, m.is_admin ? h("span", { class: "badge admin" }, "admin") : "", isMe ? h("span", { class: "muted small" }, " (vous)") : ""),
-              m.invited_at && h("small", {}, "Invité(e) le " + formatDate(m.invited_at))),
+              h("strong", {}, personName(m.email), m.is_admin ? h("span", { class: "badge admin" }, "admin") : "", isMe ? h("span", { class: "muted small" }, " (vous)") : "",
+                h("button", { class: "icon", title: "Changer le nom affiché", "aria-label": "Changer le nom de " + m.email, onclick: () => renameMember(m) }, icon("pencil"))),
+              h("small", {}, m.email + (m.invited_at ? " · invité(e) le " + formatDate(m.invited_at) : ""))),
             h("span", { class: "spacer" }),
             !isMe && h("button", { class: "small ghost", title: "Afficher à nouveau son message d'invitation",
               onclick: () => { S.invites = [m.email]; render(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, icon("mail"), "Renvoyer l'invitation"),
@@ -3193,6 +3448,8 @@ function renderStuck() {
         h("button", { class: "primary", onclick: () => location.reload() }, "Réessayer"),
         h("button", { onclick: resetSession }, "Se reconnecter")))));
 }
+setInterval(pollEditing, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pollEditing(); });
 renderLoading();
 const bootTimer = setTimeout(renderStuck, 15000);
 init()
