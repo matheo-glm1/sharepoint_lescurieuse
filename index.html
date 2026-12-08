@@ -300,6 +300,36 @@
   .edit-bar-row + .edit-bar-row { border-top: 1px solid var(--line); }
   .edit-bar-row small { color: var(--muted); }
   .edit-name { vertical-align: middle; }
+  .ed-overlay { position: fixed; inset: 0; z-index: 15; background: var(--paper, #f6f5fb); display: flex; flex-direction: column; }
+  .ed-head { display: flex; align-items: center; gap: .6rem; padding: .5rem .9rem; background: var(--white); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .ed-head .grow { min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-head small { color: var(--muted); }
+  .ed-tools { display: flex; align-items: center; gap: .3rem; padding: .35rem .9rem; background: var(--white); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .ed-tools:empty { display: none; }
+  .ed-tools button { padding: .25rem .6rem; font-size: .82rem; min-width: 2rem; }
+  .ed-tools .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 .25rem; }
+  .ed-tools button.on { background: #2d1b69; border-color: #2d1b69; color: #fff; }
+  .ed-body { flex: 1; min-height: 0; overflow: auto; }
+  .ed-wait { padding: 3rem 1rem; color: var(--muted); text-align: center; }
+  .ed-page { background: #fff; color: #111; width: min(820px, calc(100% - 2rem)); min-height: calc(100% - 2rem); margin: 1rem auto; padding: 2.5rem 3rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,.12); outline: none; font: 11pt/1.5 Calibri, Carlito, "Segoe UI", Arial, sans-serif; box-sizing: border-box; }
+  .ed-page img { max-width: 100%; height: auto; }
+  .ed-page h1, .ed-page h2, .ed-page h3, .ed-page h4 { font-family: inherit; color: #1f3763; letter-spacing: 0; line-height: 1.25; margin: 1rem 0 .5rem; }
+  .ed-page h1 { font-size: 1.6rem; } .ed-page h2 { font-size: 1.3rem; } .ed-page h3 { font-size: 1.1rem; }
+  .ed-page table { border-collapse: collapse; width: 100%; margin: .5rem 0; }
+  .ed-page td, .ed-page th { border: 1px solid #bbb; padding: .25rem .4rem; vertical-align: top; }
+  .ed-page p { margin: 0 0 .5rem; }
+  .ed-text { display: block; width: min(900px, calc(100% - 2rem)); height: calc(100% - 2rem); margin: 1rem auto; padding: 1rem; box-sizing: border-box;
+    font: .92rem/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: var(--r-sm); resize: none; }
+  .ed-sheet { border-collapse: collapse; background: #fff; font: .85rem/1.3 Calibri, Carlito, "Segoe UI", Arial, sans-serif; }
+  .ed-sheet th { position: sticky; top: 0; background: #f1f0f6; color: #555; font-weight: 600; border: 1px solid #d6d4e0; padding: .15rem .4rem; z-index: 1; }
+  .ed-sheet tbody th { position: sticky; left: 0; top: auto; text-align: right; min-width: 2.6rem; }
+  .ed-sheet td { border: 1px solid #e2e0ea; min-width: 90px; max-width: 320px; height: 1.5rem; padding: .1rem .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+  .ed-sheet td.num { text-align: right; }
+  .ed-sheet td.formula { color: #5b4bb7; font-style: italic; }
+  .ed-sheet td:focus { box-shadow: inset 0 0 0 2px #5b4bb7; white-space: pre; overflow: visible; background: #fff; position: relative; z-index: 2; }
+  .ed-tabs { display: flex; gap: .3rem; flex-wrap: wrap; }
+  body.ed-open { overflow: hidden; }
   button.me-email { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
   button.me-email:hover { color: #fff; text-decoration: underline; }
   .users .who strong .icon { opacity: .5; margin-left: .2rem; }
@@ -1851,7 +1881,14 @@ async function signalEditing(docId, first) {
   if (r.error) throw new Error("Impossible de signaler la modification : " + r.error.message);
 }
 
-async function startEdit(d) {
+// Word (.docx), Excel (.xlsx, .xls, .ods, .csv) et texte s'ouvrent dans l'éditeur du site ;
+// les autres fichiers (PDF, PowerPoint, images…) se modifient sur l'ordinateur comme avant.
+function startEdit(d) {
+  const kind = editorKind(d);
+  return kind ? openSimpleEditor(d, kind) : startLocalEdit(d);
+}
+
+async function startLocalEdit(d) {
   if (EDIT_SESSIONS.has(d.id)) return;
   const other = editingOf(d.id);
   if (other && other.email !== S.me.email) {
@@ -1956,7 +1993,7 @@ async function watchEditSessions() {
   }
 }
 setInterval(watchEditSessions, 3000);
-window.addEventListener("beforeunload", (e) => { if (EDIT_SESSIONS.size) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (EDIT_SESSIONS.size || ED.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 // Bandeau « Vous modifiez… » en bas de l'écran
 function renderEditBar() {
@@ -1971,6 +2008,448 @@ function renderEditBar() {
         : " — pensez à déposer la nouvelle version")),
     h("button", { class: "small", onclick: () => uploadNewVersion(s.doc.id) }, icon("upload"), "Déposer la nouvelle version"),
     h("button", { class: "small primary", onclick: () => stopEdit(s.doc.id) }, "J'ai fini"))));
+}
+
+// ====================================================================
+// Éditeur du site : « Modifier » ouvre Word (.docx), Excel (.xlsx, .xls, .ods, .csv) et texte (.txt, .md)
+// en plein écran, sans serveur : le fichier est lu et réécrit dans le navigateur de la personne
+// (bibliothèques libres mammoth, docx et SheetJS), puis renvoyé au site avec « Enregistrer ».
+// La mise en forme simple est gardée (titres, gras, listes, tableaux, images…) ; la mise en page
+// avancée (en-têtes, colonnes, couleurs de cellules, graphiques…) n'est pas conservée.
+// ====================================================================
+const ED_KINDS = { docx: "word", xlsx: "sheet", xlsm: "sheet", xls: "sheet", ods: "sheet", csv: "sheet", txt: "text", md: "text" };
+const ED_MAX = 15 * 1024 * 1024;
+const extOf = (name) => (String(name).split(".").pop() || "").toLowerCase();
+const editorKind = (d) => (d.size_bytes || 0) <= ED_MAX ? ED_KINDS[extOf(d.name)] : undefined;
+const ED = { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null };
+
+const LIBS = {};
+function loadLib(name, loader) {
+  return LIBS[name] ??= loader().catch((e) => {
+    delete LIBS[name];
+    throw new Error("Impossible de charger l'éditeur (vérifiez la connexion internet). " + (e.message || e));
+  });
+}
+const libMammoth = () => loadLib("mammoth", () => new Promise((ok, ko) => {
+  if (window.mammoth) return ok(window.mammoth);
+  const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";
+  sc.onload = () => ok(window.mammoth);
+  sc.onerror = () => { sc.remove(); ko(new Error("mammoth")); };
+  document.head.append(sc);
+}));
+const libDocx = () => loadLib("docx", () => import("https://cdn.jsdelivr.net/npm/docx@9.5.1/+esm"));
+const libXlsx = () => loadLib("xlsx", () => import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs"));
+
+function setEdStatus(text) {
+  const el = document.getElementById("ed-status");
+  if (el) el.textContent = text;
+}
+function markDirty() {
+  if (!ED.doc) return;
+  if (!ED.dirty) { ED.dirty = true; setEdStatus("Modifications non enregistrées"); }
+}
+const hhmm = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+async function openSimpleEditor(d, kind) {
+  if (ED.doc) return;
+  const other = editingOf(d.id);
+  if (other && other.email !== S.me.email) {
+    const go = await ask({ title: "Déjà en cours de modification",
+      message: (other.name || personName(other.email)) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
+        "le site vous préviendra avant de remplacer la version de l'autre. Continuer ?", okLabel: "Modifier quand même" });
+    if (!go) return;
+  }
+  Object.assign(ED, { doc: { id: d.id, name: d.name }, kind, dirty: false, saving: false, save: null, updatedAt: null });
+  const tools = h("div", { class: "ed-tools", id: "ed-tools" });
+  const body = h("div", { class: "ed-body" }, h("p", { class: "ed-wait" }, "Ouverture de « " + d.name + " »…"));
+  const overlay = h("div", { id: "ed-overlay", class: "ed-overlay", role: "dialog", "aria-label": "Modifier " + d.name },
+    h("div", { class: "ed-head" },
+      h("span", { class: "dot on", "aria-hidden": "true" }),
+      h("strong", { class: "grow", title: d.name }, d.name),
+      h("small", { id: "ed-status" }, "Ouverture…"),
+      h("button", { class: "small primary", onclick: () => saveEditor() }, "Enregistrer"),
+      h("button", { class: "small", onclick: () => closeSimpleEditor() }, "Fermer")),
+    tools, body);
+  overlay.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveEditor(); }
+  });
+  document.body.append(overlay);
+  document.body.classList.add("ed-open");
+  try {
+    const row = check(await S.sb.from("documents").select("id, name, storage_path, mime_type, updated_at").eq("id", d.id).single());
+    Object.assign(ED.doc, row);
+    ED.updatedAt = row.updated_at;
+    const res = await S.sb.storage.from("documents").createSignedUrl(row.storage_path, 60);
+    if (res.error) throw new Error(res.error.message);
+    const resp = await fetch(res.data.signedUrl);
+    if (!resp.ok) throw new Error("Téléchargement impossible (" + resp.status + ").");
+    const buf = await resp.arrayBuffer();
+    if (!ED.doc || ED.doc.id !== d.id) return; // fermé entre-temps
+    body.replaceChildren();
+    if (kind === "word") await mountWord(buf, body, tools);
+    else if (kind === "sheet") await mountSheet(buf, body, tools, extOf(row.name));
+    else mountText(buf, body);
+    if (!ED.doc || ED.doc.id !== d.id) return;
+    setEdStatus(kind === "text" ? "Prêt" : "Prêt · mise en page avancée non conservée");
+    await signalEditing(d.id, true);
+    ED.beat = setInterval(() => signalEditing(d.id, false).catch(() => {}), 30000);
+    pollEditing();
+  } catch (e) {
+    closeSimpleEditor(true);
+    S.error = "« " + d.name + " » : " + (e.message || e);
+    updateToasts();
+  }
+}
+
+async function saveEditor() {
+  if (!ED.doc || !ED.save || ED.saving) return;
+  ED.saving = true;
+  const doc = ED.doc;
+  try {
+    // Quelqu'un a-t-il enregistré une autre version depuis l'ouverture ?
+    const cur = check(await S.sb.from("documents").select("updated_at").eq("id", doc.id).single());
+    if (cur && ED.updatedAt && cur.updated_at !== ED.updatedAt) {
+      const go = await ask({ title: "Le document a changé entre-temps",
+        message: "Quelqu'un a enregistré une autre version de « " + doc.name + " » pendant que vous le modifiiez. " +
+          "Enregistrer quand même remplacera sa version par la vôtre.", okLabel: "Remplacer par ma version", danger: true });
+      if (!go) return;
+    }
+    setEdStatus("Enregistrement…");
+    // Une case Excel en cours de saisie doit être prise en compte
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".ed-sheet")) document.activeElement.blur();
+    const blob = await ED.save();
+    if (ED.doc !== doc) return;
+    await replaceDocContent(doc, new File([blob], doc.name, { type: doc.mime_type || blob.type || "" }));
+    const after = check(await S.sb.from("documents").select("updated_at").eq("id", doc.id).single());
+    ED.updatedAt = after && after.updated_at;
+    ED.dirty = false;
+    setEdStatus("Enregistré à " + hhmm());
+  } catch (e) {
+    setEdStatus("Échec de l'enregistrement");
+    S.error = "« " + doc.name + " » : " + (e.message || e);
+    updateToasts();
+  } finally {
+    ED.saving = false;
+  }
+}
+
+async function closeSimpleEditor(silent) {
+  if (!ED.doc) return;
+  if (silent !== true && ED.dirty) {
+    const go = await ask({ title: "Modifications non enregistrées",
+      message: "Fermer « " + ED.doc.name + " » sans enregistrer ? Vos dernières modifications seront perdues.",
+      okLabel: "Fermer sans enregistrer", danger: true });
+    if (!go) return;
+  }
+  const id = ED.doc.id;
+  clearInterval(ED.beat);
+  Object.assign(ED, { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null });
+  const ov = document.getElementById("ed-overlay");
+  if (ov) ov.remove();
+  document.body.classList.remove("ed-open");
+  run(null, async () => {
+    await S.sb.from("document_editing").delete().eq("document_id", id).eq("email", S.me.email);
+  });
+}
+
+// ---------- Texte (.txt, .md) ----------
+function mountText(buf, body) {
+  const ta = h("textarea", { class: "ed-text", spellcheck: "true", oninput: markDirty });
+  ta.value = new TextDecoder("utf-8").decode(buf).replace(/^﻿/, "");
+  body.append(ta);
+  ED.save = async () => new Blob([ta.value], { type: "text/plain;charset=utf-8" });
+  ta.focus();
+}
+
+// ---------- Word (.docx) ----------
+async function mountWord(buf, body, tools) {
+  const mammoth = await libMammoth();
+  const res = await mammoth.convertToHtml({ arrayBuffer: buf }, { styleMap: ["u => u", "strike => s"] });
+  // Nettoyage : uniquement du contenu, aucun script ni lien dangereux
+  const tpl = document.createElement("template");
+  tpl.innerHTML = res.value || "";
+  tpl.content.querySelectorAll("script, style, iframe, object, embed").forEach((n) => n.remove());
+  tpl.content.querySelectorAll("*").forEach((el) => {
+    for (const at of [...el.attributes]) if (/^on/i.test(at.name)) el.removeAttribute(at.name);
+    if (el.tagName === "A" && !/^(https?:|mailto:|#)/i.test(el.getAttribute("href") || "")) el.removeAttribute("href");
+    if (el.tagName === "IMG" && !/^data:image\//i.test(el.getAttribute("src") || "")) el.remove();
+  });
+  const page = h("div", { class: "ed-page", contenteditable: "true", spellcheck: "true", oninput: markDirty });
+  page.append(tpl.content);
+  if (!page.textContent.trim() && !page.querySelector("img, table")) page.innerHTML = "<p><br></p>";
+  body.append(page);
+  try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch {}
+
+  const btn = (label, title, fn) => h("button", { class: "small", title, onmousedown: (e) => e.preventDefault(),
+    onclick: () => { page.focus(); fn(); markDirty(); } }, label);
+  const cmd = (c, v) => () => document.execCommand(c, false, v);
+  const sep = () => h("span", { class: "sep" });
+  tools.append(
+    btn("↶", "Annuler (Ctrl+Z)", cmd("undo")), btn("↷", "Rétablir (Ctrl+Y)", cmd("redo")), sep(),
+    btn("Texte", "Texte normal", cmd("formatBlock", "<p>")), btn("Titre 1", "Titre 1", cmd("formatBlock", "<h1>")),
+    btn("Titre 2", "Titre 2", cmd("formatBlock", "<h2>")), btn("Titre 3", "Titre 3", cmd("formatBlock", "<h3>")), sep(),
+    btn(h("b", {}, "G"), "Gras (Ctrl+B)", cmd("bold")), btn(h("i", {}, "I"), "Italique (Ctrl+I)", cmd("italic")),
+    btn(h("u", {}, "S"), "Souligné (Ctrl+U)", cmd("underline")), btn(h("s", {}, "B"), "Barré", cmd("strikeThrough")), sep(),
+    btn("• Liste", "Liste à puces", cmd("insertUnorderedList")), btn("1. Liste", "Liste numérotée", cmd("insertOrderedList")), sep(),
+    btn("⇤", "Aligner à gauche", cmd("justifyLeft")), btn("⇔", "Centrer", cmd("justifyCenter")),
+    btn("⇥", "Aligner à droite", cmd("justifyRight")), btn("☰", "Justifier", cmd("justifyFull")), sep(),
+    btn("Tableau", "Insérer un tableau 3 × 3", () => document.execCommand("insertHTML", false,
+      "<table><tbody>" + "<tr><td><br></td><td><br></td><td><br></td></tr>".repeat(3) + "</tbody></table><p><br></p>")));
+  ED.save = () => htmlToDocx(page);
+  page.focus();
+}
+
+async function htmlToDocx(root) {
+  const D = await libDocx();
+  const BLOCK = /^(P|DIV|H[1-6]|UL|OL|TABLE|BLOCKQUOTE|PRE|LI|SECTION|ARTICLE)$/;
+  const ALIGN = { left: D.AlignmentType.LEFT, start: D.AlignmentType.LEFT, center: D.AlignmentType.CENTER,
+    right: D.AlignmentType.RIGHT, end: D.AlignmentType.RIGHT, justify: D.AlignmentType.JUSTIFIED };
+  const align = (el) => ALIGN[(el.style && el.style.textAlign) || el.getAttribute("align") || ""];
+  let listInstance = 0;
+
+  const imageRun = (img) => {
+    const m = /^data:image\/(png|jpe?g|gif|bmp);base64,(.*)$/i.exec(img.getAttribute("src") || "");
+    if (!m) return null;
+    const data = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+    let w = img.width || img.naturalWidth || 300;
+    let ht = img.naturalWidth ? Math.round((img.naturalHeight || 200) * w / img.naturalWidth) : (img.height || 200);
+    if (w > 600) { ht = Math.round(ht * 600 / w); w = 600; }
+    return new D.ImageRun({ type: m[1].toLowerCase().replace("jpeg", "jpg"), data, transformation: { width: w, height: Math.max(1, ht) } });
+  };
+
+  const runsOf = (node, fmt, out) => {
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) {
+        const t = n.nodeValue.replace(/[\r\n\t ]+/g, " ");
+        if (t) out.push(new D.TextRun({ text: t, ...fmt }));
+        continue;
+      }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName, st = n.style || {}, f = { ...fmt };
+      if (tag === "BR") { out.push(new D.TextRun({ text: "", break: 1, ...fmt })); continue; }
+      if (tag === "IMG") { const im = imageRun(n); if (im) out.push(im); continue; }
+      if (tag === "B" || tag === "STRONG" || st.fontWeight === "bold" || +st.fontWeight >= 600) f.bold = true;
+      if (tag === "I" || tag === "EM" || st.fontStyle === "italic") f.italics = true;
+      if (tag === "U" || /underline/.test(st.textDecoration || st.textDecorationLine || "")) f.underline = {};
+      if (tag === "S" || tag === "STRIKE" || tag === "DEL" || /line-through/.test(st.textDecoration || st.textDecorationLine || "")) f.strike = true;
+      if (tag === "SUP") f.superScript = true;
+      if (tag === "SUB") f.subScript = true;
+      const href = tag === "A" ? n.getAttribute("href") || "" : "";
+      if (/^(https?:|mailto:)/i.test(href)) {
+        const kids = runsOf(n, { ...f, style: "Hyperlink" }, []);
+        if (kids.length) out.push(new D.ExternalHyperlink({ link: href, children: kids }));
+        continue;
+      }
+      if (BLOCK.test(tag) && out.length) out.push(new D.TextRun({ text: "", break: 1 }));
+      runsOf(n, f, out);
+    }
+    return out;
+  };
+  const para = (el, extra = {}) => new D.Paragraph({ children: runsOf(el, {}, []), alignment: align(el), ...extra });
+
+  const list = (el, out, level) => {
+    const ordered = el.tagName === "OL";
+    const instance = ++listInstance;
+    const lvl = Math.min(level, 8);
+    for (const li of el.children) {
+      if (li.tagName !== "LI") continue;
+      const own = document.createElement("span");
+      const nested = [];
+      for (const c of li.childNodes) {
+        if (c.nodeType === 1 && (c.tagName === "UL" || c.tagName === "OL")) nested.push(c);
+        else own.append(c.cloneNode(true));
+      }
+      out.push(new D.Paragraph({ children: runsOf(own, {}, []), alignment: align(li),
+        ...(ordered ? { numbering: { reference: "num", level: lvl, instance } } : { bullet: { level: lvl } }) }));
+      nested.forEach((n) => list(n, out, level + 1));
+    }
+  };
+
+  const table = (el) => {
+    const rows = [...el.rows].filter((tr) => tr.cells.length).map((tr) => new D.TableRow({
+      children: [...tr.cells].map((td) => {
+        const kids = [];
+        walk(td, kids);
+        return new D.TableCell({ children: kids.length ? kids : [new D.Paragraph("")],
+          ...(td.colSpan > 1 ? { columnSpan: td.colSpan } : {}), ...(td.rowSpan > 1 ? { rowSpan: td.rowSpan } : {}) });
+      }) }));
+    return rows.length ? new D.Table({ rows, width: { size: 100, type: D.WidthType.PERCENTAGE } }) : null;
+  };
+
+  const walk = (node, out) => {
+    let inline = null;
+    const flush = () => {
+      if (inline) { out.push(new D.Paragraph({ children: runsOf(inline, {}, []) })); inline = null; }
+    };
+    for (const n of [...node.childNodes]) {
+      const tag = n.nodeType === 1 ? n.tagName : "";
+      if (tag && BLOCK.test(tag)) {
+        flush();
+        if (/^H[1-6]$/.test(tag)) out.push(para(n, { heading: D.HeadingLevel["HEADING_" + tag[1]] }));
+        else if (tag === "UL" || tag === "OL") list(n, out, 0);
+        else if (tag === "TABLE") { const t = table(n); if (t) out.push(t); }
+        else if (n.querySelector("p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre")) walk(n, out);
+        else out.push(para(n));
+      } else {
+        if (n.nodeType === 3 && !n.nodeValue.trim() && !inline) continue;
+        if (n.nodeType !== 1 && n.nodeType !== 3) continue;
+        if (!inline) inline = document.createElement("p");
+        inline.append(n.cloneNode(true));
+      }
+    }
+    flush();
+  };
+
+  const children = [];
+  walk(root, children);
+  if (!children.length) children.push(new D.Paragraph(""));
+  const doc = new D.Document({
+    styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
+    numbering: { config: [{ reference: "num", levels: Array.from({ length: 9 }, (_, i) => ({
+      level: i, format: D.LevelFormat.DECIMAL, text: "%" + (i + 1) + ".", alignment: D.AlignmentType.START,
+      style: { paragraph: { indent: { left: 720 * (i + 1), hanging: 360 } } } })) }] },
+    sections: [{ children }],
+  });
+  return D.Packer.toBlob(doc);
+}
+
+// ---------- Excel (.xlsx, .xls, .ods, .csv) ----------
+async function mountSheet(buf, body, tools, ext) {
+  const X = await libXlsx();
+  let csvSep = ",";
+  if (ext === "csv") {
+    const head = new TextDecoder("utf-8").decode(buf.slice(0, 4000)).split(/\r?\n/)[0] || "";
+    const count = (c) => head.split(c).length - 1;
+    csvSep = [";", "\t", ","].reduce((best, c) => count(c) > count(best) ? c : best, ",");
+  }
+  const wb = X.read(buf, { type: "array", cellFormula: true, cellNF: true, bookVBA: ext === "xlsm", FS: ext === "csv" ? csvSep : undefined });
+  if (!wb.SheetNames.length) throw new Error("Classeur vide ou illisible.");
+  let current = wb.SheetNames[0];
+  let extraRows = 20, extraCols = 3;
+  const MAX_ROWS = 3000;
+
+  const display = (cell) => {
+    if (!cell) return "";
+    if (cell.f && (cell.v === undefined || cell.t === "e")) return "=" + cell.f; // formule pas encore calculée
+    if (cell.t === "n" && (cell.w === undefined || !cell.z || cell.z === "General")) return String(cell.v).replace(".", ",");
+    if (cell.w !== undefined) return cell.w;
+    return cell.v === undefined || cell.v === null ? "" : String(cell.v);
+  };
+  const raw = (cell) => {
+    if (!cell) return "";
+    if (cell.f) return "=" + cell.f;
+    if (cell.t === "n" && !(cell.z && X.SSF.is_date(cell.z))) return String(cell.v).replace(".", ",");
+    return display(cell);
+  };
+  const paint = (td, cell) => {
+    td.textContent = display(cell);
+    td.classList.toggle("num", !!cell && cell.t === "n");
+    td.classList.toggle("formula", !!cell && !!cell.f && (cell.v === undefined || cell.t === "e"));
+  };
+  const setCell = (ws, r, c, txt) => {
+    const addr = X.utils.encode_cell({ r, c });
+    const old = ws[addr];
+    const compact = txt.replace(/[\s ]/g, "");
+    if (txt === "") delete ws[addr];
+    else if (txt[0] === "=" && txt.length > 1) ws[addr] = { t: "n", f: txt.slice(1) }; // recalculé à l'ouverture dans Excel
+    else if (/^-?\d+(?:[.,]\d+)?$/.test(compact)) {
+      ws[addr] = { t: "n", v: parseFloat(compact.replace(",", ".")) };
+      if (old && old.z && !X.SSF.is_date(old.z)) ws[addr].z = old.z;
+    } else ws[addr] = { t: "s", v: txt };
+    if (ws[addr]) {
+      const rg = ws["!ref"] ? X.utils.decode_range(ws["!ref"]) : { s: { r, c }, e: { r, c } };
+      rg.s.r = Math.min(rg.s.r, r); rg.s.c = Math.min(rg.s.c, c);
+      rg.e.r = Math.max(rg.e.r, r); rg.e.c = Math.max(rg.e.c, c);
+      ws["!ref"] = X.utils.encode_range(rg);
+    }
+    return ws[addr];
+  };
+
+  const tabs = h("div", { class: "ed-tabs" });
+  const grid = h("div", { style: "padding: .6rem;" });
+  const draw = () => {
+    const ws = wb.Sheets[current];
+    const rg = ws["!ref"] ? X.utils.decode_range(ws["!ref"]) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+    const nRows = Math.min(MAX_ROWS, Math.max(rg.e.r + 1 + extraRows, 30));
+    const nCols = Math.max(rg.e.c + 1 + extraCols, 8);
+    const cols = ws["!cols"] || [];
+    const headRow = h("tr", {}, h("th", {}));
+    for (let c = 0; c < nCols; c++) {
+      const wpx = cols[c] && (cols[c].wpx || (cols[c].wch && cols[c].wch * 7));
+      headRow.append(h("th", wpx ? { style: "min-width:" + Math.max(40, Math.min(400, wpx)) + "px" } : {}, X.utils.encode_col(c)));
+    }
+    const tbody = h("tbody");
+    for (let r = 0; r < nRows; r++) {
+      const tr = h("tr", {}, h("th", {}, String(r + 1)));
+      for (let c = 0; c < nCols; c++) {
+        const td = h("td", { contenteditable: "true", "data-r": r, "data-c": c });
+        paint(td, ws[X.utils.encode_cell({ r, c })]);
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    const table = h("table", { class: "ed-sheet" }, h("thead", {}, headRow), tbody);
+    const cellOf = (td) => ws[X.utils.encode_cell({ r: +td.dataset.r, c: +td.dataset.c })];
+    const at = (r, c) => tbody.querySelector('td[data-r="' + r + '"][data-c="' + c + '"]');
+    table.addEventListener("focusin", (e) => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      td.dataset.raw = raw(cellOf(td));
+      td.textContent = td.dataset.raw;
+      const sel = getSelection(), rng = document.createRange();
+      rng.selectNodeContents(td); rng.collapse(false); sel.removeAllRanges(); sel.addRange(rng);
+    });
+    table.addEventListener("focusout", (e) => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      const txt = td.textContent.replace(/\n+$/, "").trim();
+      if (txt !== td.dataset.raw) { setCell(ws, +td.dataset.r, +td.dataset.c, txt); markDirty(); }
+      paint(td, cellOf(td));
+    });
+    table.addEventListener("keydown", (e) => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      const r = +td.dataset.r, c = +td.dataset.c;
+      if (e.key === "Enter") { e.preventDefault(); const n = at(r + (e.shiftKey ? -1 : 1), c); n ? n.focus() : td.blur(); }
+      else if (e.key === "Escape") { td.textContent = td.dataset.raw; td.blur(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const n = at(r + (e.key === "ArrowUp" ? -1 : 1), c); if (n) n.focus(); }
+    });
+    // Coller depuis Excel : plusieurs cases à la fois
+    table.addEventListener("paste", (e) => {
+      const td = e.target.closest("td");
+      if (!td) return;
+      e.preventDefault();
+      const text = (e.clipboardData.getData("text/plain") || "").replace(/\r/g, "").replace(/\n$/, "");
+      const lines = text.split("\n");
+      if (lines.length === 1 && !lines[0].includes("\t")) { document.execCommand("insertText", false, lines[0]); return; }
+      const r0 = +td.dataset.r, c0 = +td.dataset.c;
+      td.dataset.raw = td.textContent; // évite que la sortie de la case écrase le collage
+      lines.forEach((line, i) => line.split("\t").forEach((v, j) => setCell(ws, r0 + i, c0 + j, v.trim())));
+      markDirty();
+      draw();
+    });
+    grid.replaceChildren(table, nRows >= MAX_ROWS ? h("p", { class: "ed-wait" }, "Affichage limité aux " + MAX_ROWS + " premières lignes.") : "");
+    tabs.replaceChildren(...(wb.SheetNames.length > 1 ? wb.SheetNames.map((n) =>
+      h("button", { class: "small" + (n === current ? " on" : ""), onclick: () => { current = n; extraRows = 20; extraCols = 3; draw(); } }, n)) : []));
+  };
+  tools.append(tabs, wb.SheetNames.length > 1 ? h("span", { class: "sep" }) : "",
+    h("button", { class: "small", onclick: () => { extraRows += 50; draw(); } }, "+ 50 lignes"),
+    h("button", { class: "small", onclick: () => { extraCols += 5; draw(); } }, "+ 5 colonnes"),
+    h("small", { style: "color: var(--muted); margin-left: .5rem;" }, "Entrée : case suivante · une formule commence par ="));
+  body.append(grid);
+  draw();
+
+  const MIME = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
+    xls: "application/vnd.ms-excel", ods: "application/vnd.oasis.opendocument.spreadsheet", csv: "text/csv" };
+  ED.save = async () => {
+    if (ext === "csv") {
+      return new Blob(["﻿" + X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS: csvSep })], { type: "text/csv;charset=utf-8" });
+    }
+    const bookType = { xlsx: "xlsx", xlsm: "xlsm", xls: "biff8", ods: "ods" }[ext] || "xlsx";
+    const out = X.write(wb, { bookType, type: "array", compression: true });
+    return new Blob([out], { type: MIME[ext] });
+  };
 }
 
 async function renameDoc(d) {
