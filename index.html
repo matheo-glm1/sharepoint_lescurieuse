@@ -300,6 +300,10 @@
   .edit-bar-row + .edit-bar-row { border-top: 1px solid var(--line); }
   .edit-bar-row small { color: var(--muted); }
   .edit-name { vertical-align: middle; }
+  .pole-color { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; flex: none; }
+  .pole-color:hover, .pole-color:focus-within { background: rgba(45,27,105,.08); }
+  .pole-color .swatch { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+  .pole-color-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
   .ed-overlay { position: fixed; inset: 0; z-index: 15; background: var(--paper, #f6f5fb); display: flex; flex-direction: column; }
   .ed-head { display: flex; align-items: center; gap: .6rem; padding: .5rem .9rem; background: var(--white); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .ed-head .grow { min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -322,14 +326,130 @@
   .ed-text { display: block; width: min(900px, calc(100% - 2rem)); height: calc(100% - 2rem); margin: 1rem auto; padding: 1rem; box-sizing: border-box;
     font: .92rem/1.5 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: var(--r-sm); resize: none; }
   .ed-sheet { border-collapse: collapse; background: #fff; font: .85rem/1.3 Calibri, Carlito, "Segoe UI", Arial, sans-serif; }
-  .ed-sheet th { position: sticky; top: 0; background: #f1f0f6; color: #555; font-weight: 600; border: 1px solid #d6d4e0; padding: .15rem .4rem; z-index: 1; }
+  .ed-sheet th { position: sticky; top: 0; background: #f3f3f3; color: #444; font-weight: 400; border: 1px solid #d4d4d4; padding: .15rem .4rem; z-index: 1; }
   .ed-sheet tbody th { position: sticky; left: 0; top: auto; text-align: right; min-width: 2.6rem; }
   .ed-sheet td { border: 1px solid #e2e0ea; min-width: 90px; max-width: 320px; height: 1.5rem; padding: .1rem .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
   .ed-sheet td.num { text-align: right; }
-  .ed-sheet td.formula { color: #5b4bb7; font-style: italic; }
-  .ed-sheet td:focus { box-shadow: inset 0 0 0 2px #5b4bb7; white-space: pre; overflow: visible; background: #fff; position: relative; z-index: 2; }
+  .ed-sheet td.formula { color: #217346; font-style: italic; }
+  .ed-sheet td:focus { box-shadow: inset 0 0 0 2px #217346; white-space: pre; overflow: visible; background: #fff; position: relative; z-index: 2; }
   .ed-tabs { display: flex; gap: .3rem; flex-wrap: wrap; }
   body.ed-open { overflow: hidden; }
+  .ed-overlay.k-word .ed-head { background: #2b579a; color: #fff; border-color: #2b579a; }
+  .ed-overlay.k-code .ed-head { background: #1e1e1e; color: #fff; border-color: #1e1e1e; }
+  .ed-overlay.k-text .ed-head { background: #5c5c5c; color: #fff; border-color: #5c5c5c; }
+  .ed-app { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 600; opacity: .95; }
+  .ed-app b { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .25rem; border-radius: 4px; background: rgba(255,255,255,.95); font-size: .72rem; }
+  .k-word .ed-app b { color: #2b579a; } .k-sheet .ed-app b { color: #217346; } .k-slides .ed-app b { color: #b7472a; }
+  .k-code .ed-app b { color: #1e1e1e; } .k-text .ed-app b { color: #5c5c5c; }
+  .xl-sheets button.on { color: #217346; }
+  .k-code .ed-tools { background: #252526; border-color: #333; } .k-code .ed-tools small { color: #aaa !important; }
+  .k-code .ed-body { overflow: hidden; }
+  .ed-split { display: flex; height: 100%; }
+  .ed-code { flex: 1; min-width: 0; background: #1e1e1e; color: #d4d4d4; font: 13px/1.55 Consolas, "Cascadia Code", ui-monospace, monospace; border: 0; padding: 1rem 1.2rem;
+    resize: none; outline: none; tab-size: 2; white-space: pre; }
+  .ed-preview { flex: 1; min-width: 0; border: 0; border-left: 4px solid #333; background: #fff; }
+  .ed-split.no-preview .ed-preview { display: none; }
+  .k-text .ed-body { background: #fff; } .k-text .ed-text { border: 0; font: 15px/1.6 Consolas, ui-monospace, monospace; width: 100%; height: 100%; margin: 0; border-radius: 0; }
+  .xl-fbar { display: flex; align-items: center; gap: .45rem; padding: .3rem .6rem; background: #fff; border-bottom: 1px solid #d6d6d6; }
+  .xl-name { width: 5.5rem; border: 1px solid #c8c6c4; font: .82rem "Segoe UI", system-ui, sans-serif; padding: .15rem .35rem; text-align: center; }
+  .xl-fxlabel { font: italic .95rem Georgia, serif; color: #666; padding: 0 .3rem; border-left: 1px solid #ddd; border-right: 1px solid #ddd; }
+  .xl-fx { flex: 1; border: 1px solid #c8c6c4; font: .88rem Calibri, Carlito, Arial, sans-serif; padding: .18rem .45rem; outline: none; }
+  .xl-fx:focus { border-color: #217346; }
+  .xl-sheets { display: flex; gap: 1px; padding: 0 .6rem; background: #f3f3f3; border-top: 1px solid #d6d6d6; overflow-x: auto; }
+  .xl-sheets button { all: unset; padding: .32rem 1rem; font: .8rem "Segoe UI", system-ui, sans-serif; cursor: pointer; color: #333; white-space: nowrap; }
+  .xl-sheets button:hover { background: #e6e6e6; }
+  .xl-sheets button.on { background: #fff; font-weight: 600; box-shadow: inset 0 -3px 0 #217346; }
+  .k-sheet .ed-body { background: #fff; }
+  .ed-ppt { display: flex; overflow: hidden; }
+  .ed-ppt .ed-slides { flex: 1; overflow: auto; min-height: 0; }
+  .ppt-thumbs { width: 190px; flex: none; overflow: auto; background: #f3f3f3; border-right: 1px solid #d6d6d6; padding: .7rem .6rem; display: flex; flex-direction: column; gap: .7rem; }
+  .ppt-thumb { all: unset; display: flex; gap: .35rem; cursor: pointer; align-items: flex-start; }
+  .ppt-num { font: .75rem "Segoe UI", system-ui, sans-serif; color: #555; width: 1rem; text-align: right; }
+  .ppt-mini { flex: 1; pointer-events: none; }
+  .ppt-mini .ed-slide { box-shadow: 0 0 0 1px #c8c6c4; }
+  .ppt-thumb:hover .ed-slide, .ppt-thumb:focus-visible .ed-slide { box-shadow: 0 0 0 2px #b7472a; }
+  .ed-overlay.k-sheet .ed-head { background: #217346; color: #fff; border-color: #217346; }
+  .ed-overlay.k-slides .ed-head { background: #b7472a; color: #fff; border-color: #b7472a; }
+  .ed-overlay:is(.k-word, .k-sheet, .k-slides, .k-code, .k-text) .ed-head small { color: rgba(255,255,255,.85); }
+  .ed-overlay:is(.k-word, .k-sheet, .k-slides, .k-code, .k-text) .ed-head button:not(.primary) { background: transparent; color: #fff; border-color: rgba(255,255,255,.7); }
+  .ed-overlay:is(.k-word, .k-sheet, .k-slides, .k-code, .k-text) .ed-head .dot.on { box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+  .ed-ribbon { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f9f9f9; border-bottom: 1px solid #d6d6d6; }
+  .k-word { --acc: #2b579a; } .k-sheet { --acc: #217346; } .k-slides { --acc: #b7472a; } .k-code { --acc: #1e1e1e; } .k-text { --acc: #5c5c5c; }
+  .rb-tabs { display: flex; gap: .15rem; padding: .15rem .6rem 0; background: var(--acc, #555); }
+  .rb-tab { all: unset; padding: .32rem .95rem .38rem; color: #fff; font-size: .8rem; cursor: pointer; border-radius: 4px 4px 0 0; }
+  .rb-tab:hover { background: rgba(255,255,255,.15); }
+  .ed-ribbon .rb-tab.on { background: #f9f9f9; color: var(--acc, #333); font-weight: 600; }
+  .rb-tab:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+  .rb-panel { display: flex; align-items: stretch; flex-wrap: wrap; padding: .35rem .5rem 0; min-height: 76px; box-sizing: border-box; }
+  .rb-input { height: 24px; box-sizing: border-box; border: 1px solid #c8c6c4; border-radius: 2px; font: .8rem "Segoe UI", system-ui, sans-serif; padding: 0 .4rem; width: 9rem; background: #fff; color: #252423; }
+  .rb-input:focus { outline: none; border-color: var(--acc, #2b579a); }
+  .rb-small { font-size: .75rem; color: #444; padding: 0 .25rem; }
+  .ed-ribbon .rb:focus-visible { outline-color: var(--acc, #2b579a); }
+  .k-code .ed-ribbon { background: #252526; border-color: #333; }
+  .k-code .rb-tabs { background: #1e1e1e; }
+  .k-code .ed-ribbon .rb-tab.on { background: #252526; color: #fff; }
+  .k-code .ed-ribbon .rb { color: #ddd; } .k-code .ed-ribbon .rb:hover { background: #37373d; } .k-code .ed-ribbon .rb.on { background: #094771; border-color: #0e639c; }
+  .k-code .rb-group { border-color: #3c3c3c; } .k-code .rb-label, .k-code .rb-small { color: #9d9d9d; }
+  .k-code .rb-input, .k-code .rb-select { background: #3c3c3c; border-color: #555; color: #ddd; }
+  .k-code .ed-foot { background: #007acc; color: #fff; border-color: #007acc; }
+  .ed-text.prop { font-family: "Segoe UI", system-ui, sans-serif !important; }
+  .xl-grid { height: 100%; overflow: auto; }
+  .xl-grid .ed-sheet { min-width: 100%; }
+  .ed-sheet th.xl-colh, .ed-sheet th.xl-rowh, .ed-sheet th.xl-corner { cursor: pointer; user-select: none; }
+  .ed-sheet th.xl-corner { left: 0; z-index: 3; }
+  .ed-sheet th.cur { background: #d2d2d2; color: #217346; font-weight: 600; box-shadow: inset 0 -2px 0 #217346; }
+  .ed-sheet tbody th.cur { box-shadow: inset -2px 0 0 #217346; }
+  .ed-sheet th.on { background: #217346; color: #fff; }
+  .ed-sheet td.insel { background: #e3f1e8; }
+  .xl-sheetbar { display: flex; align-items: stretch; background: #f3f3f3; border-top: 1px solid #d6d6d6; }
+  .xl-sheetbar .xl-sheets { border-top: 0; flex: 0 1 auto; }
+  .xl-add { all: unset; padding: 0 .8rem; font-size: 1.1rem; color: #555; cursor: pointer; }
+  .xl-add:hover { background: #e6e6e6; color: #217346; }
+  .xl-stat { margin-left: auto; padding: .32rem .9rem; font: .78rem "Segoe UI", system-ui, sans-serif; color: #444; white-space: pre; }
+  .ed-slide .ed-shape.sel { outline: 1px dashed #b7472a; outline-offset: 2px; }
+  .ppt-thumb.on .ed-slide { box-shadow: 0 0 0 2px #b7472a; }
+  .ppt-thumb.on .ppt-num { color: #b7472a; font-weight: 700; }
+  .rb-group { display: flex; flex-direction: column; padding: 0 .55rem; border-right: 1px solid #e1dfdd; }
+  .rb-rows { display: flex; flex-direction: column; gap: 3px; justify-content: center; flex: 1; }
+  .rb-row { display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
+  .rb-label { font-size: .68rem; color: #605e5c; text-align: center; padding: .25rem 0 .2rem; }
+  .ed-ribbon .rb { all: unset; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 3px; cursor: pointer; color: #252423; font-size: .88rem; border: 1px solid transparent; position: relative; }
+  .ed-ribbon .rb:hover { background: #e9e8e6; }
+  .ed-ribbon .rb.on { background: #c8c6c4; border-color: #b3b0ad; }
+  .ed-ribbon .rb:focus-visible { outline: 2px solid #2b579a; }
+  .rb-select { height: 24px; border: 1px solid #c8c6c4; border-radius: 2px; font-size: .8rem; padding: 0 3px; background: #fff; color: #252423; }
+  .rb-split { display: inline-flex; }
+  .ed-ribbon .rb-drop { min-width: 14px; padding: 0 2px; font-size: .65rem; }
+  .rb-color-input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+  .rb-colorlabel { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 600; }
+  .rb-bar { display: block; width: 15px; height: 3px; margin-top: 2px; }
+  .ed-ribbon .rb .rb-big { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: .72rem; }
+  .ed-ribbon .rb:has(.rb-big) { height: auto; padding: 3px 6px; }
+  .ed-ribbon .rb .rb-big svg { width: 22px; height: 22px; }
+  .rb-style { all: unset; box-sizing: border-box; width: 74px; height: 46px; border: 1px solid #e1dfdd; background: #fff; padding: 4px 7px; cursor: pointer;
+    overflow: hidden; white-space: nowrap; display: flex; align-items: center; font-family: Calibri, Carlito, Arial, sans-serif; }
+  .rb-style:hover { border-color: #a19f9d; }
+  .ed-ribbon .rb-style.on { border-color: #2b579a; background: #deecf9; color: inherit; }
+  .ed-canvas { background: #e8e8e8; }
+  .ed-canvas .ed-page { width: min(21cm, calc(100% - 2rem)); min-height: 29.7cm; padding: 2.5cm 2.5cm; margin: 1.2rem auto; box-shadow: 0 0 0 1px #d0d0d0, 0 2px 6px rgba(0,0,0,.15); }
+  .ed-page blockquote { margin: 0 0 .5rem 1.25cm; font-style: italic; color: #404040; }
+  .ed-page blockquote[style] { font-style: inherit; color: inherit; }
+  .ed-page a { color: #0563c1; }
+  .ed-foot { display: flex; gap: 1.5rem; padding: .2rem .9rem; background: #f3f3f3; border-top: 1px solid #d6d6d6; font: .75rem "Segoe UI", system-ui, sans-serif; color: #444; }
+  .ed-slides { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.2rem 1rem 2rem; background: #e8e8e8; min-height: 100%; box-sizing: border-box; }
+  .ed-slide-wrap { margin: 0; width: min(960px, 100%); }
+  .ed-slide-wrap figcaption { font-size: .78rem; color: #555; margin-bottom: .3rem; }
+  .ed-slide { position: relative; width: 100%; background: #fff; box-shadow: 0 0 0 1px #d0d0d0, 0 2px 6px rgba(0,0,0,.15); container-type: inline-size; overflow: hidden;
+    font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; color: #111; }
+  .ed-slide .ed-shape { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; padding: .4cqw .8cqw; overflow: visible; }
+  .ed-slide img.ed-shape { padding: 0; object-fit: fill; }
+  .ed-para { outline: none; white-space: pre-wrap; line-height: 1.15; min-height: 1.15em; border-radius: 2px; }
+  .ed-para:hover { box-shadow: 0 0 0 1px rgba(183,71,42,.35); }
+  .ed-para:focus { box-shadow: 0 0 0 2px #b7472a; background: rgba(255,255,255,.6); }
+  .ed-slide table { width: 100%; height: 100%; border-collapse: collapse; }
+  .ed-slide td { border: 1px solid #9a9a9a; padding: .3cqw .5cqw; vertical-align: top; }
+  .ed-frame { flex: 1; display: grid; place-items: center; border: 1px dashed #aaa; color: #777; font-size: 1.4cqw; }
   button.me-email { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
   button.me-email:hover { color: #fff; text-decoration: underline; }
   .users .who strong .icon { opacity: .5; margin-left: .2rem; }
@@ -519,6 +639,16 @@
   .pole-list button.icon { padding: .3rem; }
   .filters { gap: .35rem; margin-top: .3rem; }
   .pill-filter { border-color: transparent; padding: .25rem .55rem; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: 1fr; gap: .65rem; margin: .5rem 0 1.1rem; }
+  .filter-tile { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: .7rem; min-height: 62px; padding: .6rem .85rem;
+    border-radius: 12px; background: var(--tile-bg); color: var(--tile-fg); cursor: pointer; border: 2px solid transparent;
+    transition: transform .12s, box-shadow .12s; font-family: inherit; }
+  .filter-tile:hover { box-shadow: 0 3px 10px rgba(45,27,105,.12); transform: translateY(-1px); }
+  .filter-tile.on { border-color: var(--tile-fg); box-shadow: 0 0 0 3px rgba(45,27,105,.08); }
+  .filter-tile:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  .tile-av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.7); font-weight: 700; font-size: .85rem; flex: none; }
+  .tile-name { flex: 1; font-weight: 600; font-size: .98rem; line-height: 1.25; }
+  .tile-n { font-size: 1.3rem; font-weight: 700; min-width: 1.2em; text-align: right; }
   .pill-filter.on { border-color: var(--violet); background: var(--violet-mist); }
   .pill-filter:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); }
   .tabs-sep.light { background: var(--line-2); height: 18px; }
@@ -1090,6 +1220,11 @@ end $$;
 drop trigger if exists document_editing_name on public.document_editing;
 create trigger document_editing_name before insert or update on public.document_editing
   for each row execute function public.document_editing_name();
+
+-- ---------- v7 : couleur choisie pour chaque pôle ----------
+alter table public.poles add column if not exists color text;
+alter table public.poles drop constraint if exists poles_color_check;
+alter table public.poles add constraint poles_color_check check (color is null or color ~ '^#[0-9A-Fa-f]{6}$');
 </script>
 <script type="text/plain" id="sql-v2">
 -- =====================================================================
@@ -1245,9 +1380,36 @@ function polesOf(email) { const ids = S.memberPoles.filter((x) => x.email === em
 function membersOf(poleId) { return S.memberPoles.filter((x) => x.pole_id === poleId).map((x) => x.email); }
 // Une couleur différente par pôle (teinte pastel + texte foncé), dans l'ordre alphabétique des pôles
 const POLE_COLORS = [["#DCEBFB", "#1d4f8a"], ["#D7EFE3", "#1f6b46"], ["#FBE3D2", "#8a4313"], ["#F2C4CE", "#7a2738"], ["#E6DDFB", "#4A2FA0"], ["#FBF3D6", "#7a5f08"], ["#D6F1F3", "#11616a"]];
+const mixHex = (hex, to, t) => "#" + [1, 3, 5].map((i) =>
+  Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, "0")).join("");
 function poleColor(p) {
+  // Couleur choisie par l'admin : fond clair + texte foncé de la même teinte
+  if (p.color && /^#[0-9a-f]{6}$/i.test(p.color)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.color.slice(i, i + 2), 16));
+    const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+    return [mixHex(p.color, 255, 0.78), mixHex(p.color, 0, light ? 0.6 : 0.3)];
+  }
   const i = S.poles.findIndex((x) => x.id === p.id);
   return POLE_COLORS[(i < 0 ? 0 : i) % POLE_COLORS.length];
+}
+function poleMainColor(p) {
+  if (p.color && /^#[0-9a-f]{6}$/i.test(p.color)) return p.color;
+  return poleColor(p)[1];
+}
+function setPoleColor(p, color) {
+  run("Changement de couleur…", async () => {
+    const r = await S.sb.from("poles").update({ color }).eq("id", p.id);
+    if (r.error && (r.error.code === "42703" || r.error.code === "PGRST204" || /color/i.test(r.error.message))) {
+      throw new Error("Pour choisir les couleurs des pôles, lancez d'abord la mise à jour de la base (script de mise à jour, onglet Installation).");
+    }
+    check(r);
+  });
+}
+function poleColorPicker(p) {
+  const cur = poleMainColor(p);
+  const input = h("input", { type: "color", value: cur, class: "pole-color-input", "aria-label": "Couleur du pôle " + p.name,
+    onchange: () => setPoleColor(p, input.value) });
+  return h("label", { class: "pole-color", title: "Choisir la couleur du pôle" }, h("span", { class: "swatch", style: "background:" + cur }), input);
 }
 function poleStyle(p, on) { const [bg, fg] = poleColor(p); return on ? "background:" + bg + ";color:" + fg + ";border-color:" + bg : "color:" + fg; }
 function poleAvatar(p) {
@@ -1693,7 +1855,8 @@ async function loadData() {
   // Pôles (chacun voit tous les noms, et ses propres appartenances ; l'admin voit tout)
   if (!S.noPoles) {
     const [pl, mp] = await Promise.all([
-      sb.from("poles").select("id, name").order("name"),
+      sb.from("poles").select("id, name, color").order("name")
+        .then((r) => r.error && /color/i.test(r.error.message || "") ? sb.from("poles").select("id, name").order("name") : r),
       sb.from("member_poles").select("email, pole_id"),
     ]);
     if (pl.error || mp.error) { S.noPoles = true; S.poles = []; S.memberPoles = []; }
@@ -2017,11 +2180,15 @@ function renderEditBar() {
 // La mise en forme simple est gardée (titres, gras, listes, tableaux, images…) ; la mise en page
 // avancée (en-têtes, colonnes, couleurs de cellules, graphiques…) n'est pas conservée.
 // ====================================================================
-const ED_KINDS = { docx: "word", xlsx: "sheet", xlsm: "sheet", xls: "sheet", ods: "sheet", csv: "sheet", txt: "text", md: "text" };
+const ED_KINDS = { docx: "word", xlsx: "sheet", xlsm: "sheet", xls: "sheet", ods: "sheet", csv: "sheet", pptx: "slides",
+  html: "code", htm: "code", css: "code", js: "code", json: "code", xml: "code", txt: "text", md: "text" };
+const ED_APPS = { word: ["W", "Word"], sheet: ["X", "Excel"], slides: ["P", "PowerPoint"], code: ["</>", "Code"], text: ["Txt", "Bloc-notes"] };
+const ED_READY = { word: "Prêt · en-têtes, colonnes et mises en page complexes non conservés", sheet: "Prêt · couleurs, bordures et graphiques non conservés",
+  slides: "Prêt · cliquez sur un texte pour le modifier", code: "Prêt", text: "Prêt" };
 const ED_MAX = 15 * 1024 * 1024;
 const extOf = (name) => (String(name).split(".").pop() || "").toLowerCase();
 const editorKind = (d) => (d.size_bytes || 0) <= ED_MAX ? ED_KINDS[extOf(d.name)] : undefined;
-const ED = { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null };
+const ED = { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null, cleanup: null };
 
 const LIBS = {};
 function loadLib(name, loader) {
@@ -2063,9 +2230,10 @@ async function openSimpleEditor(d, kind) {
   Object.assign(ED, { doc: { id: d.id, name: d.name }, kind, dirty: false, saving: false, save: null, updatedAt: null });
   const tools = h("div", { class: "ed-tools", id: "ed-tools" });
   const body = h("div", { class: "ed-body" }, h("p", { class: "ed-wait" }, "Ouverture de « " + d.name + " »…"));
-  const overlay = h("div", { id: "ed-overlay", class: "ed-overlay", role: "dialog", "aria-label": "Modifier " + d.name },
+  const overlay = h("div", { id: "ed-overlay", class: "ed-overlay k-" + kind, role: "dialog", "aria-label": "Modifier " + d.name },
     h("div", { class: "ed-head" },
       h("span", { class: "dot on", "aria-hidden": "true" }),
+      h("span", { class: "ed-app", title: ED_APPS[kind][1] }, h("b", {}, ED_APPS[kind][0]), ED_APPS[kind][1]),
       h("strong", { class: "grow", title: d.name }, d.name),
       h("small", { id: "ed-status" }, "Ouverture…"),
       h("button", { class: "small primary", onclick: () => saveEditor() }, "Enregistrer"),
@@ -2089,9 +2257,10 @@ async function openSimpleEditor(d, kind) {
     body.replaceChildren();
     if (kind === "word") await mountWord(buf, body, tools);
     else if (kind === "sheet") await mountSheet(buf, body, tools, extOf(row.name));
-    else mountText(buf, body);
+    else if (kind === "slides") await mountSlides(buf, body, tools);
+    else mountPlain(buf, body, tools, extOf(row.name), kind);
     if (!ED.doc || ED.doc.id !== d.id) return;
-    setEdStatus(kind === "text" ? "Prêt" : "Prêt · mise en page avancée non conservée");
+    setEdStatus(ED_READY[kind] || "Prêt");
     await signalEditing(d.id, true);
     ED.beat = setInterval(() => signalEditing(d.id, false).catch(() => {}), 30000);
     pollEditing();
@@ -2144,7 +2313,8 @@ async function closeSimpleEditor(silent) {
   }
   const id = ED.doc.id;
   clearInterval(ED.beat);
-  Object.assign(ED, { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null });
+  if (ED.cleanup) try { ED.cleanup(); } catch {}
+  Object.assign(ED, { doc: null, kind: null, dirty: false, saving: false, beat: null, updatedAt: null, save: null, cleanup: null });
   const ov = document.getElementById("ed-overlay");
   if (ov) ov.remove();
   document.body.classList.remove("ed-open");
@@ -2153,16 +2323,214 @@ async function closeSimpleEditor(silent) {
   });
 }
 
-// ---------- Texte (.txt, .md) ----------
-function mountText(buf, body) {
-  const ta = h("textarea", { class: "ed-text", spellcheck: "true", oninput: markDirty });
+// ---------- Ruban à onglets (commun à tous les éditeurs, comme Office) ----------
+function makeRibbon(tools) {
+  const states = [];
+  const api = {
+    btn(content, title, fn, active) {
+      const b = h("button", { class: "rb", type: "button", title, "aria-label": title, onmousedown: (e) => e.preventDefault(), onclick: fn }, content);
+      if (active) states.push([b, active]);
+      return b;
+    },
+    big(icon, label, title, fn, active) { return api.btn(h("span", { class: "rb-big" }, icon, h("span", {}, label)), title, fn, active); },
+    group(label, ...rows) { return h("div", { class: "rb-group" }, h("div", { class: "rb-rows" }, ...rows), h("div", { class: "rb-label" }, label)); },
+    row(...items) { return h("div", { class: "rb-row" }, ...items); },
+    refresh() { for (const [b, f] of states) { let on = false; try { on = !!f(); } catch {} b.classList.toggle("on", on); } },
+    tabs(list) {
+      const strip = h("div", { class: "rb-tabs", role: "tablist" });
+      const panel = h("div", { class: "rb-panel" });
+      const show = (i) => {
+        [...strip.children].forEach((b, j) => { b.classList.toggle("on", i === j); b.setAttribute("aria-selected", String(i === j)); });
+        panel.replaceChildren(...list[i].groups.filter(Boolean));
+      };
+      list.forEach((t, i) => strip.append(h("button", { class: "rb-tab", role: "tab", type: "button",
+        onmousedown: (e) => e.preventDefault(), onclick: () => show(i) }, t.name)));
+      tools.classList.add("ed-ribbon");
+      tools.append(strip, panel);
+      show(0);
+    },
+  };
+  return api;
+}
+
+// ---------- Texte, Markdown et code (.txt, .md, .html, .css, .js, .json, .xml) ----------
+// Texte : façon Bloc-notes. Code : façon VS Code (thème sombre, aperçu pour le HTML).
+const libMarked = () => loadLib("marked", () => import("https://cdn.jsdelivr.net/npm/marked@12.0.2/+esm"));
+
+function mountPlain(buf, body, tools, ext, mode) {
+  const isCode = mode === "code", isHtml = ext === "html" || ext === "htm", isMd = ext === "md";
+  const ta = h("textarea", { class: isCode ? "ed-code" : "ed-text", spellcheck: isCode ? "false" : "true", wrap: isCode ? "off" : "soft" });
   ta.value = new TextDecoder("utf-8").decode(buf).replace(/^﻿/, "");
-  body.append(ta);
-  ED.save = async () => new Blob([ta.value], { type: "text/plain;charset=utf-8" });
+  const frame = (isHtml || isMd) ? h("iframe", { class: "ed-preview", sandbox: "", title: "Aperçu" }) : null;
+  const split = h("div", { class: "ed-split" + (isMd ? " no-preview" : "") }, ta, frame || "");
+  body.append(split);
+  const R = makeRibbon(tools);
+
+  // Insertion annulable avec Ctrl+Z
+  const insert = (text) => { ta.focus(); document.execCommand("insertText", false, text); };
+  const wrapSel = (open, close, placeholder) => {
+    ta.focus();
+    const s0 = ta.selectionStart, s1 = ta.selectionEnd;
+    const sel = ta.value.slice(s0, s1) || placeholder || "";
+    insert(open + sel + close);
+    ta.setSelectionRange(s0 + open.length, s0 + open.length + sel.length);
+  };
+  const linePrefix = (prefix) => {
+    ta.focus();
+    const v = ta.value, s0 = v.lastIndexOf("\n", ta.selectionStart - 1) + 1;
+    let s1 = v.indexOf("\n", Math.max(ta.selectionEnd - 1, s0)); if (s1 < 0) s1 = v.length;
+    const lines = v.slice(s0, s1).split("\n").map((l, i) => (typeof prefix === "function" ? prefix(i) : prefix) + l).join("\n");
+    ta.setSelectionRange(s0, s1);
+    insert(lines);
+  };
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.ctrlKey && !e.altKey && isCode) { e.preventDefault(); insert("  "); }
+    if (e.key === "F5" && !isCode) { e.preventDefault(); insertDate(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); findIn.focus(); findIn.select(); }
+  });
+
+  // Rechercher / remplacer
+  const findIn = h("input", { class: "rb-input", placeholder: "Rechercher", "aria-label": "Rechercher",
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); findNext(); } } });
+  const repIn = h("input", { class: "rb-input", placeholder: "Remplacer par", "aria-label": "Remplacer par" });
+  const findNext = () => {
+    const q = findIn.value;
+    if (!q) return;
+    const v = ta.value.toLowerCase(), needle = q.toLowerCase();
+    let i = v.indexOf(needle, ta.selectionEnd);
+    if (i < 0) i = v.indexOf(needle);
+    if (i < 0) { S.notice = "« " + q + " » introuvable."; updateToasts(); return; }
+    ta.focus(); ta.setSelectionRange(i, i + q.length);
+    const lineH = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+    ta.scrollTop = Math.max(0, (ta.value.slice(0, i).split("\n").length - 5) * lineH);
+  };
+  const replaceAll = () => {
+    const q = findIn.value;
+    if (!q) return;
+    const n = ta.value.split(q).length - 1;
+    if (!n) { S.notice = "« " + q + " » introuvable."; updateToasts(); return; }
+    ta.focus(); ta.select(); insert(ta.value.split(q).join(repIn.value));
+    S.notice = n + " remplacement" + (n > 1 ? "s" : "") + "."; updateToasts();
+  };
+  const replaceOne = () => {
+    const q = findIn.value;
+    if (q && ta.value.slice(ta.selectionStart, ta.selectionEnd).toLowerCase() === q.toLowerCase()) insert(repIn.value);
+    findNext();
+  };
+  const findGroup = R.group("Rechercher",
+    R.row(findIn, R.btn("Suivant", "Occurrence suivante (Entrée)", findNext)),
+    R.row(repIn, R.btn("Remplacer", "Remplacer cette occurrence", replaceOne), R.btn("Tout", "Remplacer partout", replaceAll)));
+
+  const insertDate = () => insert(new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }));
+  const undoGroup = R.group("Annuler", R.row(
+    R.btn(svgIcon('<path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/>'), "Annuler (Ctrl+Z)", () => { ta.focus(); document.execCommand("undo"); }),
+    R.btn(svgIcon('<path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H10"/>'), "Rétablir (Ctrl+Y)", () => { ta.focus(); document.execCommand("redo"); })));
+
+  // Affichage
+  let fontPx = isCode ? 13 : 15, wrapOn = !isCode;
+  const applyView = () => {
+    ta.style.fontSize = fontPx + "px";
+    ta.wrap = wrapOn ? "soft" : "off";
+    ta.style.whiteSpace = wrapOn ? "pre-wrap" : "pre";
+  };
+  let proportional = false;
+  const viewGroup = R.group("Affichage", R.row(
+    R.btn("Retour à la ligne", "Retour automatique à la ligne", () => { wrapOn = !wrapOn; applyView(); R.refresh(); }, () => wrapOn),
+    R.btn("A−", "Réduire le texte", () => { fontPx = Math.max(9, fontPx - 1); applyView(); }),
+    R.btn("A+", "Agrandir le texte", () => { fontPx = Math.min(28, fontPx + 1); applyView(); }),
+    !isCode && R.btn("Police normale", "Police proportionnelle au lieu de largeur fixe",
+      () => { proportional = !proportional; ta.classList.toggle("prop", proportional); R.refresh(); }, () => proportional)));
+
+  // Aperçu (HTML ou Markdown), mis à jour pendant la frappe, sans exécuter de script
+  let previewOn = !!frame && !isMd;
+  const updatePreview = async () => {
+    if (!frame || !previewOn) return;
+    if (isHtml) frame.srcdoc = ta.value;
+    else {
+      const { marked } = await libMarked();
+      frame.srcdoc = '<meta charset="utf-8"><style>body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:1.5rem auto;padding:0 1rem;color:#222}' +
+        'pre,code{background:#f4f4f4;border-radius:4px}pre{padding:.6rem}blockquote{border-left:4px solid #ccc;margin:0;padding-left:1rem;color:#555}' +
+        'table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.3rem .5rem}img{max-width:100%}</style>' + marked.parse(ta.value);
+    }
+  };
+  const togglePreview = () => { previewOn = !previewOn; split.classList.toggle("no-preview", !previewOn); R.refresh(); updatePreview(); };
+  const previewGroup = frame && R.group("Aperçu", R.row(
+    R.big(svgIcon('<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+      "Aperçu", "Afficher l'aperçu à côté", togglePreview, () => previewOn)));
+
+  const tabs = [];
+  if (isHtml) {
+    const tag = (t, ph) => () => wrapSel("<" + t + ">", "</" + t + ">", ph);
+    tabs.push({ name: "Accueil", groups: [undoGroup,
+      R.group("Texte", R.row(R.btn("H1", "Titre 1", tag("h1", "Titre")), R.btn("H2", "Titre 2", tag("h2", "Sous-titre")),
+        R.btn("¶", "Paragraphe", tag("p", "Texte")), R.btn(h("b", {}, "G"), "Gras", tag("strong", "texte")),
+        R.btn(h("i", {}, "I"), "Italique", tag("em", "texte")), R.btn("↵", "Saut de ligne", () => insert("<br>")))),
+      R.group("Insertion", R.row(
+        R.btn("Lien", "Insérer un lien", () => wrapSel('<a href="https://">', "</a>", "texte du lien")),
+        R.btn("Image", "Insérer une image", () => insert('<img src="image.png" alt="Description">')),
+        R.btn("Liste", "Insérer une liste", () => insert("<ul>\n  <li>Élément</li>\n  <li>Élément</li>\n</ul>")),
+        R.btn("Tableau", "Insérer un tableau", () => insert("<table>\n  <tr><th>Titre</th><th>Titre</th></tr>\n  <tr><td>Case</td><td>Case</td></tr>\n</table>")))),
+      findGroup] });
+    tabs.push({ name: "Affichage", groups: [previewGroup, viewGroup] });
+  } else if (isCode) {
+    const formatJson = () => {
+      try { const out = JSON.stringify(JSON.parse(ta.value), null, 2); ta.focus(); ta.select(); insert(out); S.notice = "JSON valide et mis en forme."; }
+      catch (e) { S.error = "JSON invalide : " + e.message; }
+      updateToasts();
+    };
+    tabs.push({ name: "Accueil", groups: [undoGroup, ext === "json" && R.group("JSON", R.row(R.btn("Mettre en forme", "Vérifier et indenter le JSON", formatJson))), findGroup] });
+    tabs.push({ name: "Affichage", groups: [viewGroup] });
+  } else {
+    tabs.push({ name: "Modifier", groups: [undoGroup, findGroup,
+      R.group("Insertion", R.row(R.btn("Date et heure", "Insérer la date et l'heure (F5)", insertDate)))] });
+    if (isMd) {
+      tabs.push({ name: "Markdown", groups: [
+        R.group("Titres", R.row(R.btn("T1", "Titre 1", () => linePrefix("# ")), R.btn("T2", "Titre 2", () => linePrefix("## ")), R.btn("T3", "Titre 3", () => linePrefix("### ")))),
+        R.group("Police", R.row(R.btn(h("b", {}, "G"), "Gras", () => wrapSel("**", "**", "texte")), R.btn(h("i", {}, "I"), "Italique", () => wrapSel("*", "*", "texte")),
+          R.btn(h("s", {}, "ab"), "Barré", () => wrapSel("~~", "~~", "texte")), R.btn(h("code", {}, "</>"), "Code", () => wrapSel("`", "`", "code")))),
+        R.group("Paragraphe", R.row(R.btn("• Liste", "Liste à puces", () => linePrefix("- ")), R.btn("1. Liste", "Liste numérotée", () => linePrefix((i) => (i + 1) + ". ")),
+          R.btn("❝", "Citation", () => linePrefix("> ")))),
+        R.group("Insertion", R.row(R.btn("Lien", "Insérer un lien", () => wrapSel("[", "](https://)", "texte")),
+          R.btn("Tableau", "Insérer un tableau", () => insert("\n| Colonne | Colonne |\n| --- | --- |\n| Case | Case |\n")))),
+        previewGroup] });
+    }
+    tabs.push({ name: "Affichage", groups: [viewGroup] });
+  }
+  R.tabs(tabs);
+
+  // Barre d'état : ligne, colonne, caractères
+  const pos = h("span", {}), count = h("span", {});
+  const foot = h("div", { class: "ed-foot" }, pos, count, h("span", {}, "UTF-8"),
+    h("span", {}, { html: "HTML", htm: "HTML", css: "CSS", js: "JavaScript", json: "JSON", xml: "XML", md: "Markdown", txt: "Texte brut" }[ext] || ext.toUpperCase()));
+  body.after(foot);
+  const status = () => {
+    const before = ta.value.slice(0, ta.selectionStart).split("\n");
+    pos.textContent = "Ln " + before.length + ", Col " + (before[before.length - 1].length + 1);
+    count.textContent = ta.value.length + " caractère" + (ta.value.length > 1 ? "s" : "");
+  };
+  let tPrev = null;
+  ta.addEventListener("input", () => { markDirty(); status(); clearTimeout(tPrev); tPrev = setTimeout(updatePreview, 400); });
+  ["keyup", "click", "select"].forEach((ev) => ta.addEventListener(ev, status));
+  applyView(); status(); updatePreview(); R.refresh();
+  const MIME = { html: "text/html", htm: "text/html", css: "text/css", js: "text/javascript", json: "application/json", xml: "application/xml", md: "text/markdown" };
+  ED.save = async () => new Blob([ta.value], { type: (MIME[ext] || "text/plain") + ";charset=utf-8" });
   ta.focus();
 }
 
 // ---------- Word (.docx) ----------
+const svgIcon = (inner) => {
+  const span = document.createElement("span");
+  span.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">' + inner + "</svg>";
+  return span.firstChild;
+};
+const alignIcon = (kind) => svgIcon([0, 1, 2, 3].map((i) => {
+  const w = kind === "justify" ? 12 : i % 2 ? 8 : 12;
+  const x = kind === "center" ? (16 - w) / 2 : kind === "right" ? 14 - w : 2;
+  return '<line x1="' + x + '" y1="' + (3 + i * 3.3) + '" x2="' + (x + w) + '" y2="' + (3 + i * 3.3) + '"/>';
+}).join(""));
+const WORD_FONTS = ["Calibri", "Arial", "Cambria", "Georgia", "Times New Roman", "Verdana", "Trebuchet MS", "Courier New"];
+const WORD_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72];
+
 async function mountWord(buf, body, tools) {
   const mammoth = await libMammoth();
   const res = await mammoth.convertToHtml({ arrayBuffer: buf }, { styleMap: ["u => u", "strike => s"] });
@@ -2175,27 +2543,169 @@ async function mountWord(buf, body, tools) {
     if (el.tagName === "A" && !/^(https?:|mailto:|#)/i.test(el.getAttribute("href") || "")) el.removeAttribute("href");
     if (el.tagName === "IMG" && !/^data:image\//i.test(el.getAttribute("src") || "")) el.remove();
   });
-  const page = h("div", { class: "ed-page", contenteditable: "true", spellcheck: "true", oninput: markDirty });
+  const page = h("div", { class: "ed-page", contenteditable: "true", spellcheck: "true", lang: "fr" });
   page.append(tpl.content);
   if (!page.textContent.trim() && !page.querySelector("img, table")) page.innerHTML = "<p><br></p>";
+  body.classList.add("ed-canvas");
   body.append(page);
   try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch {}
+  try { document.execCommand("styleWithCSS", false, true); } catch {}
 
-  const btn = (label, title, fn) => h("button", { class: "small", title, onmousedown: (e) => e.preventDefault(),
-    onclick: () => { page.focus(); fn(); markDirty(); } }, label);
-  const cmd = (c, v) => () => document.execCommand(c, false, v);
-  const sep = () => h("span", { class: "sep" });
-  tools.append(
-    btn("↶", "Annuler (Ctrl+Z)", cmd("undo")), btn("↷", "Rétablir (Ctrl+Y)", cmd("redo")), sep(),
-    btn("Texte", "Texte normal", cmd("formatBlock", "<p>")), btn("Titre 1", "Titre 1", cmd("formatBlock", "<h1>")),
-    btn("Titre 2", "Titre 2", cmd("formatBlock", "<h2>")), btn("Titre 3", "Titre 3", cmd("formatBlock", "<h3>")), sep(),
-    btn(h("b", {}, "G"), "Gras (Ctrl+B)", cmd("bold")), btn(h("i", {}, "I"), "Italique (Ctrl+I)", cmd("italic")),
-    btn(h("u", {}, "S"), "Souligné (Ctrl+U)", cmd("underline")), btn(h("s", {}, "B"), "Barré", cmd("strikeThrough")), sep(),
-    btn("• Liste", "Liste à puces", cmd("insertUnorderedList")), btn("1. Liste", "Liste numérotée", cmd("insertOrderedList")), sep(),
-    btn("⇤", "Aligner à gauche", cmd("justifyLeft")), btn("⇔", "Centrer", cmd("justifyCenter")),
-    btn("⇥", "Aligner à droite", cmd("justifyRight")), btn("☰", "Justifier", cmd("justifyFull")), sep(),
-    btn("Tableau", "Insérer un tableau 3 × 3", () => document.execCommand("insertHTML", false,
-      "<table><tbody>" + "<tr><td><br></td><td><br></td><td><br></td></tr>".repeat(3) + "</tbody></table><p><br></p>")));
+  // La sélection est gardée quand on clique dans le ruban (listes, couleurs…)
+  let saved = null;
+  const onSel = () => {
+    const sel = getSelection();
+    if (sel.rangeCount && page.contains(sel.anchorNode)) { saved = sel.getRangeAt(0).cloneRange(); refresh(); }
+  };
+  document.addEventListener("selectionchange", onSel);
+  ED.cleanup = () => document.removeEventListener("selectionchange", onSel);
+  const restore = () => {
+    page.focus();
+    if (saved) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(saved); }
+  };
+  const exec = (c, v) => { restore(); document.execCommand(c, false, v); markDirty(); onSel(); };
+
+  const states = [];   // [bouton, fonction qui dit s'il est actif]
+  const rb = (content, title, fn, active) => {
+    const b = h("button", { class: "rb", type: "button", title, onmousedown: (e) => e.preventDefault(), onclick: fn }, content);
+    if (active) states.push([b, active]);
+    return b;
+  };
+  const q = (c) => () => { try { return document.queryCommandState(c); } catch { return false; } };
+  const group = (label, ...rows) => h("div", { class: "rb-group" }, h("div", { class: "rb-rows" }, ...rows), h("div", { class: "rb-label" }, label));
+  const row = (...items) => h("div", { class: "rb-row" }, ...items);
+
+  // Police
+  const fontSel = h("select", { class: "rb-select", title: "Police", style: "width: 9.5rem",
+    onchange: () => exec("fontName", fontSel.value) }, ...WORD_FONTS.map((f) => h("option", { value: f, style: "font-family:" + f }, f)));
+  const sizeSel = h("select", { class: "rb-select", title: "Taille de police", style: "width: 3.6rem", onchange: () => {
+    restore();
+    document.execCommand("fontSize", false, "7");
+    page.querySelectorAll('font[size="7"], span[style*="xxx-large"]').forEach((el) => { el.removeAttribute("size"); el.style.fontSize = sizeSel.value + "pt"; });
+    markDirty(); onSel();
+  } }, ...WORD_SIZES.map((s) => h("option", { value: s }, String(s))));
+  const colorBtn = (label, title, cmd, initial) => {
+    const bar = h("span", { class: "rb-bar", style: "background:" + initial });
+    const input = h("input", { type: "color", value: initial, class: "rb-color-input", tabindex: "-1",
+      oninput: () => { bar.style.background = input.value; exec(cmd, input.value); } });
+    return h("span", { class: "rb-split" },
+      rb(h("span", { class: "rb-colorlabel" }, label, bar), title, () => exec(cmd, input.value)),
+      h("label", { class: "rb rb-drop", title: title + " : choisir la couleur", onmousedown: () => onSel() }, "▾", input));
+  };
+  const fontGroup = group("Police",
+    row(fontSel, sizeSel),
+    row(rb(h("b", {}, "G"), "Gras (Ctrl+B)", () => exec("bold"), q("bold")),
+      rb(h("i", { style: "font-family: Georgia, serif" }, "I"), "Italique (Ctrl+I)", () => exec("italic"), q("italic")),
+      rb(h("u", {}, "S"), "Souligné (Ctrl+U)", () => exec("underline"), q("underline")),
+      rb(h("s", {}, "ab"), "Barré", () => exec("strikeThrough"), q("strikeThrough")),
+      rb(h("span", {}, "x", h("sub", {}, "2")), "Indice", () => exec("subscript"), q("subscript")),
+      rb(h("span", {}, "x", h("sup", {}, "2")), "Exposant", () => exec("superscript"), q("superscript")),
+      colorBtn("A", "Couleur de police", "foreColor", "#c00000"),
+      colorBtn(h("span", { style: "font-size:.75rem" }, "ab"), "Surlignage", "hiliteColor", "#ffff00"),
+      rb(h("span", { style: "font-size:.75rem" }, "A⌫"), "Effacer la mise en forme", () => exec("removeFormat"))));
+
+  const paraGroup = group("Paragraphe",
+    row(rb(svgIcon('<circle cx="2.5" cy="4" r=".8" fill="currentColor"/><circle cx="2.5" cy="8" r=".8" fill="currentColor"/><circle cx="2.5" cy="12" r=".8" fill="currentColor"/><line x1="5.5" y1="4" x2="14" y2="4"/><line x1="5.5" y1="8" x2="14" y2="8"/><line x1="5.5" y1="12" x2="14" y2="12"/>'),
+        "Puces", () => exec("insertUnorderedList"), q("insertUnorderedList")),
+      rb(svgIcon('<text x="0.5" y="6" font-size="5" fill="currentColor" stroke="none">1</text><text x="0.5" y="13" font-size="5" fill="currentColor" stroke="none">2</text><line x1="5.5" y1="4" x2="14" y2="4"/><line x1="5.5" y1="11" x2="14" y2="11"/>'),
+        "Numérotation", () => exec("insertOrderedList"), q("insertOrderedList")),
+      rb(svgIcon('<line x1="7" y1="3" x2="14" y2="3"/><line x1="7" y1="8" x2="14" y2="8"/><line x1="7" y1="13" x2="14" y2="13"/><path d="M4.5 5.5 2 8l2.5 2.5"/>'), "Diminuer le retrait", () => exec("outdent")),
+      rb(svgIcon('<line x1="7" y1="3" x2="14" y2="3"/><line x1="7" y1="8" x2="14" y2="8"/><line x1="7" y1="13" x2="14" y2="13"/><path d="M2 5.5 4.5 8 2 10.5"/>'), "Augmenter le retrait", () => exec("indent"))),
+    row(rb(alignIcon("left"), "Aligner à gauche (Ctrl+L)", () => exec("justifyLeft"), q("justifyLeft")),
+      rb(alignIcon("center"), "Centrer (Ctrl+E)", () => exec("justifyCenter"), q("justifyCenter")),
+      rb(alignIcon("right"), "Aligner à droite (Ctrl+R)", () => exec("justifyRight"), q("justifyRight")),
+      rb(alignIcon("justify"), "Justifier (Ctrl+J)", () => exec("justifyFull"), q("justifyFull"))));
+
+  const blockNow = () => { try { return (document.queryCommandValue("formatBlock") || "p").toLowerCase(); } catch { return "p"; } };
+  const styleCard = (label, tag, css) => {
+    const b = h("button", { class: "rb-style", type: "button", title: "Style " + label, onmousedown: (e) => e.preventDefault(),
+      onclick: () => exec("formatBlock", "<" + tag + ">") }, h("span", { style: css }, label));
+    states.push([b, () => blockNow() === tag || (tag === "p" && (blockNow() === "" || blockNow() === "div"))]);
+    return b;
+  };
+  const stylesGroup = group("Styles", row(
+    styleCard("Normal", "p", "font-size:.8rem"),
+    styleCard("Titre 1", "h1", "font-size:.95rem;color:#2f5496"),
+    styleCard("Titre 2", "h2", "font-size:.85rem;color:#2f5496"),
+    styleCard("Titre 3", "h3", "font-size:.8rem;color:#1f3763"),
+    styleCard("Citation", "blockquote", "font-size:.8rem;font-style:italic;color:#595959")));
+
+  const imgInput = h("input", { type: "file", accept: "image/png,image/jpeg,image/gif", style: "display:none", onchange: () => {
+    const f = imgInput.files[0];
+    imgInput.value = "";
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => exec("insertImage", rd.result);
+    rd.readAsDataURL(f);
+  } });
+  const big = (icon, label, title, fn) => rb(h("span", { class: "rb-big" }, icon, h("span", {}, label)), title, fn);
+  const insertGroup = group("Insertion", row(
+    big(svgIcon('<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><line x1="1.5" y1="6.2" x2="14.5" y2="6.2"/><line x1="1.5" y1="9.8" x2="14.5" y2="9.8"/><line x1="5.8" y1="2.5" x2="5.8" y2="13.5"/><line x1="10.2" y1="2.5" x2="10.2" y2="13.5"/>'),
+      "Tableau", "Insérer un tableau 3 × 3", () => exec("insertHTML",
+        "<table><tbody>" + "<tr><td><br></td><td><br></td><td><br></td></tr>".repeat(3) + "</tbody></table><p><br></p>")),
+    big(svgIcon('<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><circle cx="5.5" cy="6.5" r="1.3"/><path d="M2 12.5 6.5 8.5 9.5 11l2-2 3 3"/>'),
+      "Image", "Insérer une image depuis l'ordinateur", () => { onSel(); imgInput.click(); }),
+    big(svgIcon('<path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2l1-1"/>'),
+      "Lien", "Insérer un lien", async () => {
+        const r = saved;
+        const url = await ask({ title: "Insérer un lien", message: "Adresse du lien (https://…)", value: "https://", okLabel: "Insérer" });
+        if (!url || !/^(https?:\/\/|mailto:)\S+$/i.test(url.trim())) return;
+        saved = r;
+        if (saved && !saved.collapsed) exec("createLink", url.trim());
+        else exec("insertHTML", '<a href="' + url.trim().replace(/"/g, "&quot;") + '">' + url.trim().replace(/</g, "&lt;") + "</a>");
+      }), imgInput));
+
+  const editGroup = group("Annuler", row(
+    rb(svgIcon('<path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/>'), "Annuler (Ctrl+Z)", () => exec("undo")),
+    rb(svgIcon('<path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H10"/>'), "Rétablir (Ctrl+Y)", () => exec("redo"))));
+
+  let zoom = 100;
+  const zoomLbl = h("span", { class: "rb-small" }, "100 %");
+  const setZoom = (z) => { zoom = Math.max(50, Math.min(200, z)); page.style.zoom = zoom / 100; zoomLbl.textContent = zoom + " %"; };
+  const viewGroup = group("Zoom", row(
+    rb("−", "Zoom arrière", () => setZoom(zoom - 10)), zoomLbl, rb("+", "Zoom avant", () => setZoom(zoom + 10)),
+    rb("100 %", "Taille réelle", () => setZoom(100))));
+  const proofGroup = group("Vérification", row(
+    rb(h("span", { class: "rb-big" }, svgIcon('<path d="M2 10.5 5 3l3 7.5M3.2 8h3.6"/><path d="m9 10 2 2.5 4-6"/>'), h("span", {}, "Orthographe")),
+      "Souligner les fautes d'orthographe", () => { page.spellcheck = !page.spellcheck; refresh(); }, () => page.spellcheck)));
+  makeRibbon(tools).tabs([
+    { name: "Accueil", groups: [editGroup, fontGroup, paraGroup, stylesGroup] },
+    { name: "Insertion", groups: [insertGroup] },
+    { name: "Révision", groups: [proofGroup] },
+    { name: "Affichage", groups: [viewGroup] },
+  ]);
+
+  // Barre d'état façon Word
+  const count = h("span", {});
+  const foot = h("div", { class: "ed-foot" }, count, h("span", {}, "Français (France)"));
+  body.after(foot);
+  const recount = () => {
+    const words = (page.innerText.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+    count.textContent = words + (words > 1 ? " mots" : " mot");
+  };
+  let tCount = null;
+  page.addEventListener("input", () => { markDirty(); clearTimeout(tCount); tCount = setTimeout(recount, 300); });
+  page.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = { l: "justifyLeft", e: "justifyCenter", r: "justifyRight", j: "justifyFull" }[e.key.toLowerCase()];
+    if (k) { e.preventDefault(); exec(k); }
+  });
+
+  function refresh() {
+    for (const [b, f] of states) b.classList.toggle("on", !!f());
+    try {
+      const fn = (document.queryCommandValue("fontName") || "").replace(/["']/g, "").split(",")[0].trim();
+      const known = WORD_FONTS.find((f) => f.toLowerCase() === fn.toLowerCase());
+      if (known) fontSel.value = known;
+      const node = saved && (saved.startContainer.nodeType === 1 ? saved.startContainer : saved.startContainer.parentElement);
+      if (node) {
+        const pt = Math.round(parseFloat(getComputedStyle(node).fontSize) * 0.75);
+        if (!sizeSel.querySelector('option[value="' + pt + '"]')) sizeSel.append(h("option", { value: pt }, String(pt)));
+        sizeSel.value = String(pt);
+      }
+    } catch {}
+  }
+  recount();
   ED.save = () => htmlToDocx(page);
   page.focus();
 }
@@ -2207,6 +2717,14 @@ async function htmlToDocx(root) {
     right: D.AlignmentType.RIGHT, end: D.AlignmentType.RIGHT, justify: D.AlignmentType.JUSTIFIED };
   const align = (el) => ALIGN[(el.style && el.style.textAlign) || el.getAttribute("align") || ""];
   let listInstance = 0;
+  const hex = (c) => {
+    const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || "");
+    if (m) return m[4] === "0" ? null : [m[1], m[2], m[3]].map((n) => (+n).toString(16).padStart(2, "0")).join("").toUpperCase();
+    const x = /^#([0-9a-f]{6})$/i.exec(c || "");
+    return x ? x[1].toUpperCase() : null;
+  };
+  const ptOf = (v) => { const m = /^([\d.]+)(pt|px)$/.exec(v || ""); return m ? (m[2] === "pt" ? +m[1] : +m[1] * 0.75) : null; };
+  const pxIndent = (el) => { const m = /^([\d.]+)px$/.exec((el.style && el.style.marginLeft) || ""); return m ? Math.round(+m[1] * 15) : 0; };
 
   const imageRun = (img) => {
     const m = /^data:image\/(png|jpe?g|gif|bmp);base64,(.*)$/i.exec(img.getAttribute("src") || "");
@@ -2235,6 +2753,14 @@ async function htmlToDocx(root) {
       if (tag === "S" || tag === "STRIKE" || tag === "DEL" || /line-through/.test(st.textDecoration || st.textDecorationLine || "")) f.strike = true;
       if (tag === "SUP") f.superScript = true;
       if (tag === "SUB") f.subScript = true;
+      const face = st.fontFamily || (tag === "FONT" && n.getAttribute("face"));
+      if (face) f.font = face.split(",")[0].replace(/["']/g, "").trim();
+      const pt = ptOf(st.fontSize);
+      if (pt) f.size = Math.round(pt * 2);
+      const col = hex(st.color || (tag === "FONT" && n.getAttribute("color")));
+      if (col) f.color = col;
+      const bgc = hex(st.backgroundColor);
+      if (bgc && bgc !== "FFFFFF") f.shading = { type: D.ShadingType.CLEAR, color: "auto", fill: bgc };
       const href = tag === "A" ? n.getAttribute("href") || "" : "";
       if (/^(https?:|mailto:)/i.test(href)) {
         const kids = runsOf(n, { ...f, style: "Hyperlink" }, []);
@@ -2246,7 +2772,10 @@ async function htmlToDocx(root) {
     }
     return out;
   };
-  const para = (el, extra = {}) => new D.Paragraph({ children: runsOf(el, {}, []), alignment: align(el), ...extra });
+  const para = (el, extra = {}, ctx = {}) => {
+    const left = (ctx.indent || 0) + pxIndent(el);
+    return new D.Paragraph({ children: runsOf(el, ctx.fmt || {}, []), alignment: align(el), ...(left ? { indent: { left } } : {}), ...extra });
+  };
 
   const list = (el, out, level) => {
     const ordered = el.tagName === "OL";
@@ -2277,20 +2806,27 @@ async function htmlToDocx(root) {
     return rows.length ? new D.Table({ rows, width: { size: 100, type: D.WidthType.PERCENTAGE } }) : null;
   };
 
-  const walk = (node, out) => {
+  const walk = (node, out, ctx = {}) => {
     let inline = null;
     const flush = () => {
-      if (inline) { out.push(new D.Paragraph({ children: runsOf(inline, {}, []) })); inline = null; }
+      if (inline) { out.push(para(inline, {}, ctx)); inline = null; }
     };
     for (const n of [...node.childNodes]) {
       const tag = n.nodeType === 1 ? n.tagName : "";
       if (tag && BLOCK.test(tag)) {
         flush();
-        if (/^H[1-6]$/.test(tag)) out.push(para(n, { heading: D.HeadingLevel["HEADING_" + tag[1]] }));
+        if (/^H[1-6]$/.test(tag)) out.push(para(n, { heading: D.HeadingLevel["HEADING_" + tag[1]] }, ctx));
+        else if (tag === "BLOCKQUOTE") {
+          // Retrait (bouton « Augmenter le retrait ») ou citation
+          const isIndent = n.style && n.style.marginLeft;
+          const inner = { indent: (ctx.indent || 0) + (isIndent ? pxIndent(n) : 720), fmt: isIndent ? ctx.fmt : { ...(ctx.fmt || {}), italics: true } };
+          if (n.querySelector("p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre")) walk(n, out, inner);
+          else out.push(new D.Paragraph({ children: runsOf(n, inner.fmt || {}, []), alignment: align(n), indent: { left: inner.indent } }));
+        }
         else if (tag === "UL" || tag === "OL") list(n, out, 0);
         else if (tag === "TABLE") { const t = table(n); if (t) out.push(t); }
-        else if (n.querySelector("p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre")) walk(n, out);
-        else out.push(para(n));
+        else if (n.querySelector("p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre")) walk(n, out, ctx);
+        else out.push(para(n, {}, ctx));
       } else {
         if (n.nodeType === 3 && !n.nodeValue.trim() && !inline) continue;
         if (n.nodeType !== 1 && n.nodeType !== 3) continue;
@@ -2314,32 +2850,643 @@ async function htmlToDocx(root) {
   return D.Packer.toBlob(doc);
 }
 
-// ---------- Excel (.xlsx, .xls, .ods, .csv) ----------
+// ---------- PowerPoint (.pptx) ----------
+// Les diapositives sont affichées comme dans le fichier et le fichier d'origine est modifié sur place :
+// thème, animations, notes… sont conservés. Ruban façon PowerPoint : Accueil (diapositives, police,
+// paragraphe, dessin) et Insertion (zone de texte, image).
+const libJszip = () => loadLib("jszip", () => import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm"));
+
+async function mountSlides(buf, body, tools) {
+  const JSZip = (await libJszip()).default;
+  const zip = await JSZip.loadAsync(buf);
+  const NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const NS_P = "http://schemas.openxmlformats.org/presentationml/2006/main";
+  const NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const NS_REL = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const NS_CT = "http://schemas.openxmlformats.org/package/2006/content-types";
+  const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+  const one = (el, ns, name) => el ? el.getElementsByTagNameNS(ns, name)[0] || null : null;
+  const child = (el, ns, name) => el ? [...el.children].find((c) => c.namespaceURI === ns && c.localName === name) || null : null;
+  const kids = (el, ns, name) => el ? [...el.children].filter((c) => c.namespaceURI === ns && c.localName === name) : [];
+  const dirOf = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+  const resolve = (base, t) => {
+    if (t.startsWith("/")) return t.slice(1);
+    const out = [];
+    for (const x of (dirOf(base) + t).split("/")) { if (x === "..") out.pop(); else if (x !== ".") out.push(x); }
+    return out.join("/");
+  };
+  const relsPath = (path) => dirOf(path) + "_rels/" + path.slice(dirOf(path).length) + ".rels";
+  const docs = {};
+  const dirty = new Set();
+  const xmlOf = (str) => new DOMParser().parseFromString(str, "application/xml");
+  const parse = async (path) => {
+    if (path in docs) return docs[path];
+    const f = zip.file(path);
+    return docs[path] = f ? xmlOf(await f.async("string")) : null;
+  };
+  const relsDoc = async (path) => {
+    const rp = relsPath(path);
+    let d = await parse(rp);
+    if (!d) { d = docs[rp] = xmlOf('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + NS_REL + '"/>'); dirty.add(rp); }
+    return d;
+  };
+  const relsOf = async (path) => {
+    const doc = await parse(relsPath(path));
+    const m = {};
+    if (doc) for (const r of doc.getElementsByTagName("Relationship")) {
+      m[r.getAttribute("Id")] = { target: r.getAttribute("TargetMode") === "External" ? null : resolve(path, r.getAttribute("Target") || ""),
+        type: r.getAttribute("Type") || "", el: r };
+    }
+    return m;
+  };
+  const relOfType = (rels, end) => Object.values(rels).find((r) => r.target && r.type.endsWith(end));
+  const addRel = async (path, type, target) => {
+    const d = await relsDoc(path);
+    const ids = [...d.getElementsByTagName("Relationship")].map((r) => +(r.getAttribute("Id") || "").replace(/\D/g, "") || 0);
+    const id = "rId" + (Math.max(0, ...ids) + 1);
+    const el = d.createElementNS(NS_REL, "Relationship");
+    el.setAttribute("Id", id); el.setAttribute("Type", REL + type); el.setAttribute("Target", target);
+    d.documentElement.append(el);
+    dirty.add(relsPath(path));
+    return id;
+  };
+  const ct = await parse("[Content_Types].xml");
+  const ctOverride = (partPath, type) => {
+    const el = ct.createElementNS(NS_CT, "Override");
+    el.setAttribute("PartName", "/" + partPath); el.setAttribute("ContentType", type);
+    ct.documentElement.append(el); dirty.add("[Content_Types].xml");
+  };
+  const ctDefault = (ext, type) => {
+    if ([...ct.getElementsByTagName("Default")].some((d) => (d.getAttribute("Extension") || "").toLowerCase() === ext)) return;
+    const el = ct.createElementNS(NS_CT, "Default");
+    el.setAttribute("Extension", ext); el.setAttribute("ContentType", type);
+    ct.documentElement.prepend(el); dirty.add("[Content_Types].xml");
+  };
+  const removePart = (path) => {
+    zip.remove(path); delete docs[path]; dirty.delete(path);
+    const rp = relsPath(path);
+    if (zip.file(rp)) { zip.remove(rp); delete docs[rp]; dirty.delete(rp); }
+    for (const o of [...ct.getElementsByTagName("Override")]) if (o.getAttribute("PartName") === "/" + path) o.remove();
+    dirty.add("[Content_Types].xml");
+  };
+
+  const PRES = "ppt/presentation.xml";
+  const pres = await parse(PRES);
+  if (!pres) throw new Error("Présentation illisible.");
+  const sz = one(pres, NS_P, "sldSz");
+  const W = +(sz && sz.getAttribute("cx")) || 12192000, H = +(sz && sz.getAttribute("cy")) || 6858000;
+  const sldIdLst = one(pres, NS_P, "sldIdLst");
+  const slideIds = () => kids(sldIdLst, NS_P, "sldId");
+  const slidePaths = async () => {
+    const rels = await relsOf(PRES);
+    return slideIds().map((s) => rels[s.getAttributeNS(NS_R, "id")]).filter((r) => r && r.target).map((r) => r.target);
+  };
+
+  const cq = (pt) => (pt / (W / 12700) * 100).toFixed(3) + "cqw";
+  const color = (el) => { const c = one(child(el, NS_A, "solidFill"), NS_A, "srgbClr"); return c ? "#" + c.getAttribute("val") : null; };
+  const xfrmOf = (el) => {
+    const xf = child(child(el, NS_P, "spPr"), NS_A, "xfrm") || child(child(el, NS_P, "grpSpPr"), NS_A, "xfrm") || child(el, NS_P, "xfrm");
+    if (!xf) return null;
+    const off = child(xf, NS_A, "off"), ext = child(xf, NS_A, "ext");
+    if (!off || !ext) return null;
+    return { x: +off.getAttribute("x"), y: +off.getAttribute("y"), cx: +ext.getAttribute("cx"), cy: +ext.getAttribute("cy"), xf };
+  };
+  const phOf = (sp) => {
+    const nv = child(sp, NS_P, "nvSpPr") || child(sp, NS_P, "nvPicPr") || child(sp, NS_P, "nvGraphicFramePr");
+    const ph = one(nv, NS_P, "ph");
+    return ph ? { type: ph.getAttribute("type") || "", idx: ph.getAttribute("idx") || "" } : null;
+  };
+  const findPh = (doc, ph) => {
+    if (!doc) return null;
+    const all = [...doc.getElementsByTagNameNS(NS_P, "sp")].map((sp) => ({ sp, p: phOf(sp) })).filter((x) => x.p);
+    const norm = (t) => t === "ctrTitle" ? "title" : t === "subTitle" ? "body" : (t || "body");
+    return (ph.idx && all.find((x) => x.p.idx === ph.idx)) || all.find((x) => norm(x.p.type) === norm(ph.type)) || null;
+  };
+  const paraText = (p) => [...p.children].map((c) =>
+    c.namespaceURI !== NS_A ? "" : c.localName === "br" ? "\n" : (c.localName === "r" || c.localName === "fld") ? (one(c, NS_A, "t") || {}).textContent || "" : "").join("");
+
+  // ----- état de l'affichage
+  let items = [];          // { path, p, div, orig, defSz }
+  let slideInfo = [];      // { path, fig, thumb }
+  let cur = 0;             // diapositive courante
+  let curItem = null;      // paragraphe courant
+  let curShape = null;     // { path, el } élément courant (zone de texte, image, tableau)
+
+  const styleOf = (p, defSz) => {
+    const pPr = child(p, NS_A, "pPr");
+    const r0 = child(p, NS_A, "r");
+    const rPr = child(r0, NS_A, "rPr") || child(p, NS_A, "endParaRPr");
+    const size = rPr && rPr.getAttribute("sz") ? +rPr.getAttribute("sz") / 100 : defSz;
+    const st = ["font-size:" + cq(size)];
+    if (rPr && rPr.getAttribute("b") === "1") st.push("font-weight:700");
+    if (rPr && rPr.getAttribute("i") === "1") st.push("font-style:italic");
+    if (rPr && rPr.getAttribute("u") && rPr.getAttribute("u") !== "none") st.push("text-decoration:underline");
+    const col = rPr && color(rPr);
+    if (col) st.push("color:" + col);
+    const al = { ctr: "center", r: "right", just: "justify" }[pPr && pPr.getAttribute("algn")];
+    if (al) st.push("text-align:" + al);
+    return st.join(";");
+  };
+
+  // ----- écriture du texte modifié dans le XML
+  const writePara = (p, txt) => {
+    const doc = p.ownerDocument;
+    const runs = [...p.children].filter((c) => c.namespaceURI === NS_A && ["r", "br", "fld"].includes(c.localName));
+    const proto = runs.find((c) => c.localName === "r");
+    const protoPr = proto ? child(proto, NS_A, "rPr") : child(p, NS_A, "endParaRPr");
+    runs.forEach((r) => r.remove());
+    const end = child(p, NS_A, "endParaRPr");
+    const mkPr = () => {
+      const n = doc.createElementNS(NS_A, "a:rPr");
+      if (protoPr) { for (const at of protoPr.attributes) n.setAttribute(at.name, at.value); for (const c of protoPr.childNodes) n.append(c.cloneNode(true)); }
+      return n;
+    };
+    txt.split("\n").forEach((line, i) => {
+      if (i) { const br = doc.createElementNS(NS_A, "a:br"); br.append(mkPr()); p.insertBefore(br, end); }
+      if (line) {
+        const r = doc.createElementNS(NS_A, "a:r"), t = doc.createElementNS(NS_A, "a:t");
+        t.textContent = line;
+        r.append(mkPr(), t);
+        p.insertBefore(r, end);
+      }
+    });
+  };
+  const applyTextEdits = () => {
+    for (const it of items) {
+      const txt = it.div.innerText.replace(/\r/g, "").replace(/\n$/, "");
+      if (txt === it.orig) continue;
+      writePara(it.p, txt);
+      it.orig = txt;
+      dirty.add(it.path);
+    }
+  };
+
+  // ----- mise en forme du paragraphe courant (comme le bouton de PowerPoint appliqué au paragraphe)
+  const rPrsOf = (p) => {
+    const out = [];
+    for (const r of kids(p, NS_A, "r")) {
+      let rp = child(r, NS_A, "rPr");
+      if (!rp) { rp = p.ownerDocument.createElementNS(NS_A, "a:rPr"); r.prepend(rp); }
+      out.push(rp);
+    }
+    let end = child(p, NS_A, "endParaRPr");
+    if (!end) { end = p.ownerDocument.createElementNS(NS_A, "a:endParaRPr"); p.append(end); }
+    out.push(end);
+    return out;
+  };
+  const formatPara = (fn) => {
+    if (!curItem) { S.notice = "Cliquez d'abord dans un texte de la diapositive."; updateToasts(); return; }
+    applyTextEdits();
+    fn(curItem.p);
+    dirty.add(curItem.path);
+    curItem.div.setAttribute("style", styleOf(curItem.p, curItem.defSz));
+    markDirty();
+    R.refresh();
+    refreshThumb(cur);
+  };
+  const firstPr = (p) => child(child(p, NS_A, "r"), NS_A, "rPr") || child(p, NS_A, "endParaRPr");
+  const toggleAttr = (name, onVal, offVal) => formatPara((p) => {
+    const f = firstPr(p);
+    const isOn = f && f.getAttribute(name) && f.getAttribute(name) !== offVal && f.getAttribute(name) !== "0";
+    for (const rp of rPrsOf(p)) isOn ? rp.removeAttribute(name) : rp.setAttribute(name, onVal);
+  });
+  const sizeOf = (it) => { const f = firstPr(it.p); return f && f.getAttribute("sz") ? +f.getAttribute("sz") / 100 : it.defSz; };
+  const setSize = (pt) => formatPara((p) => { for (const rp of rPrsOf(p)) rp.setAttribute("sz", String(Math.round(Math.max(6, Math.min(200, pt)) * 100))); });
+  const setColor = (hex) => formatPara((p) => {
+    for (const rp of rPrsOf(p)) {
+      for (const c of [...rp.children]) if (c.namespaceURI === NS_A && /Fill$/.test(c.localName)) c.remove();
+      const fill = rp.ownerDocument.createElementNS(NS_A, "a:solidFill"), clr = rp.ownerDocument.createElementNS(NS_A, "a:srgbClr");
+      clr.setAttribute("val", hex.replace("#", "").toUpperCase());
+      fill.append(clr);
+      const ln = child(rp, NS_A, "ln");
+      ln ? ln.after(fill) : rp.prepend(fill);
+    }
+  });
+  const setAlign = (algn) => formatPara((p) => {
+    let pPr = child(p, NS_A, "pPr");
+    if (!pPr) { pPr = p.ownerDocument.createElementNS(NS_A, "a:pPr"); p.prepend(pPr); }
+    pPr.setAttribute("algn", algn);
+  });
+  const curAttr = (name, offVal) => { if (!curItem) return false; const f = firstPr(curItem.p); return !!(f && f.getAttribute(name) && f.getAttribute(name) !== "0" && f.getAttribute(name) !== offVal); };
+  const curAlign = (a) => { if (!curItem) return false; const pPr = child(curItem.p, NS_A, "pPr"); return ((pPr && pPr.getAttribute("algn")) || "l") === a; };
+
+  // ----- affichage de toutes les diapositives
+  const wrap = h("div", { class: "ed-slides" });
+  const thumbs = h("nav", { class: "ppt-thumbs", "aria-label": "Diapositives" });
+  const foot = h("div", { class: "ed-foot" });
+  body.classList.add("ed-ppt");
+  body.append(thumbs, wrap);
+  body.after(foot);
+
+  const setCur = (i) => {
+    cur = i;
+    slideInfo.forEach((s, j) => s.thumb.classList.toggle("on", j === i));
+    foot.textContent = "Diapositive " + (i + 1) + " sur " + slideInfo.length + "   ·   Français (France)";
+  };
+  const refreshThumb = (i) => {
+    const s = slideInfo[i];
+    if (!s) return;
+    const c = s.slide.cloneNode(true);
+    c.querySelectorAll("[contenteditable]").forEach((e) => e.removeAttribute("contenteditable"));
+    c.querySelectorAll(".sel").forEach((e) => e.classList.remove("sel"));
+    s.mini.replaceChildren(c);
+  };
+  const selectShape = (path, el, node) => {
+    wrap.querySelectorAll(".ed-shape.sel").forEach((x) => x.classList.remove("sel"));
+    curShape = el ? { path, el } : null;
+    if (node) node.classList.add("sel");
+    R.refresh();
+  };
+
+  async function renderAll(scrollTo) {
+    applyTextEdits();
+    const keepScroll = wrap.scrollTop;
+    items = []; slideInfo = []; curItem = null; curShape = null;
+    wrap.replaceChildren(); thumbs.replaceChildren();
+    const paths = await slidePaths();
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[i];
+      const doc = await parse(path);
+      if (!doc) continue;
+      const rels = await relsOf(path);
+      const layoutPath = (relOfType(rels, "/slideLayout") || {}).target;
+      const layout = layoutPath ? await parse(layoutPath) : null;
+      const masterPath = layoutPath ? (relOfType(await relsOf(layoutPath), "/slideMaster") || {}).target : null;
+      const master = masterPath ? await parse(masterPath) : null;
+      const lvl1 = (name, fb) => { const d = one(one(one(master, NS_P, name), NS_A, "lvl1pPr"), NS_A, "defRPr"); return d && d.getAttribute("sz") ? +d.getAttribute("sz") / 100 : fb; };
+      const titleSz = lvl1("titleStyle", 44), bodySz = lvl1("bodyStyle", 28), otherSz = lvl1("otherStyle", 18);
+      const idx = slideInfo.length;
+
+      const slide = h("div", { class: "ed-slide", style: "aspect-ratio:" + W + " / " + H });
+      const bg = one(child(one(doc, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr")
+        || one(child(one(layout, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr") || one(child(one(master, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr");
+      if (bg) slide.style.background = "#" + bg.getAttribute("val");
+      const place = (el, box) => {
+        el.style.left = (box.x / W * 100) + "%"; el.style.top = (box.y / H * 100) + "%";
+        el.style.width = (box.cx / W * 100) + "%"; el.style.height = (box.cy / H * 100) + "%";
+      };
+      const paras = (txBody, defSz, into, owner, node) => {
+        for (const p of kids(txBody, NS_A, "p")) {
+          const orig = paraText(p);
+          const it = { path, p, orig, defSz };
+          it.div = h("div", { class: "ed-para", contenteditable: "plaintext-only", spellcheck: "true", style: styleOf(p, defSz),
+            oninput: markDirty, onfocus: () => { curItem = it; setCur(idx); selectShape(path, owner, node); } });
+          it.div.textContent = orig;
+          items.push(it);
+          into.append(it.div);
+        }
+      };
+      const walkTree = async (tree, map) => {
+        for (const el of tree.children) {
+          if (el.namespaceURI !== NS_P) continue;
+          if (el.localName === "grpSp") {
+            const g = xfrmOf(el);
+            const choff = g && child(g.xf, NS_A, "chOff"), chext = g && child(g.xf, NS_A, "chExt");
+            if (g && choff && chext && +chext.getAttribute("cx") && +chext.getAttribute("cy")) {
+              const sx = g.cx / +chext.getAttribute("cx"), sy = g.cy / +chext.getAttribute("cy");
+              const ox = +choff.getAttribute("x"), oy = +choff.getAttribute("y");
+              await walkTree(el, (b) => map({ x: g.x + (b.x - ox) * sx, y: g.y + (b.y - oy) * sy, cx: b.cx * sx, cy: b.cy * sy }));
+            } else await walkTree(el, map);
+            continue;
+          }
+          let box = xfrmOf(el);
+          const ph = phOf(el);
+          if (!box && ph) {
+            const m = findPh(layout, ph) || findPh(master, ph);
+            box = m && xfrmOf(m.sp);
+            if (!box) { const mm = findPh(master, ph); box = mm && xfrmOf(mm.sp); }
+          }
+          if (!box) continue;
+          box = map(box);
+          if (el.localName === "sp") {
+            const tx = child(el, NS_P, "txBody");
+            const shape = h("div", { class: "ed-shape" });
+            place(shape, box);
+            const fill = color(child(el, NS_P, "spPr"));
+            if (fill) shape.style.background = fill;
+            if (tx) {
+              const bodyPr = child(tx, NS_A, "bodyPr");
+              const anchor = bodyPr && bodyPr.getAttribute("anchor");
+              if (anchor === "ctr") shape.style.justifyContent = "center";
+              else if (anchor === "b") shape.style.justifyContent = "flex-end";
+              const isTitle = ph && /title|ctrTitle/i.test(ph.type);
+              paras(tx, isTitle ? titleSz : ph ? bodySz : otherSz, shape, el, shape);
+            }
+            shape.addEventListener("mousedown", (e) => { if (e.target === shape) { setCur(idx); selectShape(path, el, shape); } });
+            if (tx || fill) slide.append(shape);
+          } else if (el.localName === "pic") {
+            const blip = one(el, NS_A, "blip");
+            const rel = blip && rels[blip.getAttributeNS(NS_R, "embed")];
+            const f = rel && rel.target && /\.(png|jpe?g|gif|bmp|svg|webp)$/i.test(rel.target) && zip.file(rel.target);
+            if (!f) continue;
+            let blob = await f.async("blob");
+            if (/\.svg$/i.test(rel.target)) blob = new Blob([blob], { type: "image/svg+xml" });
+            const img = h("img", { class: "ed-shape ed-pic", alt: "", src: URL.createObjectURL(blob), tabindex: "0", title: "Cliquez pour sélectionner l'image" });
+            place(img, box);
+            img.addEventListener("mousedown", () => { setCur(idx); selectShape(path, el, img); });
+            slide.append(img);
+          } else if (el.localName === "graphicFrame") {
+            const tbl = one(el, NS_A, "tbl");
+            const frame = h("div", { class: "ed-shape" });
+            place(frame, box);
+            if (tbl) {
+              const table = h("table");
+              for (const tr of kids(tbl, NS_A, "tr")) {
+                const row = h("tr");
+                for (const tc of kids(tr, NS_A, "tc")) {
+                  if (tc.getAttribute("hMerge") === "1" || tc.getAttribute("vMerge") === "1") continue;
+                  const td = h("td", {});
+                  if (+tc.getAttribute("gridSpan") > 1) td.colSpan = +tc.getAttribute("gridSpan");
+                  if (+tc.getAttribute("rowSpan") > 1) td.rowSpan = +tc.getAttribute("rowSpan");
+                  const fillTc = color(child(tc, NS_A, "tcPr"));
+                  if (fillTc) td.style.background = fillTc;
+                  const txb = child(tc, NS_A, "txBody");
+                  if (txb) paras(txb, otherSz, td, el, frame);
+                  row.append(td);
+                }
+                table.append(row);
+              }
+              frame.append(table);
+            } else frame.append(h("div", { class: "ed-frame" }, "Graphique ou objet (conservé)"));
+            slide.append(frame);
+          }
+        }
+      };
+      await walkTree(one(doc, NS_P, "spTree"), (b) => b);
+      slide.addEventListener("mousedown", (e) => { if (e.target === slide) { setCur(idx); selectShape(null, null, null); } });
+      const fig = h("figure", { class: "ed-slide-wrap" }, h("figcaption", {}, "Diapositive " + (idx + 1)), slide);
+      wrap.append(fig);
+      const mini = h("div", { class: "ppt-mini" });
+      const thumb = h("button", { class: "ppt-thumb", title: "Aller à la diapositive " + (idx + 1),
+        onclick: () => { setCur(idx); fig.scrollIntoView({ behavior: "smooth", block: "start" }); } }, h("span", { class: "ppt-num" }, String(idx + 1)), mini);
+      thumbs.append(thumb);
+      slideInfo.push({ path, fig, thumb, mini, slide });
+      refreshThumb(idx);
+      let tMini = null;
+      slide.addEventListener("input", () => { clearTimeout(tMini); tMini = setTimeout(() => refreshThumb(idx), 400); });
+    }
+    setCur(Math.min(scrollTo !== undefined ? scrollTo : cur, slideInfo.length - 1));
+    if (scrollTo !== undefined && slideInfo[cur]) slideInfo[cur].fig.scrollIntoView({ block: "start" });
+    else wrap.scrollTop = keepScroll;
+    R.refresh();
+  }
+
+  // ----- diapositives : nouvelle, dupliquer, supprimer, déplacer
+  const NS_DECL = 'xmlns:a="' + NS_A + '" xmlns:r="' + NS_R + '" xmlns:p="' + NS_P + '"';
+  const nextSlideNum = () => Math.max(0, ...[...Object.keys(zip.files), ...Object.keys(docs).filter((k) => docs[k])].map((f) => +((/^ppt\/slides\/slide(\d+)\.xml$/.exec(f) || [])[1] || 0))) + 1;
+  const SLIDE_CT = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
+  const addSlidePart = async (xml, relsXml, afterIndex) => {
+    const n = nextSlideNum();
+    const path = "ppt/slides/slide" + n + ".xml";
+    docs[path] = xmlOf(xml); dirty.add(path);
+    docs[relsPath(path)] = xmlOf(relsXml); dirty.add(relsPath(path));
+    ctOverride(path, SLIDE_CT);
+    const rId = await addRel(PRES, "slide", "slides/slide" + n + ".xml");
+    const ids = slideIds().map((s) => +s.getAttribute("id"));
+    const el = pres.createElementNS(NS_P, "p:sldId");
+    el.setAttribute("id", String(Math.max(255, ...ids) + 1));
+    el.setAttributeNS(NS_R, "r:id", rId);
+    const after = slideIds()[afterIndex];
+    after ? after.after(el) : sldIdLst.append(el);
+    dirty.add(PRES);
+    return path;
+  };
+  const ser = (d) => { let x = new XMLSerializer().serializeToString(d); if (!x.startsWith("<?xml")) x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + x; return x; };
+  const newSlide = async () => {
+    applyTextEdits();
+    const paths = await slidePaths();
+    const base = paths[cur] || paths[0];
+    let layoutTarget = null;
+    if (base) {
+      const lp = (relOfType(await relsOf(base), "/slideLayout") || {}).target;
+      const mp = lp && (relOfType(await relsOf(lp), "/slideMaster") || {}).target;
+      // Mise en page « Titre et contenu » si elle existe, sinon celle de la diapositive courante
+      if (mp) for (const r of Object.values(await relsOf(mp))) {
+        if (!r.target || !r.type.endsWith("/slideLayout")) continue;
+        const l = await parse(r.target);
+        if (l && l.documentElement.getAttribute("type") === "obj") { layoutTarget = r.target; break; }
+      }
+      layoutTarget = layoutTarget || lp;
+    }
+    if (!layoutTarget) { S.error = "Impossible de trouver une mise en page pour la nouvelle diapositive."; updateToasts(); return; }
+    const pct = (x, tot) => Math.round(tot * x);
+    const box = (x, y, w, hh) => '<a:xfrm><a:off x="' + pct(x, W) + '" y="' + pct(y, H) + '"/><a:ext cx="' + pct(w, W) + '" cy="' + pct(hh, H) + '"/></a:xfrm>';
+    const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld ' + NS_DECL + '><p:cSld><p:spTree>' +
+      '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titre 1"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr>' + box(0.07, 0.06, 0.86, 0.16) + '</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>Titre de la diapositive</a:t></a:r></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Contenu 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph idx="1"/></p:nvPr></p:nvSpPr>' +
+      '<p:spPr>' + box(0.07, 0.26, 0.86, 0.66) + '</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="fr-FR" dirty="0"/><a:t>Votre texte</a:t></a:r></a:p></p:txBody></p:sp>' +
+      '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+    const relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + NS_REL + '"><Relationship Id="rId1" Type="' + REL +
+      'slideLayout" Target="../slideLayouts/' + layoutTarget.split("/").pop() + '"/></Relationships>';
+    await addSlidePart(xml, relsXml, cur);
+    markDirty();
+    await renderAll(cur + 1);
+  };
+  const duplicateSlide = async () => {
+    applyTextEdits();
+    const paths = await slidePaths();
+    const path = paths[cur];
+    if (!path) return;
+    const doc = await parse(path);
+    const rd = await relsDoc(path);
+    const relsClone = rd.cloneNode(true);
+    // Les notes ne sont pas recopiées (elles appartiennent à la diapositive d'origine)
+    for (const r of [...relsClone.getElementsByTagName("Relationship")]) if (/\/notesSlide$/.test(r.getAttribute("Type") || "")) r.remove();
+    await addSlidePart(ser(doc), ser(relsClone), cur);
+    markDirty();
+    await renderAll(cur + 1);
+  };
+  const deleteSlide = async () => {
+    const ids = slideIds();
+    if (ids.length < 2) { S.error = "Une présentation doit garder au moins une diapositive."; updateToasts(); return; }
+    if (!await ask({ title: "Supprimer la diapositive", message: "La diapositive " + (cur + 1) + " sera supprimée.", okLabel: "Supprimer", danger: true })) return;
+    applyTextEdits();
+    const el = ids[cur];
+    const rId = el.getAttributeNS(NS_R, "id");
+    const presRels = await relsOf(PRES);
+    const rel = presRels[rId];
+    el.remove(); dirty.add(PRES);
+    if (rel) {
+      const slideRels = await relsOf(rel.target);
+      const notes = relOfType(slideRels, "/notesSlide");
+      if (notes) removePart(notes.target);
+      rel.el.remove(); dirty.add(relsPath(PRES));
+      removePart(rel.target);
+    }
+    markDirty();
+    await renderAll(Math.max(0, cur - 1));
+  };
+  const moveSlide = async (d) => {
+    const ids = slideIds(), el = ids[cur], other = ids[cur + d];
+    if (!el || !other) return;
+    applyTextEdits();
+    d < 0 ? other.before(el) : other.after(el);
+    dirty.add(PRES); markDirty();
+    await renderAll(cur + d);
+  };
+
+  // ----- insertion : zone de texte, image ; suppression de l'élément sélectionné
+  const nextShapeId = (doc) => Math.max(1, ...[...doc.getElementsByTagNameNS(NS_P, "cNvPr")].map((c) => +c.getAttribute("id") || 0)) + 1;
+  const appendToTree = (doc, xml) => {
+    const frag = xmlOf('<p:root ' + NS_DECL + '>' + xml + '</p:root>').documentElement.firstElementChild;
+    one(doc, NS_P, "spTree").append(doc.importNode(frag, true));
+  };
+  const insertTextBox = async () => {
+    applyTextEdits();
+    const path = (await slidePaths())[cur];
+    if (!path) return;
+    const doc = await parse(path), id = nextShapeId(doc);
+    appendToTree(doc, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="ZoneTexte ' + id + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>' +
+      '<p:spPr><a:xfrm><a:off x="' + Math.round(W * 0.3) + '" y="' + Math.round(H * 0.42) + '"/><a:ext cx="' + Math.round(W * 0.4) + '" cy="' + Math.round(H * 0.12) + '"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" rtlCol="0"><a:spAutoFit/></a:bodyPr><a:lstStyle/>' +
+      '<a:p><a:r><a:rPr lang="fr-FR" sz="2400" dirty="0"/><a:t>Votre texte</a:t></a:r></a:p></p:txBody></p:sp>');
+    dirty.add(path); markDirty();
+    await renderAll(cur);
+    const last = items.filter((it) => it.path === path).pop();
+    if (last) { last.div.focus(); getSelection().selectAllChildren(last.div); }
+  };
+  const imgInput = h("input", { type: "file", accept: "image/png,image/jpeg,image/gif", style: "display:none", onchange: async () => {
+    const file = imgInput.files[0];
+    imgInput.value = "";
+    if (!file) return;
+    try {
+      applyTextEdits();
+      const path = (await slidePaths())[cur];
+      const ext = (/\.(png|jpe?g|gif)$/i.exec(file.name) || [, file.type.split("/")[1] || "png"])[1].toLowerCase().replace("jpeg", "jpg");
+      let n = 1; while (zip.file("ppt/media/image" + n + "." + ext)) n++;
+      const media = "ppt/media/image" + n + "." + ext;
+      zip.file(media, await file.arrayBuffer());
+      ctDefault(ext, ext === "jpg" ? "image/jpeg" : "image/" + ext);
+      const rId = await addRel(path, "image", "../media/image" + n + "." + ext);
+      const bmp = await createImageBitmap(file);
+      let cx = W * 0.5, cy = cx * bmp.height / bmp.width;
+      if (cy > H * 0.7) { cy = H * 0.7; cx = cy * bmp.width / bmp.height; }
+      const doc = await parse(path), id = nextShapeId(doc);
+      appendToTree(doc, '<p:pic><p:nvPicPr><p:cNvPr id="' + id + '" name="Image ' + id + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>' +
+        '<p:blipFill><a:blip r:embed="' + rId + '"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>' +
+        '<p:spPr><a:xfrm><a:off x="' + Math.round((W - cx) / 2) + '" y="' + Math.round((H - cy) / 2) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>');
+      dirty.add(path); markDirty();
+      await renderAll(cur);
+    } catch (e) { S.error = "Image : " + (e.message || e); updateToasts(); }
+  } });
+  const deleteShape = async () => {
+    if (!curShape) { S.notice = "Cliquez d'abord sur une zone de texte, une image ou un tableau."; updateToasts(); return; }
+    applyTextEdits();
+    curShape.el.remove();
+    dirty.add(curShape.path); markDirty();
+    await renderAll(cur);
+  };
+
+  // ----- ruban
+  const R = makeRibbon(tools);
+  const colorIn = h("input", { type: "color", value: "#c00000", class: "rb-color-input", tabindex: "-1",
+    oninput: () => { bar.style.background = colorIn.value; setColor(colorIn.value); } });
+  const bar = h("span", { class: "rb-bar", style: "background:#c00000" });
+  const big = (svg, label, title, fn, active) => R.big(svgIcon(svg), label, title, fn, active);
+  R.tabs([
+    { name: "Accueil", groups: [
+      R.group("Annuler", R.row(
+        R.btn(svgIcon('<path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/>'), "Annuler la saisie (Ctrl+Z)", () => document.execCommand("undo")),
+        R.btn(svgIcon('<path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H10"/>'), "Rétablir (Ctrl+Y)", () => document.execCommand("redo")))),
+      R.group("Diapositives", R.row(
+        big('<rect x="1.5" y="3" width="13" height="9" rx="1"/><path d="M8 5.5v4M6 7.5h4"/>', "Nouvelle", "Nouvelle diapositive après la diapositive courante", newSlide),
+        big('<rect x="1.5" y="1.5" width="10" height="7" rx="1"/><rect x="4.5" y="7.5" width="10" height="7" rx="1"/>', "Dupliquer", "Dupliquer la diapositive", duplicateSlide),
+        big('<rect x="1.5" y="3" width="13" height="9" rx="1"/><path d="M5.5 5.5l5 4M10.5 5.5l-5 4"/>', "Supprimer", "Supprimer la diapositive", deleteSlide)),
+        R.row(R.btn("↑ Monter", "Déplacer la diapositive vers le haut", () => moveSlide(-1)), R.btn("↓ Descendre", "Déplacer la diapositive vers le bas", () => moveSlide(1)))),
+      R.group("Police", R.row(
+        R.btn(h("b", {}, "G"), "Gras", () => toggleAttr("b", "1"), () => curAttr("b")),
+        R.btn(h("i", { style: "font-family: Georgia, serif" }, "I"), "Italique", () => toggleAttr("i", "1"), () => curAttr("i")),
+        R.btn(h("u", {}, "S"), "Souligné", () => toggleAttr("u", "sng", "none"), () => curAttr("u", "none")),
+        R.btn("A+", "Agrandir la police", () => curItem && setSize(sizeOf(curItem) + 2)),
+        R.btn("A−", "Réduire la police", () => curItem && setSize(sizeOf(curItem) - 2)),
+        h("span", { class: "rb-split" },
+          R.btn(h("span", { class: "rb-colorlabel" }, "A", bar), "Couleur de police", () => setColor(colorIn.value)),
+          h("label", { class: "rb rb-drop", title: "Choisir la couleur de police" }, "▾", colorIn)))),
+      R.group("Paragraphe", R.row(
+        R.btn(alignIcon("left"), "Aligner à gauche", () => setAlign("l"), () => curAlign("l")),
+        R.btn(alignIcon("center"), "Centrer", () => setAlign("ctr"), () => curAlign("ctr")),
+        R.btn(alignIcon("right"), "Aligner à droite", () => setAlign("r"), () => curAlign("r")),
+        R.btn(alignIcon("justify"), "Justifier", () => setAlign("just"), () => curAlign("just")))),
+      R.group("Dessin", R.row(big('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>', "Supprimer", "Supprimer l'élément sélectionné (zone de texte, image, tableau)", deleteShape))),
+    ] },
+    { name: "Insertion", groups: [
+      R.group("Diapositives", R.row(big('<rect x="1.5" y="3" width="13" height="9" rx="1"/><path d="M8 5.5v4M6 7.5h4"/>', "Nouvelle", "Nouvelle diapositive", newSlide))),
+      R.group("Texte", R.row(big('<rect x="1.5" y="3" width="13" height="10" rx="1" stroke-dasharray="2 1.5"/><path d="M5 6h6M8 6v5"/>', "Zone de texte", "Insérer une zone de texte", insertTextBox))),
+      R.group("Images", R.row(big('<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><circle cx="5.5" cy="6.5" r="1.3"/><path d="M2 12.5 6.5 8.5 9.5 11l2-2 3 3"/>',
+        "Image", "Insérer une image depuis l'ordinateur", () => imgInput.click())), imgInput),
+    ] },
+  ]);
+  document.addEventListener("selectionchange", onSel);
+  function onSel() { R.refresh(); }
+  ED.cleanup = () => document.removeEventListener("selectionchange", onSel);
+
+  await renderAll(0);
+
+  ED.save = async () => {
+    applyTextEdits();
+    for (const path of dirty) if (docs[path]) zip.file(path, ser(docs[path]));
+    return zip.generateAsync({ type: "blob", compression: "DEFLATE",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+  };
+}
+
+// ---------- Excel (.xlsx, .xlsm, .xls, .ods, .csv) ----------
+// Ruban façon Excel : Accueil (annuler, nombre, cellules, édition), Insertion (fonctions, feuilles), Données (tri).
+// Les formules s'écrivent comme dans Excel en français (=SOMME(A1;A5)) et sont enregistrées au format du fichier.
+const XL_FUNCS = [["SOMME.SI", "SUMIF"], ["NB.SI", "COUNTIF"], ["SOMME", "SUM"], ["MOYENNE", "AVERAGE"], ["NBVAL", "COUNTA"], ["NB", "COUNT"],
+  ["SI", "IF"], ["ET", "AND"], ["OU", "OR"], ["ARRONDI", "ROUND"], ["AUJOURDHUI", "TODAY"], ["MAINTENANT", "NOW"], ["CONCATENER", "CONCATENATE"],
+  ["RECHERCHEV", "VLOOKUP"], ["RECHERCHEH", "HLOOKUP"], ["ABS", "ABS"], ["MIN", "MIN"], ["MAX", "MAX"], ["ANNEE", "YEAR"], ["MOIS", "MONTH"], ["JOUR", "DAY"]];
+// Applique fn aux parties d'une formule qui ne sont pas entre guillemets
+const outsideQuotes = (f, fn) => f.split('"').map((part, i) => i % 2 ? part : fn(part)).join('"');
+const formulaToFile = (f) => outsideQuotes(f, (t) => {
+  t = t.replace(/(\d),(\d)/g, "$1.$2").replace(/;/g, ",");
+  for (const [fr, en] of XL_FUNCS) t = t.replace(new RegExp("\\b" + fr.replace(".", "\\.") + "(?=\\()", "gi"), en);
+  return t;
+});
+const formulaToUser = (f) => outsideQuotes(f, (t) => {
+  t = t.replace(/,/g, ";").replace(/(\d)\.(\d)/g, "$1,$2");
+  for (const [fr, en] of XL_FUNCS) t = t.replace(new RegExp("\\b" + en + "(?=\\()", "gi"), fr);
+  return t;
+});
+
 async function mountSheet(buf, body, tools, ext) {
   const X = await libXlsx();
+  const isCsv = ext === "csv";
   let csvSep = ",";
-  if (ext === "csv") {
+  if (isCsv) {
     const head = new TextDecoder("utf-8").decode(buf.slice(0, 4000)).split(/\r?\n/)[0] || "";
     const count = (c) => head.split(c).length - 1;
     csvSep = [";", "\t", ","].reduce((best, c) => count(c) > count(best) ? c : best, ",");
   }
-  const wb = X.read(buf, { type: "array", cellFormula: true, cellNF: true, bookVBA: ext === "xlsm", FS: ext === "csv" ? csvSep : undefined });
+  const wb = X.read(buf, { type: "array", cellFormula: true, cellNF: true, bookVBA: ext === "xlsm", FS: isCsv ? csvSep : undefined });
   if (!wb.SheetNames.length) throw new Error("Classeur vide ou illisible.");
   let current = wb.SheetNames[0];
   let extraRows = 20, extraCols = 3;
   const MAX_ROWS = 3000;
+  let sel = { r: 0, c: 0, whole: null };   // whole : "row" | "col" | null
+  const ws = () => wb.Sheets[current];
+  const A = (r, c) => X.utils.encode_cell({ r, c });
 
+  // ----- affichage d'une case
+  const isDate = (z) => { try { return !!z && X.SSF.is_date(z); } catch { return false; } };
+  const frNum = (s) => s.replace(/[,.]/g, (m) => m === "," ? " " : ",");
   const display = (cell) => {
     if (!cell) return "";
-    if (cell.f && (cell.v === undefined || cell.t === "e")) return "=" + cell.f; // formule pas encore calculée
-    if (cell.t === "n" && (cell.w === undefined || !cell.z || cell.z === "General")) return String(cell.v).replace(".", ",");
+    if (cell.f && (cell.v === undefined || cell.t === "e")) return "=" + formulaToUser(cell.f);
+    if (cell.t === "n") {
+      if (cell.z && cell.z !== "General") { try { const s = X.SSF.format(cell.z, cell.v); return isDate(cell.z) ? s : frNum(s); } catch {} }
+      return String(cell.v).replace(".", ",");
+    }
     if (cell.w !== undefined) return cell.w;
     return cell.v === undefined || cell.v === null ? "" : String(cell.v);
   };
   const raw = (cell) => {
     if (!cell) return "";
-    if (cell.f) return "=" + cell.f;
-    if (cell.t === "n" && !(cell.z && X.SSF.is_date(cell.z))) return String(cell.v).replace(".", ",");
+    if (cell.f) return "=" + formulaToUser(cell.f);
+    if (cell.t === "n" && !isDate(cell.z)) return String(cell.v).replace(".", ",");
     return display(cell);
   };
   const paint = (td, cell) => {
@@ -2347,73 +3494,317 @@ async function mountSheet(buf, body, tools, ext) {
     td.classList.toggle("num", !!cell && cell.t === "n");
     td.classList.toggle("formula", !!cell && !!cell.f && (cell.v === undefined || cell.t === "e"));
   };
-  const setCell = (ws, r, c, txt) => {
-    const addr = X.utils.encode_cell({ r, c });
-    const old = ws[addr];
-    const compact = txt.replace(/[\s ]/g, "");
-    if (txt === "") delete ws[addr];
-    else if (txt[0] === "=" && txt.length > 1) ws[addr] = { t: "n", f: txt.slice(1) }; // recalculé à l'ouverture dans Excel
-    else if (/^-?\d+(?:[.,]\d+)?$/.test(compact)) {
-      ws[addr] = { t: "n", v: parseFloat(compact.replace(",", ".")) };
-      if (old && old.z && !X.SSF.is_date(old.z)) ws[addr].z = old.z;
-    } else ws[addr] = { t: "s", v: txt };
-    if (ws[addr]) {
-      const rg = ws["!ref"] ? X.utils.decode_range(ws["!ref"]) : { s: { r, c }, e: { r, c } };
-      rg.s.r = Math.min(rg.s.r, r); rg.s.c = Math.min(rg.s.c, c);
-      rg.e.r = Math.max(rg.e.r, r); rg.e.c = Math.max(rg.e.c, c);
-      ws["!ref"] = X.utils.encode_range(rg);
-    }
-    return ws[addr];
+  const growRef = (sh, r, c) => {
+    const rg = sh["!ref"] ? X.utils.decode_range(sh["!ref"]) : { s: { r, c }, e: { r, c } };
+    rg.s.r = Math.min(rg.s.r, r); rg.s.c = Math.min(rg.s.c, c); rg.e.r = Math.max(rg.e.r, r); rg.e.c = Math.max(rg.e.c, c);
+    sh["!ref"] = X.utils.encode_range(rg);
+  };
+  const setCell = (sh, r, c, txt) => {
+    const addr = A(r, c), old = sh[addr];
+    const compact = txt.replace(/[\s  ]/g, "");
+    const keepZ = (cell) => { if (old && old.z && old.z !== "@") cell.z = old.z; return cell; };
+    if (txt === "") { delete sh[addr]; return; }
+    if (old && old.z === "@") sh[addr] = { t: "s", v: txt, z: "@" };                       // format Texte
+    else if (txt[0] === "=" && txt.length > 1) sh[addr] = keepZ({ t: "n", f: formulaToFile(txt.slice(1)) }); // recalculée par Excel
+    else if (/^-?\d+(?:[.,]\d+)?%$/.test(compact)) sh[addr] = { t: "n", v: parseFloat(compact.replace(",", ".")) / 100, z: old && old.z && old.z.includes("%") ? old.z : "0%" };
+    else if (/^-?\d+(?:[.,]\d+)?(€)?$/.test(compact)) {
+      sh[addr] = keepZ({ t: "n", v: parseFloat(compact.replace("€", "").replace(",", ".")) });
+      if (compact.endsWith("€") && !(old && old.z)) sh[addr].z = '#,##0.00 "€"';
+    } else sh[addr] = { t: "s", v: txt };
+    growRef(sh, r, c);
   };
 
-  const tabs = h("div", { class: "ed-tabs" });
-  const grid = h("div", { style: "padding: .6rem;" });
-  const draw = () => {
-    const ws = wb.Sheets[current];
-    const rg = ws["!ref"] ? X.utils.decode_range(ws["!ref"]) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+  // ----- annuler / rétablir (copie du classeur avant chaque changement)
+  const undo = [], redo = [];
+  const snap = () => ({ names: [...wb.SheetNames], sheets: structuredClone(wb.Sheets),
+    meta: wb.Workbook && wb.Workbook.Sheets ? structuredClone(wb.Workbook.Sheets) : null, current });
+  const remember = () => { undo.push(snap()); if (undo.length > 40) undo.shift(); redo.length = 0; };
+  const restore = (s) => {
+    wb.SheetNames.splice(0, wb.SheetNames.length, ...s.names);
+    for (const k of Object.keys(wb.Sheets)) delete wb.Sheets[k];
+    Object.assign(wb.Sheets, s.sheets);
+    if (s.meta && wb.Workbook) wb.Workbook.Sheets = s.meta;
+    current = s.current; markDirty(); draw();
+  };
+  const doUndo = () => { if (!undo.length) return; redo.push(snap()); restore(undo.pop()); };
+  const doRedo = () => { if (!redo.length) return; undo.push(snap()); restore(redo.pop()); };
+
+  // ----- cases visées par la sélection (case, ligne entière ou colonne entière)
+  const range = () => {
+    const sh = ws();
+    return sh["!ref"] ? X.utils.decode_range(sh["!ref"]) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+  };
+  const selectedAddrs = () => {
+    if (!sel.whole) return [[sel.r, sel.c]];
+    const rg = range(), out = [];
+    if (sel.whole === "col") for (let r = rg.s.r; r <= rg.e.r; r++) out.push([r, sel.c]);
+    else for (let c = rg.s.c; c <= rg.e.c; c++) out.push([sel.r, c]);
+    return out;
+  };
+
+  // ----- format des nombres
+  const FORMATS = [["Standard", "General"], ["Nombre", "#,##0.00"], ["Monétaire (€)", '#,##0.00 "€"'], ["Pourcentage", "0.00%"],
+    ["Date courte", "dd/mm/yyyy"], ["Heure", "hh:mm"], ["Texte", "@"]];
+  const setFormat = (z) => {
+    remember();
+    const sh = ws();
+    for (const [r, c] of selectedAddrs()) {
+      const addr = A(r, c);
+      let cell = sh[addr];
+      if (z === "@") { if (cell) { sh[addr] = { t: "s", v: display(cell), z: "@" }; } else { sh[addr] = { t: "s", v: "", z: "@" }; growRef(sh, r, c); } continue; }
+      if (!cell) continue;
+      if (cell.t === "s" && cell.z === "@" && /^-?\d+(?:[.,]\d+)?$/.test(String(cell.v))) cell = sh[addr] = { t: "n", v: parseFloat(String(cell.v).replace(",", ".")) };
+      if (z === "General") delete cell.z; else cell.z = z;
+      delete cell.w;
+    }
+    markDirty(); draw();
+  };
+  const fmtKind = (z) => !z || z === "General" ? "num" : z.includes("%") ? "pct" : z.includes("€") ? "eur" : "num";
+  const mkZ = (kind, d) => { const dec = d > 0 ? "." + "0".repeat(d) : ""; return kind === "pct" ? "0" + dec + "%" : kind === "eur" ? "#,##0" + dec + ' "€"' : "#,##0" + dec; };
+  const decimals = (delta) => {
+    remember();
+    const sh = ws();
+    for (const [r, c] of selectedAddrs()) {
+      const cell = sh[A(r, c)];
+      if (!cell || cell.t !== "n" || isDate(cell.z)) continue;
+      const cur = cell.z && cell.z !== "General" ? ((/\.(0+)/.exec(cell.z) || [, ""])[1].length) : ((String(cell.v).split(".")[1] || "").length);
+      cell.z = mkZ(fmtKind(cell.z), Math.max(0, Math.min(10, cur + delta)));
+      delete cell.w;
+    }
+    markDirty(); draw();
+  };
+
+  // ----- insérer / supprimer des lignes et colonnes (les formules de la feuille sont décalées)
+  const shiftRefs = (f, axis, at, delta) => f.replace(/(^|[^A-Za-z0-9_.!'"$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\d(A-Za-z_])/g, (m, pre, d1, col, d2, row) => {
+    let c = X.utils.decode_col(col), r = +row - 1;
+    const pos = axis === "r" ? r : c;
+    if (delta < 0 && pos === at) return pre + "#REF!";
+    if (pos >= at) { if (axis === "r") r += delta; else c += delta; }
+    return pre + d1 + X.utils.encode_col(c) + d2 + (r + 1);
+  });
+  const shift = (axis, at, delta) => {
+    remember();
+    const sh = ws(), out = {};
+    for (const k of Object.keys(sh)) {
+      if (k[0] === "!") continue;
+      const p = X.utils.decode_cell(k);
+      const pos = axis === "r" ? p.r : p.c;
+      if (delta < 0 && pos === at) continue;
+      if (pos >= at) { if (axis === "r") p.r += delta; else p.c += delta; }
+      const cell = { ...sh[k] };
+      if (cell.f) { cell.f = shiftRefs(cell.f, axis, at, delta); delete cell.v; }
+      out[X.utils.encode_cell(p)] = cell;
+    }
+    for (const k of Object.keys(sh)) if (k[0] === "!") out[k] = sh[k];
+    if (sh["!ref"]) {
+      const rg = X.utils.decode_range(sh["!ref"]);
+      rg.e[axis] = Math.max(rg.s[axis], rg.e[axis] + delta);
+      out["!ref"] = X.utils.encode_range(rg);
+    }
+    if (sh["!merges"]) out["!merges"] = sh["!merges"]
+      .filter((m) => !(delta < 0 && m.s[axis] === at && m.e[axis] === at))
+      .map((m) => { const n = structuredClone(m); if (n.s[axis] > at || (delta > 0 && n.s[axis] === at)) n.s[axis] += delta; if (n.e[axis] >= at) n.e[axis] += delta; return n; });
+    const key = axis === "c" ? "!cols" : "!rows";
+    if (sh[key]) { const arr = [...sh[key]]; if (delta > 0) arr.splice(at, 0, undefined); else arr.splice(at, 1); out[key] = arr; }
+    wb.Sheets[current] = out;
+    markDirty(); draw();
+  };
+
+  // ----- fonctions (Σ) : plage de nombres au-dessus, sinon à gauche
+  const autoRange = (r, c) => {
+    const sh = ws();
+    const isNum = (rr, cc) => { const x = sh[A(rr, cc)]; return x && x.t === "n"; };
+    let r0 = r - 1; while (r0 >= 0 && isNum(r0, c)) r0--;
+    if (r0 < r - 1) return A(r0 + 1, c) + ":" + A(r - 1, c);
+    let c0 = c - 1; while (c0 >= 0 && isNum(r, c0)) c0--;
+    if (c0 < c - 1) return A(r, c0 + 1) + ":" + A(r, c - 1);
+    return null;
+  };
+  const insertFn = (fn) => {
+    const r = sel.whole === "col" ? range().e.r + 1 : sel.r, c = sel.c;
+    const rg = autoRange(r, c);
+    remember();
+    setCell(ws(), r, c, "=" + fn + "(" + (rg || "") + ")");
+    markDirty();
+    sel = { r, c, whole: null };
+    draw();
+    const td = cellTd(r, c);
+    if (td) td.focus();
+  };
+  const clearSel = () => {
+    remember();
+    const sh = ws();
+    for (const [r, c] of selectedAddrs()) delete sh[A(r, c)];
+    markDirty(); draw();
+  };
+
+  // ----- feuilles
+  const validName = (n) => n && n.length <= 31 && !/[\[\]:*?/\\]/.test(n) && !wb.SheetNames.some((x) => x.toLowerCase() === n.toLowerCase());
+  const newSheet = () => {
+    let i = wb.SheetNames.length + 1;
+    while (!validName("Feuil" + i)) i++;
+    remember();
+    const name = "Feuil" + i;
+    wb.SheetNames.push(name);
+    wb.Sheets[name] = { "!ref": "A1" };
+    if (wb.Workbook && wb.Workbook.Sheets) wb.Workbook.Sheets.push({ name, Hidden: 0 });
+    current = name; markDirty(); draw();
+  };
+  const renameSheet = async () => {
+    const name = ((await ask({ title: "Renommer la feuille", value: current, okLabel: "Renommer" })) || "").trim();
+    if (!name || name === current) return;
+    if (!validName(name)) { S.error = "Nom de feuille invalide ou déjà utilisé (31 caractères max, sans [ ] : * ? / \\)."; updateToasts(); return; }
+    remember();
+    const i = wb.SheetNames.indexOf(current);
+    wb.SheetNames[i] = name;
+    wb.Sheets[name] = wb.Sheets[current];
+    delete wb.Sheets[current];
+    if (wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets[i]) wb.Workbook.Sheets[i].name = name;
+    current = name; markDirty(); draw();
+  };
+  const deleteSheet = async () => {
+    if (wb.SheetNames.length < 2) { S.error = "Un classeur doit garder au moins une feuille."; updateToasts(); return; }
+    if (!await ask({ title: "Supprimer la feuille", message: "La feuille « " + current + " » et son contenu seront supprimés.", okLabel: "Supprimer", danger: true })) return;
+    remember();
+    const i = wb.SheetNames.indexOf(current);
+    wb.SheetNames.splice(i, 1);
+    delete wb.Sheets[current];
+    if (wb.Workbook && wb.Workbook.Sheets) wb.Workbook.Sheets.splice(i, 1);
+    current = wb.SheetNames[Math.max(0, i - 1)]; markDirty(); draw();
+  };
+
+  // ----- tri (la ligne 1 contient les en-têtes)
+  const sortBy = (dir) => {
+    const sh = ws(), rg = range(), c = sel.c;
+    if (rg.e.r < 2) return;
+    remember();
+    const rows = [];
+    for (let r = 1; r <= rg.e.r; r++) {
+      const cells = {};
+      for (let cc = rg.s.c; cc <= rg.e.c; cc++) { const x = sh[A(r, cc)]; if (x) cells[cc] = x; }
+      rows.push(cells);
+    }
+    const key = (row) => { const x = row[c]; return !x || x.v === undefined || x.v === "" ? null : x.v; };
+    rows.sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      if (ka === null || kb === null) return ka === kb ? 0 : ka === null ? 1 : -1;
+      const res = typeof ka === "number" && typeof kb === "number" ? ka - kb
+        : typeof ka === "number" ? -1 : typeof kb === "number" ? 1 : String(ka).localeCompare(String(kb), "fr", { numeric: true, sensitivity: "base" });
+      return dir * res;
+    });
+    for (let r = 1; r <= rg.e.r; r++) for (let cc = rg.s.c; cc <= rg.e.c; cc++) delete sh[A(r, cc)];
+    rows.forEach((cells, i) => { for (const [cc, x] of Object.entries(cells)) sh[A(i + 1, +cc)] = x; });
+    markDirty(); draw();
+  };
+
+  // ----- barre de formule
+  const nameBox = h("input", { class: "xl-name", readonly: true, value: "A1", "aria-label": "Case sélectionnée" });
+  const fx = h("input", { class: "xl-fx", "aria-label": "Contenu de la case" });
+  const fbar = h("div", { class: "xl-fbar" }, nameBox, h("span", { class: "xl-fxlabel" }, "fx"), fx);
+  const tabsBar = h("div", { class: "xl-sheets", role: "tablist" });
+  const statusRight = h("span", { class: "xl-stat" });
+  const sheetBar = h("div", { class: "xl-sheetbar" }, tabsBar,
+    !isCsv && h("button", { class: "xl-add", title: "Nouvelle feuille", "aria-label": "Nouvelle feuille", onclick: newSheet }, "+"), statusRight);
+  let curTd = null, fxCommit = null, cellTd = () => null;
+  fx.addEventListener("input", () => { if (curTd) curTd.textContent = fx.value; });
+  fx.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); if (fxCommit) fxCommit(true); }
+    else if (e.key === "Escape" && curTd) { fx.value = curTd.dataset.raw || ""; if (fxCommit) fxCommit(false); }
+  });
+  fx.addEventListener("change", () => fxCommit && fxCommit(false));
+
+  const updateStatus = () => {
+    const nums = selectedAddrs().map(([r, c]) => ws()[A(r, c)]).filter((x) => x && x.t === "n" && typeof x.v === "number").map((x) => x.v);
+    if (sel.whole && nums.length) {
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const f = (v) => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+      statusRight.textContent = "Moyenne : " + f(sum / nums.length) + "   Nb : " + nums.length + "   Somme : " + f(sum);
+    } else statusRight.textContent = "Prêt";
+  };
+
+  const grid = h("div", { class: "xl-grid" });
+  function draw() {
+    const sh = ws();
+    const rg = range();
     const nRows = Math.min(MAX_ROWS, Math.max(rg.e.r + 1 + extraRows, 30));
-    const nCols = Math.max(rg.e.c + 1 + extraCols, 8);
-    const cols = ws["!cols"] || [];
-    const headRow = h("tr", {}, h("th", {}));
+    const nCols = Math.max(rg.e.c + 1 + extraCols, 10);
+    const cols = sh["!cols"] || [];
+    const headRow = h("tr", {}, h("th", { class: "xl-corner" }));
     for (let c = 0; c < nCols; c++) {
       const wpx = cols[c] && (cols[c].wpx || (cols[c].wch && cols[c].wch * 7));
-      headRow.append(h("th", wpx ? { style: "min-width:" + Math.max(40, Math.min(400, wpx)) + "px" } : {}, X.utils.encode_col(c)));
+      headRow.append(h("th", { class: "xl-colh" + (sel.whole === "col" && sel.c === c ? " on" : "") + (!sel.whole && sel.c === c ? " cur" : ""),
+        "data-c": c, title: "Sélectionner la colonne " + X.utils.encode_col(c),
+        style: wpx ? "min-width:" + Math.max(40, Math.min(400, wpx)) + "px" : "" }, X.utils.encode_col(c)));
     }
     const tbody = h("tbody");
     for (let r = 0; r < nRows; r++) {
-      const tr = h("tr", {}, h("th", {}, String(r + 1)));
+      const tr = h("tr", {}, h("th", { class: "xl-rowh" + (sel.whole === "row" && sel.r === r ? " on" : "") + (!sel.whole && sel.r === r ? " cur" : ""),
+        "data-r": r, title: "Sélectionner la ligne " + (r + 1) }, String(r + 1)));
       for (let c = 0; c < nCols; c++) {
-        const td = h("td", { contenteditable: "true", "data-r": r, "data-c": c });
-        paint(td, ws[X.utils.encode_cell({ r, c })]);
+        const inSel = (sel.whole === "col" && sel.c === c) || (sel.whole === "row" && sel.r === r);
+        const td = h("td", { contenteditable: "true", "data-r": r, "data-c": c, class: inSel ? "insel" : "" });
+        paint(td, sh[A(r, c)]);
         tr.append(td);
       }
       tbody.append(tr);
     }
     const table = h("table", { class: "ed-sheet" }, h("thead", {}, headRow), tbody);
-    const cellOf = (td) => ws[X.utils.encode_cell({ r: +td.dataset.r, c: +td.dataset.c })];
+    const cellOf = (td) => ws()[A(+td.dataset.r, +td.dataset.c)];
     const at = (r, c) => tbody.querySelector('td[data-r="' + r + '"][data-c="' + c + '"]');
+    cellTd = at;
+    fxCommit = (next) => {
+      if (!curTd || !curTd.isConnected) return;
+      const td = curTd, txt = fx.value.trim();
+      if (txt !== td.dataset.raw) { remember(); setCell(ws(), +td.dataset.r, +td.dataset.c, txt); markDirty(); td.dataset.raw = txt; }
+      paint(td, cellOf(td));
+      if (next) { const n = at(+td.dataset.r + 1, +td.dataset.c); if (n) n.focus(); }
+    };
+    table.addEventListener("mousedown", (e) => {
+      const th = e.target.closest("th");
+      if (!th || th.classList.contains("xl-corner")) return;
+      e.preventDefault();
+      sel = th.dataset.c !== undefined ? { r: 0, c: +th.dataset.c, whole: "col" } : { r: +th.dataset.r, c: 0, whole: "row" };
+      draw();
+    });
+    table.addEventListener("input", (e) => { const td = e.target.closest("td"); if (td && td === curTd) fx.value = td.textContent; });
     table.addEventListener("focusin", (e) => {
       const td = e.target.closest("td");
       if (!td) return;
+      const r = +td.dataset.r, c = +td.dataset.c;
+      if (sel.whole || sel.r !== r || sel.c !== c) {
+        const wasWhole = !!sel.whole;
+        sel = { r, c, whole: null };
+        if (wasWhole) table.querySelectorAll(".insel").forEach((x) => x.classList.remove("insel"));
+        table.querySelectorAll("th.on, th.cur").forEach((x) => x.classList.remove("on", "cur"));
+        const ch = table.querySelector('th[data-c="' + c + '"]'), rh = table.querySelector('th[data-r="' + r + '"]');
+        if (ch) ch.classList.add("cur"); if (rh) rh.classList.add("cur");
+      }
       td.dataset.raw = raw(cellOf(td));
       td.textContent = td.dataset.raw;
-      const sel = getSelection(), rng = document.createRange();
-      rng.selectNodeContents(td); rng.collapse(false); sel.removeAllRanges(); sel.addRange(rng);
+      curTd = td;
+      nameBox.value = A(r, c);
+      fx.value = td.dataset.raw;
+      updateStatus();
+      const s2 = getSelection(), rng = document.createRange();
+      rng.selectNodeContents(td); rng.collapse(false); s2.removeAllRanges(); s2.addRange(rng);
     });
     table.addEventListener("focusout", (e) => {
       const td = e.target.closest("td");
       if (!td) return;
       const txt = td.textContent.replace(/\n+$/, "").trim();
-      if (txt !== td.dataset.raw) { setCell(ws, +td.dataset.r, +td.dataset.c, txt); markDirty(); }
+      if (txt !== td.dataset.raw) { remember(); setCell(ws(), +td.dataset.r, +td.dataset.c, txt); markDirty(); }
       paint(td, cellOf(td));
     });
     table.addEventListener("keydown", (e) => {
       const td = e.target.closest("td");
       if (!td) return;
       const r = +td.dataset.r, c = +td.dataset.c;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); td.blur(); doUndo(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); td.blur(); doRedo(); return; }
       if (e.key === "Enter") { e.preventDefault(); const n = at(r + (e.shiftKey ? -1 : 1), c); n ? n.focus() : td.blur(); }
       else if (e.key === "Escape") { td.textContent = td.dataset.raw; td.blur(); }
       else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const n = at(r + (e.key === "ArrowUp" ? -1 : 1), c); if (n) n.focus(); }
+      else if (e.key === "Delete" && td.textContent === td.dataset.raw) { e.preventDefault(); td.textContent = ""; fx.value = ""; }
     });
     // Coller depuis Excel : plusieurs cases à la fois
     table.addEventListener("paste", (e) => {
@@ -2424,31 +3815,82 @@ async function mountSheet(buf, body, tools, ext) {
       const lines = text.split("\n");
       if (lines.length === 1 && !lines[0].includes("\t")) { document.execCommand("insertText", false, lines[0]); return; }
       const r0 = +td.dataset.r, c0 = +td.dataset.c;
-      td.dataset.raw = td.textContent; // évite que la sortie de la case écrase le collage
-      lines.forEach((line, i) => line.split("\t").forEach((v, j) => setCell(ws, r0 + i, c0 + j, v.trim())));
+      td.dataset.raw = td.textContent;
+      remember();
+      lines.forEach((line, i) => line.split("\t").forEach((v, j) => setCell(ws(), r0 + i, c0 + j, v.trim())));
       markDirty();
       draw();
     });
+    curTd = null;
+    nameBox.value = sel.whole === "col" ? X.utils.encode_col(sel.c) + ":" + X.utils.encode_col(sel.c) : sel.whole === "row" ? (sel.r + 1) + ":" + (sel.r + 1) : A(sel.r, sel.c);
+    fx.value = "";
     grid.replaceChildren(table, nRows >= MAX_ROWS ? h("p", { class: "ed-wait" }, "Affichage limité aux " + MAX_ROWS + " premières lignes.") : "");
-    tabs.replaceChildren(...(wb.SheetNames.length > 1 ? wb.SheetNames.map((n) =>
-      h("button", { class: "small" + (n === current ? " on" : ""), onclick: () => { current = n; extraRows = 20; extraCols = 3; draw(); } }, n)) : []));
+    tabsBar.replaceChildren(...wb.SheetNames.map((n) =>
+      h("button", { class: n === current ? "on" : "", role: "tab", "aria-selected": String(n === current), title: n === current ? "Double-cliquez pour renommer" : n,
+        ondblclick: () => !isCsv && renameSheet(),
+        onclick: () => { if (n !== current) { current = n; sel = { r: 0, c: 0, whole: null }; extraRows = 20; extraCols = 3; draw(); } } }, n)));
+    updateStatus();
+    R.refresh();
+  }
+
+  // ----- ruban
+  const R = makeRibbon(tools);
+  const fmtSel = h("select", { class: "rb-select", title: "Format de nombre", style: "width: 9rem", onchange: () => { setFormat(fmtSel.value); } },
+    ...FORMATS.map(([label, z]) => h("option", { value: z }, label)));
+  const icn = {
+    undo: svgIcon('<path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/>'),
+    redo: svgIcon('<path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H10"/>'),
+    rowIns: svgIcon('<rect x="1.5" y="9" width="13" height="5" rx=".5"/><path d="M8 1.5v5M5.5 4h5"/>'),
+    colIns: svgIcon('<rect x="9" y="1.5" width="5" height="13" rx=".5"/><path d="M1.5 8h5M4 5.5v5"/>'),
+    rowDel: svgIcon('<rect x="1.5" y="9" width="13" height="5" rx=".5"/><path d="M5.5 2.5l5 4M10.5 2.5l-5 4"/>'),
+    colDel: svgIcon('<rect x="9" y="1.5" width="5" height="13" rx=".5"/><path d="M1.5 5.5l5 5M6.5 5.5l-5 5"/>'),
+    sigma: svgIcon('<path d="M12.5 3h-9l5 5-5 5h9"/>'),
+    sortAz: svgIcon('<path d="M4 2.5v11M1.8 11.3 4 13.5l2.2-2.2"/><text x="8" y="7" font-size="5.5" fill="currentColor" stroke="none">A</text><text x="8" y="14" font-size="5.5" fill="currentColor" stroke="none">Z</text>'),
+    sortZa: svgIcon('<path d="M4 2.5v11M1.8 11.3 4 13.5l2.2-2.2"/><text x="8" y="7" font-size="5.5" fill="currentColor" stroke="none">Z</text><text x="8" y="14" font-size="5.5" fill="currentColor" stroke="none">A</text>'),
+    sheetNew: svgIcon('<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M8 5v6M5 8h6"/>'),
   };
-  tools.append(tabs, wb.SheetNames.length > 1 ? h("span", { class: "sep" }) : "",
-    h("button", { class: "small", onclick: () => { extraRows += 50; draw(); } }, "+ 50 lignes"),
-    h("button", { class: "small", onclick: () => { extraCols += 5; draw(); } }, "+ 5 colonnes"),
-    h("small", { style: "color: var(--muted); margin-left: .5rem;" }, "Entrée : case suivante · une formule commence par ="));
+  const undoGroup = R.group("Annuler", R.row(R.btn(icn.undo, "Annuler (Ctrl+Z)", doUndo), R.btn(icn.redo, "Rétablir (Ctrl+Y)", doRedo)));
+  const numberGroup = R.group("Nombre",
+    R.row(fmtSel),
+    R.row(R.btn("€", "Format monétaire", () => setFormat('#,##0.00 "€"')), R.btn("%", "Pourcentage", () => setFormat("0%")),
+      R.btn("000", "Séparateur de milliers", () => setFormat("#,##0")),
+      R.btn(h("span", { class: "rb-small" }, ",0→,00"), "Ajouter une décimale", () => decimals(1)),
+      R.btn(h("span", { class: "rb-small" }, ",00→,0"), "Réduire les décimales", () => decimals(-1))));
+  const cellsGroup = R.group("Cellules", R.row(
+    R.big(icn.rowIns, "Ligne", "Insérer une ligne au-dessus", () => shift("r", sel.r, 1)),
+    R.big(icn.colIns, "Colonne", "Insérer une colonne à gauche", () => shift("c", sel.c, 1)),
+    R.big(icn.rowDel, "Suppr. ligne", "Supprimer la ligne", () => shift("r", sel.r, -1)),
+    R.big(icn.colDel, "Suppr. col.", "Supprimer la colonne", () => shift("c", sel.c, -1))));
+  const editGroup = R.group("Édition", R.row(
+    R.big(icn.sigma, "Somme", "Somme automatique de la plage au-dessus", () => insertFn("SOMME")),
+    R.btn("Effacer", "Vider la sélection", clearSel),
+    R.btn("+50 lignes", "Afficher 50 lignes de plus", () => { extraRows += 50; draw(); })));
+  const fnGroup = R.group("Fonctions", R.row(
+    R.big(icn.sigma, "Somme", "=SOMME(…)", () => insertFn("SOMME")),
+    R.btn("Moyenne", "=MOYENNE(…)", () => insertFn("MOYENNE")), R.btn("Max", "=MAX(…)", () => insertFn("MAX")),
+    R.btn("Min", "=MIN(…)", () => insertFn("MIN")), R.btn("Nb", "=NB(…) : nombre de valeurs", () => insertFn("NB"))));
+  const sheetGroup = !isCsv && R.group("Feuilles", R.row(
+    R.big(icn.sheetNew, "Nouvelle", "Nouvelle feuille", newSheet),
+    R.btn("Renommer", "Renommer la feuille", renameSheet), R.btn("Supprimer", "Supprimer la feuille", deleteSheet)));
+  const sortGroup = R.group("Trier (ligne 1 = en-têtes)", R.row(
+    R.big(icn.sortAz, "A → Z", "Trier la colonne sélectionnée du plus petit au plus grand", () => sortBy(1)),
+    R.big(icn.sortZa, "Z → A", "Trier la colonne sélectionnée du plus grand au plus petit", () => sortBy(-1))));
+  R.tabs([
+    { name: "Accueil", groups: [undoGroup, numberGroup, cellsGroup, editGroup] },
+    { name: "Insertion", groups: [fnGroup, sheetGroup, R.group("Colonnes", R.row(R.btn("+5 colonnes", "Afficher 5 colonnes de plus", () => { extraCols += 5; draw(); })))] },
+    { name: "Données", groups: [sortGroup] },
+  ]);
+  body.before(fbar);
+  body.after(sheetBar);
   body.append(grid);
   draw();
 
   const MIME = { xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12",
     xls: "application/vnd.ms-excel", ods: "application/vnd.oasis.opendocument.spreadsheet", csv: "text/csv" };
   ED.save = async () => {
-    if (ext === "csv") {
-      return new Blob(["﻿" + X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS: csvSep })], { type: "text/csv;charset=utf-8" });
-    }
+    if (isCsv) return new Blob(["﻿" + X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { FS: csvSep })], { type: "text/csv;charset=utf-8" });
     const bookType = { xlsx: "xlsx", xlsm: "xlsm", xls: "biff8", ods: "ods" }[ext] || "xlsx";
-    const out = X.write(wb, { bookType, type: "array", compression: true });
-    return new Blob([out], { type: MIME[ext] });
+    return new Blob([X.write(wb, { bookType, type: "array", compression: true })], { type: MIME[ext] });
   };
 }
 
@@ -3652,7 +5094,7 @@ function docsView() {
       h("td", { class: "hide-sm muted" }, formatDate(d.created_at)),
       h("td", { class: "hide-sm hide-md muted", title: d.uploaded_by_email || "" }, personName(d.uploaded_by_email)),
       h("td", { class: "row-actions" },
-        role === "editor" && (EDIT_SESSIONS.has(d.id)
+        role === "editor" && editorKind(d) && (EDIT_SESSIONS.has(d.id)
           ? h("button", { class: "small primary edit-btn", title: "Envoyer la dernière version et libérer le document", onclick: () => stopEdit(d.id) }, "J'ai fini")
           : h("button", { class: "small edit-btn", title: "Modifier ce document : les autres verront que vous le modifiez", onclick: () => startEdit(d) }, "Modifier")),
         h("span", { class: "icons" },
@@ -3903,9 +5345,17 @@ function usersView() {
       const el = document.getElementById("member-filter");
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
     } });
-  const filterPill = (key, content, n) => h("button", {
-    class: "small pill-filter" + (q === key.toLowerCase() ? " on" : ""),
-    onclick: () => { S.memberFilter = q === key.toLowerCase() ? "" : key; render(); } }, content, " " + n);
+  // Tuiles de filtre : toutes de la même taille, rangées en grille
+  const filterPill = (key, label, n, colors) => {
+    const on = q === key.toLowerCase();
+    return h("button", { class: "filter-tile" + (on ? " on" : ""), "aria-pressed": String(on),
+      title: on ? "Afficher tout le monde" : "Afficher seulement : " + label,
+      style: "--tile-bg:" + colors[0] + ";--tile-fg:" + colors[1],
+      onclick: () => { S.memberFilter = on ? "" : key; render(); } },
+      h("span", { class: "tile-av", "aria-hidden": "true" }, label.slice(0, 2)),
+      h("span", { class: "tile-name" }, label),
+      h("span", { class: "tile-n" }, String(n)));
+  };
 
   // Pôles choisis pour les personnes invitées
   const invitePoles = polesOn && S.poles.length > 0 && h("div", { class: "row small" },
@@ -3977,6 +5427,7 @@ function usersView() {
                     poleAvatar(p),
                     h("span", { class: "who" }, h("strong", {}, p.name),
                       h("button", { class: "link small", onclick: () => { S.memberFilter = p.name; render(); } }, plural(n, "membre"))),
+                    poleColorPicker(p),
                     h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer " + p.name, onclick: () => renamePole(p) }, icon("pencil")),
                     h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer " + p.name, onclick: () => deletePole(p) }, icon("trash")));
                 })),
@@ -3987,10 +5438,9 @@ function usersView() {
     // ----- Liste des membres -----
     h("section", { class: "card" },
       h("h2", {}, S.members.length + " personne" + (S.members.length > 1 ? "s invitées" : " invitée")),
-      !S.needsMigration && h("div", { class: "row small filters" },
-        filterPill("Admin", h("span", { class: "badge admin" }, "Admin"), adminCount),
-        polesOn && S.poles.length > 0 && h("span", { class: "tabs-sep light" }),
-        polesOn && S.poles.map((p) => filterPill(p.name, h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name), membersOf(p.id).length))),
+      !S.needsMigration && h("div", { class: "filter-grid" },
+        filterPill("Admin", "Admin", adminCount, ["#FBEFC4", "#6b5205"]),
+        polesOn && S.poles.map((p) => filterPill(p.name, p.name, membersOf(p.id).length, poleColor(p)))),
       h("div", { class: "users-tools" }, filterInput),
       shown.length === 0 && h("p", { class: "muted small" }, "Personne ne correspond à « " + S.memberFilter + " »."),
       [[shownAdmins, "Administrateurs"], [shownOthers, "Membres"]].map(([list, title]) => list.length > 0 && [
