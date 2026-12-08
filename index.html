@@ -293,6 +293,12 @@
   .dot.on { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.18); }
   .dot.off { background: #d64541; }
   .edit-cell { white-space: nowrap; font-size: .84rem; }
+  .row-actions .edit-btn { margin-right: .4rem; padding: .3rem .7rem; font-size: .8rem; }
+  .edit-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 50; width: min(760px, calc(100vw - 2rem));
+    background: var(--white); border: 1px solid var(--line); border-left: 4px solid #1f9d55; border-radius: var(--r-sm); box-shadow: var(--shadow); padding: .4rem .8rem; }
+  .edit-bar-row { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; flex-wrap: wrap; }
+  .edit-bar-row + .edit-bar-row { border-top: 1px solid var(--line); }
+  .edit-bar-row small { color: var(--muted); }
   .edit-name { vertical-align: middle; }
   button.me-email { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
   button.me-email:hover { color: #fff; text-decoration: underline; }
@@ -1829,6 +1835,144 @@ async function openDoc(d) {
   window.open(res.data.signedUrl, "_blank", "noopener");
 }
 
+// ====================================================================
+// « Modifier » : pastille verte pour tout le monde + envoi automatique à chaque enregistrement
+// Chrome / Edge : le site garde un accès au fichier enregistré sur le PC et le renvoie dès qu'il change
+// (tant que l'onglet reste ouvert). Autres navigateurs : bouton « Déposer la nouvelle version ».
+// ====================================================================
+const EDIT_SESSIONS = new Map(); // id du document -> { doc, handle, last, pending, sentAt, beat }
+const canWatchFiles = () => typeof window.showSaveFilePicker === "function";
+
+async function signalEditing(docId, first) {
+  const now = new Date().toISOString();
+  const row = { document_id: docId, email: S.me.email, seen_at: now };
+  if (first) row.since = now;
+  const r = await S.sb.from("document_editing").upsert(row);
+  if (r.error) throw new Error("Impossible de signaler la modification : " + r.error.message);
+}
+
+async function startEdit(d) {
+  if (EDIT_SESSIONS.has(d.id)) return;
+  const other = editingOf(d.id);
+  if (other && other.email !== S.me.email) {
+    const go = await ask({ title: "Déjà en cours de modification",
+      message: (other.name || personName(other.email)) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
+        "c'est le dernier enregistrement qui sera gardé. Continuer quand même ?", okLabel: "Modifier quand même" });
+    if (!go) return;
+  }
+  let handle = null;
+  if (canWatchFiles()) {
+    try {
+      // Doit être appelé tout de suite après le clic (exigence du navigateur)
+      handle = await window.showSaveFilePicker({ suggestedName: d.name });
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // fenêtre fermée : on ne fait rien
+      handle = null;
+    }
+  }
+  run("Préparation de la modification…", async () => {
+    await signalEditing(d.id, true);
+    const sess = { doc: { id: d.id, name: d.name, storage_path: d.storage_path, mime_type: d.mime_type }, handle, last: null, pending: null, sentAt: null, beat: Date.now() };
+    if (handle) {
+      const res = await S.sb.storage.from("documents").createSignedUrl(d.storage_path, 60);
+      if (res.error) throw new Error(res.error.message);
+      const blob = await (await fetch(res.data.signedUrl)).blob();
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      sess.last = (await handle.getFile()).lastModified;
+    } else {
+      await downloadDoc(d);
+    }
+    EDIT_SESSIONS.set(d.id, sess);
+    await loadEditing();
+    return handle
+      ? "« " + d.name + " » est enregistré sur votre ordinateur : ouvrez-le dans Word, Excel… Chaque fois que vous enregistrez, le site est mis à jour (gardez cet onglet ouvert)."
+      : "« " + d.name + " » est téléchargé. Quand vous avez fini, utilisez « Déposer la nouvelle version ».";
+  });
+}
+
+async function replaceDocContent(doc, file) {
+  const type = file.type || doc.mime_type || undefined;
+  const up = await S.sb.storage.from("documents").upload(doc.storage_path, file, { upsert: true, contentType: type });
+  if (up.error) throw new Error(doc.name + " : " + up.error.message);
+  check(await S.sb.from("documents").update({ size_bytes: file.size, mime_type: type || null, updated_at: new Date().toISOString() }).eq("id", doc.id));
+}
+
+// Bouton « Déposer la nouvelle version » (tous navigateurs)
+function uploadNewVersion(docId) {
+  const sess = EDIT_SESSIONS.get(docId);
+  if (!sess) return;
+  const input = h("input", { type: "file", onchange: () => {
+    const file = input.files[0];
+    if (!file) return;
+    run("Envoi de la nouvelle version…", async () => {
+      await replaceDocContent(sess.doc, file);
+      sess.sentAt = Date.now();
+      return "Nouvelle version de « " + sess.doc.name + " » enregistrée sur le site.";
+    });
+  } });
+  input.click();
+}
+
+async function stopEdit(docId) {
+  const sess = EDIT_SESSIONS.get(docId);
+  if (!sess) return;
+  EDIT_SESSIONS.delete(docId);
+  run(null, async () => {
+    // Dernier enregistrement pas encore envoyé ?
+    if (sess.handle) {
+      const f = await sess.handle.getFile();
+      if (f.lastModified !== sess.last) await replaceDocContent(sess.doc, f);
+    }
+    await S.sb.from("document_editing").delete().eq("document_id", docId).eq("email", S.me.email);
+    await loadEditing();
+    return "Modification de « " + sess.doc.name + " » terminée.";
+  });
+}
+
+// Toutes les 3 s : fichiers enregistrés à renvoyer ; toutes les 30 s : « je modifie toujours »
+async function watchEditSessions() {
+  for (const [id, sess] of EDIT_SESSIONS) {
+    try {
+      if (sess.handle) {
+        const f = await sess.handle.getFile();
+        if (f.lastModified !== sess.last) {
+          // On attend que le fichier ne bouge plus pendant 3 s (Word écrit en plusieurs fois)
+          if (sess.pending === f.lastModified) {
+            await replaceDocContent(sess.doc, f);
+            sess.last = f.lastModified; sess.pending = null; sess.sentAt = Date.now();
+            S.notice = "« " + sess.doc.name + " » mis à jour sur le site (" +
+              new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ").";
+            updateToasts();
+            renderEditBar();
+          } else sess.pending = f.lastModified;
+        }
+      }
+      if (Date.now() - sess.beat > 30000) { sess.beat = Date.now(); await signalEditing(id, false); }
+    } catch (e) {
+      S.error = "« " + sess.doc.name + " » : " + (e.message || e); updateToasts();
+    }
+  }
+}
+setInterval(watchEditSessions, 3000);
+window.addEventListener("beforeunload", (e) => { if (EDIT_SESSIONS.size) { e.preventDefault(); e.returnValue = ""; } });
+
+// Bandeau « Vous modifiez… » en bas de l'écran
+function renderEditBar() {
+  let bar = document.getElementById("edit-bar");
+  if (!EDIT_SESSIONS.size) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = h("div", { id: "edit-bar", class: "edit-bar", role: "status" }); document.body.append(bar); }
+  bar.replaceChildren(...[...EDIT_SESSIONS.values()].map((s) => h("div", { class: "edit-bar-row" },
+    h("span", { class: "dot on", "aria-hidden": "true" }),
+    h("span", { class: "grow" }, h("strong", {}, s.doc.name),
+      h("small", {}, s.handle
+        ? " — envoi automatique à chaque enregistrement" + (s.sentAt ? " · dernier envoi " + new Date(s.sentAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "")
+        : " — pensez à déposer la nouvelle version")),
+    h("button", { class: "small", onclick: () => uploadNewVersion(s.doc.id) }, icon("upload"), "Déposer la nouvelle version"),
+    h("button", { class: "small primary", onclick: () => stopEdit(s.doc.id) }, "J'ai fini"))));
+}
+
 async function renameDoc(d) {
   const name = await ask({ title: "Renommer le document", value: d.name, okLabel: "Renommer" });
   if (!name || name === d.name) return;
@@ -2460,6 +2604,7 @@ function render() {
   // La mise en évidence d'un document (lien direct) ne joue qu'une fois
   if (S.highlight) { clearTimeout(render.hl); render.hl = setTimeout(() => (S.highlight = null), 2500); }
   updateToasts();
+  renderEditBar();
 }
 
 function closeShare() { S.share = null; S.shareResult = null; S.shareDraft = { emails: [], role: S.shareDraft.role }; render(); }
@@ -3028,6 +3173,9 @@ function docsView() {
       h("td", { class: "hide-sm muted" }, formatDate(d.created_at)),
       h("td", { class: "hide-sm hide-md muted", title: d.uploaded_by_email || "" }, personName(d.uploaded_by_email)),
       h("td", { class: "row-actions" },
+        role === "editor" && (EDIT_SESSIONS.has(d.id)
+          ? h("button", { class: "small primary edit-btn", title: "Envoyer la dernière version et libérer le document", onclick: () => stopEdit(d.id) }, "J'ai fini")
+          : h("button", { class: "small edit-btn", title: "Modifier ce document : les autres verront que vous le modifiez", onclick: () => startEdit(d) }, "Modifier")),
         h("span", { class: "icons" },
           h("button", { class: "icon", title: "Télécharger", "aria-label": "Télécharger", onclick: () => downloadDoc(d) }, icon("download")),
           d.folder_id && h("button", { class: "icon", title: "Copier le lien", "aria-label": "Copier le lien de " + d.name, onclick: async () => {
