@@ -950,6 +950,39 @@
     table.grades.perm-grid .file-icon, .perm-fold-sp { display: none; }
     .perm-legend .muted { display: none; }
   }
+  /* ---------- Corbeille ---------- */
+  .trash-empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 3rem 1rem; color: var(--muted); }
+  .trash-empty svg.i { width: 40px; height: 40px; opacity: .5; }
+  .trash-list { list-style: none; padding: 0; margin: 0; }
+  .trash-list li { display: flex; align-items: center; gap: .9rem; padding: .8rem .2rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .trash-name { flex: 1; min-width: 200px; display: flex; flex-direction: column; line-height: 1.3; }
+  .trash-name strong { color: var(--violet); word-break: break-word; }
+  .trash-when { display: flex; flex-direction: column; min-width: 190px; line-height: 1.35; }
+  .trash-soon { color: var(--danger); font-weight: 600; }
+  .trash-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+  /* ---------- Historique d'un document ---------- */
+  .dialog.hist { max-width: 640px; }
+  .dialog.hist h3 { margin-top: 1.1rem; }
+  .hist-list { list-style: none; margin: 0; padding: 0 0 0 .4rem; border-left: 2px solid var(--line-2); }
+  .hist-list li { position: relative; display: flex; align-items: center; gap: .7rem; padding: .5rem 0 .5rem .9rem; }
+  .hist-list .grow { min-width: 0; }
+  .hist-dot { position: absolute; left: -.42rem; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--line-2); border: 2px solid var(--white); }
+  .hist-list li:first-child .hist-dot { background: var(--gold); }
+  /* ---------- Journal d'activité ---------- */
+  .act-stats { margin-bottom: 1.2rem; }
+  .act-cats { margin: .2rem 0 .4rem; flex-wrap: wrap; }
+  .act-day { margin: 1.2rem 0 .4rem; }
+  .act-list { list-style: none; margin: 0; padding: 0; }
+  .act-list li { display: flex; align-items: center; gap: .75rem; padding: .55rem .2rem; border-top: 1px solid var(--line); font-size: .9rem; }
+  .act-list li .grow { min-width: 0; }
+  .act-list.compact li { align-items: flex-start; }
+  .act-who { color: var(--violet); }
+  .act-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--violet-mist); color: var(--violet); }
+  .act-ic svg.i { width: 16px; height: 16px; }
+  .act-depose .act-ic, .act-cree .act-ic { background: #e7f6ee; color: #17703d; }
+  .act-modifie .act-ic, .act-renomme .act-ic { background: var(--gold-pale); color: #7a5f08; }
+  .act-corbeille .act-ic, .act-supprime .act-ic, .act-retire .act-ic, .act-acces_retire .act-ic { background: var(--rose-pale); color: var(--danger); }
+  .act-time { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1483,6 +1516,343 @@ create trigger document_editing_name before insert or update on public.document_
 alter table public.poles add column if not exists color text;
 alter table public.poles drop constraint if exists poles_color_check;
 alter table public.poles add constraint poles_color_check check (color is null or color ~ '^#[0-9A-Fa-f]{6}$');
+</script>
+<script type="text/plain" id="sql-v8">
+-- =====================================================================
+-- Mise à jour v8 : historique des versions, corbeille, journal d'activité
+-- Peut être exécutée plusieurs fois sans risque. Nécessite les mises à jour précédentes.
+-- =====================================================================
+
+-- ---------- Historique des versions ----------
+-- Remplacer le contenu d'un document = envoyer le fichier sous un nouveau chemin (<id>/<date>_<nom>)
+-- puis changer storage_path : l'ancien fichier est gardé et noté dans document_versions.
+alter table public.documents add column if not exists updated_by_email text;
+
+create table if not exists public.document_versions (
+  id           uuid primary key default gen_random_uuid(),
+  document_id  uuid not null references public.documents (id) on delete cascade,
+  storage_path text not null,
+  size_bytes   bigint not null default 0,
+  mime_type    text,
+  author_email text,                               -- qui avait enregistré cette version
+  saved_at     timestamptz,                        -- quand elle avait été enregistrée
+  replaced_at  timestamptz not null default now()  -- quand elle a été remplacée
+);
+create index if not exists document_versions_doc on public.document_versions (document_id, replaced_at desc);
+
+create or replace function public.documents_before_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.storage_path is distinct from old.storage_path then
+    -- Le nouveau fichier doit rester rangé sous l'identifiant du document (droits du stockage)
+    if split_part(new.storage_path, '/', 1) <> new.id::text then
+      raise exception 'Chemin de fichier invalide';
+    end if;
+    insert into public.document_versions (document_id, storage_path, size_bytes, mime_type, author_email, saved_at)
+    values (old.id, old.storage_path, old.size_bytes, old.mime_type,
+            coalesce(old.updated_by_email, old.uploaded_by_email), coalesce(old.updated_at, old.created_at));
+  end if;
+  if new.storage_path is distinct from old.storage_path or new.size_bytes is distinct from old.size_bytes then
+    new.updated_by_email := nullif(public.my_email(), '');
+  end if;
+  return new;
+end $$;
+drop trigger if exists documents_before_update on public.documents;
+create trigger documents_before_update before update on public.documents
+  for each row execute function public.documents_before_update();
+
+grant update (name, updated_at, size_bytes, mime_type, storage_path) on public.documents to authenticated;
+
+alter table public.document_versions enable row level security;
+drop policy if exists document_versions_select on public.document_versions;
+drop policy if exists document_versions_delete on public.document_versions;
+create policy document_versions_select on public.document_versions for select to authenticated
+  using (public.doc_role(document_id) is not null);
+create policy document_versions_delete on public.document_versions for delete to authenticated
+  using (public.doc_role(document_id) = 'editor');
+grant select, delete on public.document_versions to authenticated;
+
+-- ---------- Corbeille ----------
+alter table public.documents add column if not exists deleted_at timestamptz;
+alter table public.documents add column if not exists deleted_by_email text;
+alter table public.folders   add column if not exists deleted_at timestamptz;
+alter table public.folders   add column if not exists deleted_by_email text;
+
+-- Le dossier, ou l'un de ses parents, est-il dans la corbeille ?
+create or replace function public.folder_in_trash(f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  with recursive anc as (
+    select id, parent_id, deleted_at, 0 as depth from public.folders where id = f
+    union all
+    select p.id, p.parent_id, p.deleted_at, anc.depth + 1
+    from public.folders p join anc on p.id = anc.parent_id where anc.depth < 50
+  )
+  select coalesce(bool_or(deleted_at is not null), false) from anc;
+$$;
+
+-- Ce qui est dans la corbeille disparaît de l'espace (pour tout le monde)
+drop policy if exists folders_select on public.folders;
+create policy folders_select on public.folders for select to authenticated
+  using (public.folder_visible(id) and not public.folder_in_trash(id));
+drop policy if exists documents_select on public.documents;
+create policy documents_select on public.documents for select to authenticated
+  using (deleted_at is null and public.doc_role(id) is not null
+         and (folder_id is null or not public.folder_in_trash(folder_id)));
+
+-- Un dossier et tous ses sous-dossiers
+create or replace function public.folder_subtree(f uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  with recursive sub as (
+    select id, 0 as depth from public.folders where id = f
+    union all
+    select c.id, sub.depth + 1 from public.folders c join sub on c.parent_id = sub.id where sub.depth < 50
+  )
+  select id from sub;
+$$;
+
+-- Qui peut gérer un élément de la corbeille : l'admin, la personne qui l'a supprimé,
+-- ou quelqu'un qui peut modifier le dossier où il se trouvait
+create or replace function public.can_manage_trash(kind text, item uuid) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare parent uuid; who text;
+begin
+  if public.is_admin() then return true; end if;
+  if kind = 'document' then
+    select folder_id, deleted_by_email into parent, who from public.documents where id = item;
+  else
+    select parent_id, deleted_by_email into parent, who from public.folders where id = item;
+  end if;
+  if not found then return false; end if;
+  return who = public.my_email() or (parent is not null and public.folder_role(parent) = 'editor');
+end $$;
+
+create or replace function public.trash_document(d uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.doc_role(d) is distinct from 'editor' then raise exception 'Vous ne pouvez pas supprimer ce document'; end if;
+  update public.documents set deleted_at = now(), deleted_by_email = public.my_email() where id = d;
+  delete from public.document_editing where document_id = d;
+end $$;
+
+create or replace function public.trash_folder(f uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare parent uuid;
+begin
+  select parent_id into parent from public.folders where id = f;
+  if not found then raise exception 'Dossier introuvable'; end if;
+  if not public.is_admin() and (parent is null or public.folder_role(parent) is distinct from 'editor') then
+    raise exception 'Vous ne pouvez pas supprimer ce dossier';
+  end if;
+  update public.folders set deleted_at = now(), deleted_by_email = public.my_email() where id = f;
+end $$;
+
+-- Liste de la corbeille (seulement les éléments supprimés eux-mêmes, pas leur contenu)
+create or replace function public.trash_list()
+returns table (kind text, id uuid, name text, parent_id uuid, deleted_at timestamptz, deleted_by_email text,
+               size_bytes bigint, items int)
+language sql stable security definer set search_path = public as $$
+  select 'folder', f.id, f.name, f.parent_id, f.deleted_at, f.deleted_by_email,
+         (select coalesce(sum(d.size_bytes), 0) from public.documents d where d.folder_id in (select public.folder_subtree(f.id)))::bigint,
+         (select count(*) from public.documents d where d.folder_id in (select public.folder_subtree(f.id)))::int
+  from public.folders f
+  where f.deleted_at is not null and public.can_manage_trash('folder', f.id)
+  union all
+  select 'document', d.id, d.name, d.folder_id, d.deleted_at, d.deleted_by_email, d.size_bytes, 1
+  from public.documents d
+  where d.deleted_at is not null and public.can_manage_trash('document', d.id)
+  order by 5 desc;
+$$;
+
+create or replace function public.trash_restore(kind text, item uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare parent uuid;
+begin
+  if not public.can_manage_trash(kind, item) then raise exception 'Vous ne pouvez pas restaurer cet élément'; end if;
+  if kind = 'document' then select folder_id into parent from public.documents where id = item;
+  else select parent_id into parent from public.folders where id = item; end if;
+  if parent is not null and public.folder_in_trash(parent) then
+    raise exception 'Le dossier qui le contenait est aussi dans la corbeille : restaurez d''abord ce dossier';
+  end if;
+  if kind = 'document' then update public.documents set deleted_at = null, deleted_by_email = null where id = item;
+  else update public.folders set deleted_at = null, deleted_by_email = null where id = item; end if;
+end $$;
+
+-- Fichiers à effacer du stockage avant la suppression définitive (document + ses versions, ou tout un dossier)
+create or replace function public.trash_paths(kind text, item uuid) returns setof text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.can_manage_trash(kind, item) then raise exception 'Action non autorisée'; end if;
+  return query
+    with docs as (
+      select d.id, d.storage_path from public.documents d
+      where (kind = 'document' and d.id = item)
+         or (kind = 'folder' and d.folder_id in (select public.folder_subtree(item)))
+    )
+    select docs.storage_path from docs
+    union all
+    select v.storage_path from public.document_versions v where v.document_id in (select docs.id from docs);
+end $$;
+
+create or replace function public.trash_purge(kind text, item uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.can_manage_trash(kind, item) then raise exception 'Action non autorisée'; end if;
+  if kind = 'document' then delete from public.documents where id = item and deleted_at is not null;
+  else delete from public.folders where id = item and deleted_at is not null; end if;
+end $$;
+
+grant execute on function public.folder_in_trash(uuid), public.folder_subtree(uuid), public.can_manage_trash(text, uuid),
+  public.trash_document(uuid), public.trash_folder(uuid), public.trash_list(),
+  public.trash_restore(text, uuid), public.trash_paths(text, uuid), public.trash_purge(text, uuid) to authenticated;
+
+-- ---------- Journal d'activité ----------
+create table if not exists public.activity_log (
+  id          bigint generated always as identity primary key,
+  at          timestamptz not null default now(),
+  actor_email text,
+  action      text not null,
+  kind        text not null,      -- document | folder | access | member | pole
+  target_id   uuid,               -- document ou dossier concerné
+  target_name text,
+  folder_id   uuid,               -- dossier où se trouve l'élément
+  details     jsonb
+);
+create index if not exists activity_log_at on public.activity_log (at desc);
+create index if not exists activity_log_target on public.activity_log (target_id, at desc);
+
+create or replace function public.log_activity(p_action text, p_kind text, p_target uuid, p_name text, p_folder uuid, p_details jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.activity_log (actor_email, action, kind, target_id, target_name, folder_id, details)
+  values (nullif(public.my_email(), ''), p_action, p_kind, p_target, p_name, p_folder, p_details);
+  -- On garde un an d'historique
+  if random() < 0.02 then delete from public.activity_log where at < now() - interval '365 days'; end if;
+end $$;
+
+create or replace function public.log_documents() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.log_activity('depose', 'document', new.id, new.name, new.folder_id, jsonb_build_object('size', new.size_bytes));
+  elsif tg_op = 'DELETE' then
+    if pg_trigger_depth() = 1 then
+      perform public.log_activity('supprime', 'document', old.id, old.name, old.folder_id, null);
+    end if;
+    return old;
+  else
+    if new.deleted_at is not null and old.deleted_at is null then
+      perform public.log_activity('corbeille', 'document', new.id, new.name, new.folder_id, null);
+    elsif new.deleted_at is null and old.deleted_at is not null then
+      perform public.log_activity('restaure', 'document', new.id, new.name, new.folder_id, null);
+    end if;
+    if new.name is distinct from old.name then
+      perform public.log_activity('renomme', 'document', new.id, new.name, new.folder_id, jsonb_build_object('avant', old.name));
+    end if;
+    if new.folder_id is distinct from old.folder_id then
+      perform public.log_activity('deplace', 'document', new.id, new.name, new.folder_id, jsonb_build_object('de', old.folder_id));
+    end if;
+    if new.storage_path is distinct from old.storage_path or new.size_bytes is distinct from old.size_bytes then
+      perform public.log_activity('modifie', 'document', new.id, new.name, new.folder_id, jsonb_build_object('size', new.size_bytes));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists documents_log on public.documents;
+create trigger documents_log after insert or update or delete on public.documents
+  for each row execute function public.log_documents();
+
+create or replace function public.log_folders() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.log_activity('cree', 'folder', new.id, new.name, new.parent_id, null);
+  elsif tg_op = 'DELETE' then
+    if pg_trigger_depth() = 1 then
+      perform public.log_activity('supprime', 'folder', old.id, old.name, old.parent_id, null);
+    end if;
+    return old;
+  else
+    if new.deleted_at is not null and old.deleted_at is null then
+      perform public.log_activity('corbeille', 'folder', new.id, new.name, new.parent_id, null);
+    elsif new.deleted_at is null and old.deleted_at is not null then
+      perform public.log_activity('restaure', 'folder', new.id, new.name, new.parent_id, null);
+    end if;
+    if new.name is distinct from old.name then
+      perform public.log_activity('renomme', 'folder', new.id, new.name, new.parent_id, jsonb_build_object('avant', old.name));
+    end if;
+    if new.parent_id is distinct from old.parent_id then
+      perform public.log_activity('deplace', 'folder', new.id, new.name, new.parent_id, jsonb_build_object('de', old.parent_id));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists folders_log on public.folders;
+create trigger folders_log after insert or update or delete on public.folders
+  for each row execute function public.log_folders();
+
+-- Accès donnés, changés ou retirés (sauf ceux créés automatiquement par d'autres règles)
+create or replace function public.log_permissions() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r public.permissions; who text; tname text; tfolder uuid; tkind text; new_role text; old_role text;
+begin
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  if pg_trigger_depth() > 1 then return r; end if;
+  if tg_op <> 'DELETE' then new_role := new.role; end if;
+  if tg_op <> 'INSERT' then old_role := old.role; end if;
+  who := coalesce(r.email, 'pôle ' || (select name from public.poles where id = r.pole_id), 'grade ' || r.grade);
+  if r.folder_id is not null then
+    select name, parent_id into tname, tfolder from public.folders where id = r.folder_id; tkind := 'folder';
+  else
+    select name, folder_id into tname, tfolder from public.documents where id = r.document_id; tkind := 'document';
+  end if;
+  perform public.log_activity(case tg_op when 'INSERT' then 'acces_donne' when 'DELETE' then 'acces_retire' else 'acces_change' end,
+    'access', coalesce(r.folder_id, r.document_id), tname, tfolder,
+    jsonb_build_object('qui', who, 'role', new_role, 'avant', old_role, 'cible', tkind));
+  return r;
+end $$;
+drop trigger if exists permissions_log on public.permissions;
+create trigger permissions_log after insert or update or delete on public.permissions
+  for each row execute function public.log_permissions();
+
+create or replace function public.log_members() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.log_activity('invite', 'member', null, new.email, null, jsonb_build_object('admin', new.is_admin));
+  elsif tg_op = 'DELETE' then
+    perform public.log_activity('retire', 'member', null, old.email, null, null);
+    return old;
+  elsif new.is_admin is distinct from old.is_admin then
+    perform public.log_activity(case when new.is_admin then 'admin_on' else 'admin_off' end, 'member', null, new.email, null, null);
+  end if;
+  return new;
+end $$;
+drop trigger if exists members_log on public.members;
+create trigger members_log after insert or update or delete on public.members
+  for each row execute function public.log_members();
+
+create or replace function public.log_member_poles() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r public.member_poles;
+begin
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
+  if pg_trigger_depth() > 1 then return r; end if;
+  perform public.log_activity(case when tg_op = 'INSERT' then 'pole_ajout' else 'pole_retrait' end, 'pole', r.pole_id, r.email, null,
+    jsonb_build_object('pole', (select name from public.poles where id = r.pole_id)));
+  return r;
+end $$;
+drop trigger if exists member_poles_log on public.member_poles;
+create trigger member_poles_log after insert or delete on public.member_poles
+  for each row execute function public.log_member_poles();
+
+-- Lecture : l'admin voit tout ; chacun voit l'activité des documents et dossiers auxquels il a accès
+alter table public.activity_log enable row level security;
+drop policy if exists activity_log_select on public.activity_log;
+create policy activity_log_select on public.activity_log for select to authenticated
+  using (public.is_admin()
+         or (kind = 'document' and public.doc_role(target_id) is not null)
+         or (kind = 'folder' and public.folder_visible(target_id)));
+grant select on public.activity_log to authenticated;
 </script>
 <script type="text/plain" id="sql-v2">
 -- =====================================================================
@@ -2021,6 +2391,7 @@ async function afterLogin(user) {
   if (route.doc) S.highlight = route.doc;
   if (route.vue && !route.dossier) S.view = viewFromSlug(route.vue);
   await reload();
+  setTimeout(() => autoPurgeTrash().catch((e) => console.warn(e)), 4000);
   if (route.dossier) {
     if (S.folderId !== route.dossier) {
       S.error = "Ce dossier n'existe plus ou ne vous est pas partagé.";
@@ -2036,19 +2407,23 @@ async function afterLogin(user) {
 const VIEWS = [
   { id: "docs",     slug: "",              label: "Documents",     icon: "folder" },
   { id: "recent",   slug: "recents",       label: "Récents",       icon: "clock" },
+  { id: "trash",    slug: "corbeille",     label: "Corbeille",     icon: "trash",  show: () => canSeeTrash() },
+  { id: "activity", slug: "activite",      label: "Activité",      icon: "pulse",  admin: true, show: () => v8() },
   { id: "grades",   slug: "autorisations", label: "Autorisations", icon: "shield", admin: true },
   { id: "users",    slug: "membres",       label: "Membres",       icon: "users",  admin: true },
   { id: "settings", slug: "parametres",    label: "Paramètres",    icon: "gear",   admin: true },
 ];
 function viewFromSlug(slug) {
   const v = VIEWS.find((x) => x.slug && x.slug === slug);
-  return v && (!v.admin || (S.me && S.me.is_admin)) ? v.id : "docs";
+  return v && (!v.admin || (S.me && S.me.is_admin)) && (!v.show || !S.me || v.show()) ? v.id : "docs";
 }
 function setView(id) {
   S.view = id;
   S.error = S.notice = null;
   S.invites = [];
   S.animate = true;
+  if (id === "trash") S.trash = null;
+  if (id === "activity") S.activity = null;
   syncHash(true);
   if (id === "recent" || id === "docs") return reload();
   render();
@@ -2167,6 +2542,8 @@ async function loadData() {
     const self = S.members.find((x) => x.email === S.me.email);
     if (self) S.me = { email: self.email, is_admin: self.is_admin, grade: self.grade, display_name: self.display_name };
   }
+  const v8r = await sb.from("document_versions").select("id").limit(1);
+  S.noV8 = !!v8r.error;
   await loadEditing();
 }
 
@@ -2369,13 +2746,6 @@ async function startLocalEdit(d) {
       ? "« " + d.name + " » est enregistré sur votre ordinateur : ouvrez-le dans Word, Excel… Chaque fois que vous enregistrez, le site est mis à jour (gardez cet onglet ouvert)."
       : "« " + d.name + " » est téléchargé. Quand vous avez fini, utilisez « Déposer la nouvelle version ».";
   });
-}
-
-async function replaceDocContent(doc, file) {
-  const type = file.type || doc.mime_type || undefined;
-  const up = await S.sb.storage.from("documents").upload(doc.storage_path, file, { upsert: true, contentType: type });
-  if (up.error) throw new Error(doc.name + " : " + up.error.message);
-  check(await S.sb.from("documents").update({ size_bytes: file.size, mime_type: type || null, updated_at: new Date().toISOString() }).eq("id", doc.id));
 }
 
 // Bouton « Déposer la nouvelle version » (tous navigateurs)
@@ -4181,17 +4551,6 @@ async function renameDoc(d) {
   });
 }
 
-async function deleteDoc(d) {
-  if (!await ask({ title: "Supprimer ce document ?", message: "« " + d.name + " » sera supprimé définitivement.",
-    okLabel: "Supprimer", danger: true })) return;
-  run("Suppression…", async () => {
-    check(await S.sb.storage.from("documents").remove([d.storage_path]));
-    check(await S.sb.from("documents").delete().eq("id", d.id));
-    if (S.results) S.results = S.results.filter((x) => x.id !== d.id);
-    return "Document supprimé.";
-  });
-}
-
 // ====================================================================
 // Actions : dossiers
 // ====================================================================
@@ -4231,25 +4590,6 @@ async function renameFolder(f) {
   if (!name || name === f.name) return;
   run("Renommage…", async () => {
     check(await S.sb.from("folders").update({ name }).eq("id", f.id));
-  });
-}
-
-async function deleteFolder(f) {
-  const ids = subtreeIds(f.id);
-  const subs = ids.length - 1;
-  const msg = "Le dossier « " + f.name + " »" +
-    (subs ? ", ses " + subs + " sous-dossier" + (subs > 1 ? "s" : "") : "") +
-    " et tous les documents qu'il contient seront supprimés définitivement.";
-  if (!await ask({ title: "Supprimer ce dossier ?", message: msg, okLabel: "Tout supprimer", danger: true })) return;
-  run("Suppression du dossier…", async () => {
-    // Les fichiers stockés d'abord (la base supprime ensuite les lignes en cascade)
-    const docs = check(await S.sb.from("documents").select("storage_path").in("folder_id", ids)) || [];
-    for (let i = 0; i < docs.length; i += 100) {
-      check(await S.sb.storage.from("documents").remove(docs.slice(i, i + 100).map((d) => d.storage_path)));
-    }
-    check(await S.sb.from("folders").delete().eq("id", f.id));
-    if (ids.includes(S.folderId)) S.folderId = f.parent_id || null;
-    return "Dossier « " + f.name + " » supprimé.";
   });
 }
 
@@ -4788,8 +5128,11 @@ function render() {
     S.view === "users" && S.me.is_admin ? usersView()
       : S.view === "grades" && S.me.is_admin ? gradesView()
       : S.view === "settings" && S.me.is_admin ? settingsView()
+      : S.view === "trash" ? trashView()
+      : S.view === "activity" && S.me.is_admin ? activityView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
+    S.history ? historyDialog() : "",
   );
   if (keepSearch) {
     const input = document.getElementById("search");
@@ -5667,6 +6010,363 @@ function accountSection() {
         h("button", { class: "small danger", onclick: signOutEverywhere }, "Déconnecter"))));
 }
 
+// ====================================================================
+// Historique des versions, corbeille, journal d'activité (base v8)
+// ====================================================================
+const KEEP_VERSIONS = 20;      // versions gardées par document
+const TRASH_DAYS = 30;         // durée dans la corbeille avant effacement
+function v8() { return !S.noV8; }
+function storageName(name) { return name.normalize("NFD").replace(/[^\w.\-]+/g, "_"); }
+function newStoragePath(doc) { return doc.id + "/" + Date.now().toString(36) + "_" + storageName(doc.name); }
+
+// Remplacer le contenu : le nouveau fichier est envoyé à côté de l'ancien, que la base garde comme version
+async function replaceDocContent(doc, file) {
+  const type = file.type || doc.mime_type || undefined;
+  const now = new Date().toISOString();
+  if (v8()) {
+    const path = newStoragePath(doc);
+    const up = await S.sb.storage.from("documents").upload(path, file, { contentType: type });
+    if (up.error) throw new Error(doc.name + " : " + up.error.message);
+    const r = await S.sb.from("documents").update({ storage_path: path, size_bytes: file.size, mime_type: type || null, updated_at: now }).eq("id", doc.id);
+    if (!r.error) {
+      Object.assign(doc, { storage_path: path, size_bytes: file.size, mime_type: type || null });
+      trimVersions(doc.id);
+      return;
+    }
+    await S.sb.storage.from("documents").remove([path]);
+    if (r.error.code !== "42501") throw new Error(doc.name + " : " + r.error.message);
+    // Base pas encore à jour : on remplace le fichier comme avant
+  }
+  const up = await S.sb.storage.from("documents").upload(doc.storage_path, file, { upsert: true, contentType: type });
+  if (up.error) throw new Error(doc.name + " : " + up.error.message);
+  check(await S.sb.from("documents").update({ size_bytes: file.size, mime_type: type || null, updated_at: now }).eq("id", doc.id));
+}
+
+// Au-delà de KEEP_VERSIONS, les plus anciennes versions sont effacées
+async function trimVersions(docId) {
+  try {
+    const r = await S.sb.from("document_versions").select("id, storage_path").eq("document_id", docId)
+      .order("replaced_at", { ascending: false }).range(KEEP_VERSIONS, KEEP_VERSIONS + 200);
+    const old = r.data || [];
+    if (!old.length) return;
+    await S.sb.storage.from("documents").remove(old.map((v) => v.storage_path));
+    await S.sb.from("document_versions").delete().in("id", old.map((v) => v.id));
+  } catch (e) { console.warn("Nettoyage des versions", e); }
+}
+
+// ----- Suppression : vers la corbeille -----
+async function deleteDoc(d) {
+  if (!v8()) return hardDeleteDoc(d);
+  if (!await ask({ title: "Mettre à la corbeille ?", message: "« " + d.name + " » ira dans la corbeille. Vous pourrez le restaurer pendant " + TRASH_DAYS + " jours.",
+    okLabel: "Mettre à la corbeille", danger: true })) return;
+  run("Suppression…", async () => {
+    check(await S.sb.rpc("trash_document", { d: d.id }));
+    if (S.results) S.results = S.results.filter((x) => x.id !== d.id);
+    return "« " + d.name + " » est dans la corbeille.";
+  });
+}
+async function hardDeleteDoc(d) {
+  if (!await ask({ title: "Supprimer ce document ?", message: "« " + d.name + " » sera supprimé définitivement.",
+    okLabel: "Supprimer", danger: true })) return;
+  run("Suppression…", async () => {
+    check(await S.sb.storage.from("documents").remove([d.storage_path]));
+    check(await S.sb.from("documents").delete().eq("id", d.id));
+    if (S.results) S.results = S.results.filter((x) => x.id !== d.id);
+    return "Document supprimé.";
+  });
+}
+async function deleteFolder(f) {
+  const ids = subtreeIds(f.id);
+  const subs = ids.length - 1;
+  const what = "Le dossier « " + f.name + " »" + (subs ? ", ses " + plural(subs, "sous-dossier") : "") + " et tous ses documents";
+  if (v8()) {
+    if (!await ask({ title: "Mettre ce dossier à la corbeille ?", message: what + " iront dans la corbeille, restaurables pendant " + TRASH_DAYS + " jours.",
+      okLabel: "Mettre à la corbeille", danger: true })) return;
+    return run("Suppression du dossier…", async () => {
+      check(await S.sb.rpc("trash_folder", { f: f.id }));
+      if (ids.includes(S.folderId)) S.folderId = f.parent_id || null;
+      return "Dossier « " + f.name + " » mis à la corbeille.";
+    });
+  }
+  if (!await ask({ title: "Supprimer ce dossier ?", message: what + " seront supprimés définitivement.", okLabel: "Tout supprimer", danger: true })) return;
+  run("Suppression du dossier…", async () => {
+    const docs = check(await S.sb.from("documents").select("storage_path").in("folder_id", ids)) || [];
+    for (let i = 0; i < docs.length; i += 100) {
+      check(await S.sb.storage.from("documents").remove(docs.slice(i, i + 100).map((d) => d.storage_path)));
+    }
+    check(await S.sb.from("folders").delete().eq("id", f.id));
+    if (ids.includes(S.folderId)) S.folderId = f.parent_id || null;
+    return "Dossier « " + f.name + " » supprimé.";
+  });
+}
+
+// ----- Corbeille -----
+function canSeeTrash() { return v8() && (S.me.is_admin || S.perms.some((p) => p.role === "editor")); }
+async function loadTrash() {
+  const r = await S.sb.rpc("trash_list");
+  S.trash = r.error ? [] : r.data || [];
+  if (r.error) S.error = r.error.message;
+}
+function trashAge(it) { return Math.floor((Date.now() - new Date(it.deleted_at)) / 864e5); }
+async function purgeItem(it) {
+  const paths = check(await S.sb.rpc("trash_paths", { kind: it.kind, item: it.id })) || [];
+  const list = paths.map((p) => (typeof p === "string" ? p : p.trash_paths)).filter(Boolean);
+  for (let i = 0; i < list.length; i += 100) check(await S.sb.storage.from("documents").remove(list.slice(i, i + 100)));
+  check(await S.sb.rpc("trash_purge", { kind: it.kind, item: it.id }));
+}
+function restoreItem(it) {
+  run("Restauration…", async () => {
+    check(await S.sb.rpc("trash_restore", { kind: it.kind, item: it.id }));
+    S.trash = null;
+    return "« " + it.name + " » est restauré" + (it.kind === "folder" ? ", avec tout son contenu." : ".");
+  });
+}
+async function purgeOne(it) {
+  if (!await ask({ title: "Supprimer définitivement ?", danger: true, okLabel: "Supprimer définitivement",
+    message: "« " + it.name + " »" + (it.kind === "folder" ? " et ses " + plural(it.items, "document") : "") +
+      " seront effacés pour de bon, avec leurs anciennes versions. Impossible de revenir en arrière." })) return;
+  run("Suppression définitive…", async () => { await purgeItem(it); S.trash = null; return "« " + it.name + " » est supprimé définitivement."; });
+}
+async function emptyTrash() {
+  const items = S.trash || [];
+  if (!items.length) return;
+  if (!await ask({ title: "Vider la corbeille ?", danger: true, okLabel: "Vider la corbeille",
+    message: plural(items.length, "élément") + " seront effacés pour de bon. Impossible de revenir en arrière." })) return;
+  run("Vidage de la corbeille…", async () => {
+    let failed = 0;
+    for (const it of items) { try { await purgeItem(it); } catch { failed++; } }
+    S.trash = null;
+    return failed ? "Corbeille vidée, sauf " + plural(failed, "élément") + "." : "Corbeille vidée.";
+  });
+}
+// Efface ce qui est dans la corbeille depuis plus de TRASH_DAYS jours (lancé par l'admin, une fois par jour)
+async function autoPurgeTrash() {
+  if (!v8() || !S.me || !S.me.is_admin) return;
+  const key = "depot-documents-purge";
+  try { if (localStorage.getItem(key) === new Date().toDateString()) return; localStorage.setItem(key, new Date().toDateString()); } catch {}
+  const r = await S.sb.rpc("trash_list");
+  for (const it of r.data || []) if (trashAge(it) >= TRASH_DAYS) { try { await purgeItem(it); } catch (e) { console.warn(e); } }
+}
+
+function trashView() {
+  if (S.trash == null) {
+    if (!S.trashLoading) { S.trashLoading = true; loadTrash().finally(() => { S.trashLoading = false; render(); }); }
+    return h("main", { class: "page" }, h("h1", {}, "Corbeille"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  const items = S.trash;
+  const size = items.reduce((s, it) => s + (+it.size_bytes || 0), 0);
+  const where = (it) => !it.parent_id ? "Accueil" : folderById(it.parent_id) ? folderPath(it.parent_id) : "un dossier aussi supprimé";
+  return h("main", { class: "page trash" },
+    h("div", { class: "mem-head" },
+      h("div", {}, h("h1", {}, "Corbeille"),
+        h("p", { class: "muted" }, "Ce qui a été supprimé reste ici " + TRASH_DAYS + " jours, puis est effacé automatiquement.")),
+      h("span", { class: "spacer" }),
+      S.me.is_admin && items.length > 0 && h("button", { class: "danger", onclick: emptyTrash }, icon("trash"), "Vider la corbeille")),
+    items.length === 0
+      ? h("div", { class: "card trash-empty" }, icon("trash"), h("p", {}, "La corbeille est vide."))
+      : h("div", { class: "card" },
+          h("p", { class: "small muted" }, plural(items.length, "élément") + " · " + formatSize(size)),
+          h("ul", { class: "trash-list" }, items.map((it) => {
+            const left = Math.max(0, TRASH_DAYS - trashAge(it));
+            const kind = it.kind === "document" ? fileKind(it.name) : null;
+            return h("li", {},
+              kind ? h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label)
+                : h("span", { class: "file-icon folder-tile" }, icon("folder")),
+              h("div", { class: "trash-name" },
+                h("strong", {}, it.name),
+                h("small", { class: "muted" }, (it.kind === "folder" ? plural(it.items, "document") + " · " : "") + formatSize(+it.size_bytes || 0) +
+                  " · était dans " + where(it))),
+              h("div", { class: "trash-when small" },
+                h("span", {}, "Supprimé le " + formatDate(it.deleted_at) + (it.deleted_by_email ? " par " + personName(it.deleted_by_email) : "")),
+                h("span", { class: left <= 3 ? "trash-soon" : "muted" }, left ? "effacé dans " + plural(left, "jour") : "effacé aujourd'hui")),
+              h("div", { class: "trash-actions" },
+                h("button", { class: "small primary", onclick: () => restoreItem(it) }, icon("restore"), "Restaurer"),
+                h("button", { class: "small ghost danger", onclick: () => purgeOne(it) }, "Supprimer définitivement")));
+          }))));
+}
+
+// ----- Historique d'un document : versions + activité -----
+async function openHistory(d) {
+  S.history = { doc: d, versions: null, events: null };
+  render();
+  const [v, a] = await Promise.all([
+    S.sb.from("document_versions").select("*").eq("document_id", d.id).order("replaced_at", { ascending: false }),
+    S.sb.from("activity_log").select("*").eq("target_id", d.id).order("at", { ascending: false }).limit(60),
+  ]);
+  if (!S.history || S.history.doc !== d) return;
+  S.history.versions = v.error ? [] : v.data || [];
+  S.history.events = a.error ? [] : a.data || [];
+  render();
+}
+function closeHistory() { S.history = null; render(); }
+function versionFileName(doc, date) {
+  const d = new Date(date), stamp = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + "h" + pad2(d.getMinutes());
+  const i = doc.name.lastIndexOf(".");
+  return i > 0 ? doc.name.slice(0, i) + " (version du " + stamp + ")" + doc.name.slice(i) : doc.name + " (version du " + stamp + ")";
+}
+async function downloadVersion(doc, v) {
+  const res = await S.sb.storage.from("documents").createSignedUrl(v.storage_path, 60, { download: versionFileName(doc, v.saved_at || v.replaced_at) });
+  if (res.error) { S.error = res.error.message; return updateToasts(); }
+  const a = h("a", { href: res.data.signedUrl }); document.body.append(a); a.click(); a.remove();
+}
+async function restoreVersion(doc, v) {
+  if (!await ask({ title: "Restaurer cette version ?", okLabel: "Restaurer",
+    message: "La version du " + new Date(v.saved_at || v.replaced_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) +
+      " redevient la version actuelle de « " + doc.name + " ». La version actuelle n'est pas perdue : elle rejoint l'historique." })) return;
+  run("Restauration de la version…", async () => {
+    const path = newStoragePath(doc);
+    const cp = await S.sb.storage.from("documents").copy(v.storage_path, path);
+    if (cp.error) {
+      // Copie impossible : on télécharge puis on renvoie le fichier
+      const dl = await S.sb.storage.from("documents").download(v.storage_path);
+      if (dl.error) throw new Error(dl.error.message);
+      const up = await S.sb.storage.from("documents").upload(path, dl.data, { contentType: v.mime_type || undefined });
+      if (up.error) throw new Error(up.error.message);
+    }
+    check(await S.sb.from("documents").update({ storage_path: path, size_bytes: v.size_bytes, mime_type: v.mime_type,
+      updated_at: new Date().toISOString() }).eq("id", doc.id));
+    Object.assign(doc, { storage_path: path, size_bytes: v.size_bytes, mime_type: v.mime_type });
+    trimVersions(doc.id);
+    setTimeout(() => openHistory(doc), 0);
+    return "Version restaurée.";
+  });
+}
+function historyDialog() {
+  const { doc, versions, events } = S.history;
+  const role = S.me.is_admin ? "editor" : docRole(doc);
+  const when = (s) => new Date(s).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const vRow = (label, date, who, size, actions) => h("li", {},
+    h("span", { class: "hist-dot" }),
+    h("div", { class: "grow" }, h("strong", {}, label), h("div", { class: "small muted" }, when(date) + (who ? " · " + personName(who) : "") + " · " + formatSize(+size || 0))),
+    actions);
+  return h("div", { class: "overlay", onclick: closeHistory },
+    h("div", { class: "dialog hist", role: "dialog", "aria-modal": "true", "aria-label": "Historique de " + doc.name, onclick: (e) => e.stopPropagation() },
+      h("div", { class: "row" }, h("h2", { class: "grow" }, "Historique"), h("button", { class: "icon", "aria-label": "Fermer", onclick: closeHistory }, "✕")),
+      h("p", { class: "muted small" }, "« " + doc.name + " »" + " · " + KEEP_VERSIONS + " versions gardées au maximum."),
+      h("h3", {}, "Versions"),
+      versions == null ? h("p", { class: "muted small" }, "Chargement…")
+        : h("ul", { class: "hist-list" },
+            vRow("Version actuelle", doc.updated_at || doc.created_at, doc.updated_by_email || doc.uploaded_by_email, doc.size_bytes,
+              h("button", { class: "small ghost", onclick: () => downloadDoc(doc) }, icon("download"))),
+            versions.map((v, i) => vRow("Version " + (versions.length - i), v.saved_at || v.replaced_at, v.author_email, v.size_bytes,
+              h("span", { class: "row" },
+                h("button", { class: "small ghost", title: "Télécharger cette version", "aria-label": "Télécharger cette version", onclick: () => downloadVersion(doc, v) }, icon("download")),
+                role === "editor" && h("button", { class: "small", onclick: () => restoreVersion(doc, v) }, icon("restore"), "Restaurer")))),
+            versions.length === 0 && h("li", { class: "muted small" }, "Pas encore d'ancienne version : elles apparaîtront ici à chaque nouvel enregistrement.")),
+      h("h3", {}, "Activité"),
+      events == null ? h("p", { class: "muted small" }, "Chargement…")
+        : events.length === 0 ? h("p", { class: "muted small" }, "Aucune activité enregistrée depuis la mise à jour de la base.")
+        : h("ul", { class: "act-list compact" }, events.map((e) => activityItem(e, true)))));
+}
+
+// ----- Journal d'activité -----
+const ACT_CATS = [["all", "Tout"], ["document", "Documents"], ["folder", "Dossiers"], ["access", "Accès"], ["people", "Membres et pôles"]];
+function actCat(e) { return e.kind === "member" || e.kind === "pole" ? "people" : e.kind; }
+function actIcon(e) {
+  return { depose: "upload", modifie: "pencil", renomme: "pencil", deplace: "folderUp", corbeille: "trash", restaure: "restore", supprime: "trash",
+    cree: "folderPlus", acces_donne: "shield", acces_change: "shield", acces_retire: "shield", invite: "mail", retire: "users",
+    admin_on: "crown", admin_off: "crown", pole_ajout: "users", pole_retrait: "users" }[e.action] || "info";
+}
+function actSentence(e) {
+  const q = (t) => h("strong", {}, "« " + (t || "?") + " »");
+  const d = e.details || {};
+  const folderName = (id) => id ? (folderById(id) ? folderPath(id) : "un dossier") : "l'accueil";
+  const isDoc = e.kind === "document" || d.cible === "document";
+  const lvl = (r) => r ? h("em", {}, roleLabel[r] || r) : "";
+  switch (e.action) {
+    case "depose": return ["a déposé ", q(e.target_name), " dans ", folderName(e.folder_id)];
+    case "modifie": return ["a enregistré une nouvelle version de ", q(e.target_name)];
+    case "renomme": return ["a renommé ", q(d.avant), " en ", q(e.target_name)];
+    case "deplace": return ["a déplacé ", e.kind === "folder" ? "le dossier " : "", q(e.target_name), " vers ", folderName(e.folder_id)];
+    case "corbeille": return ["a mis ", e.kind === "folder" ? "le dossier " : "", q(e.target_name), " à la corbeille"];
+    case "restaure": return ["a restauré ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
+    case "supprime": return ["a supprimé définitivement ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
+    case "cree": return ["a créé le dossier ", q(e.target_name), " dans ", folderName(e.folder_id)];
+    case "acces_donne": return ["a ouvert ", isDoc ? "" : "le dossier ", q(e.target_name), " à ", h("strong", {}, d.qui || "?"), " en ", lvl(d.role)];
+    case "acces_change": return ["a passé ", h("strong", {}, d.qui || "?"), " de ", lvl(d.avant), " à ", lvl(d.role), " sur ", q(e.target_name)];
+    case "acces_retire": return ["a retiré l'accès de ", h("strong", {}, d.qui || "?"), " à ", q(e.target_name)];
+    case "invite": return ["a invité ", h("strong", {}, personName(e.target_name)), d.admin ? " comme administrateur" : ""];
+    case "retire": return ["a retiré l'accès de ", h("strong", {}, personName(e.target_name)), " à l'espace"];
+    case "admin_on": return ["a rendu ", h("strong", {}, personName(e.target_name)), " administrateur"];
+    case "admin_off": return ["a retiré les droits d'administrateur de ", h("strong", {}, personName(e.target_name))];
+    case "pole_ajout": return ["a ajouté ", h("strong", {}, personName(e.target_name)), " au pôle ", h("strong", {}, d.pole || "?")];
+    case "pole_retrait": return ["a retiré ", h("strong", {}, personName(e.target_name)), " du pôle ", h("strong", {}, d.pole || "?")];
+    default: return [e.action + " ", q(e.target_name)];
+  }
+}
+function activityItem(e, compact) {
+  const time = new Date(e.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const openable = !compact && ((e.kind === "document" && S.allDocs.some((d) => d.id === e.target_id)) || (e.kind === "folder" && folderById(e.target_id)));
+  return h("li", { class: "act-" + e.action },
+    h("span", { class: "act-ic" }, icon(actIcon(e))),
+    h("div", { class: "grow" },
+      h("span", {}, h("strong", { class: "act-who" }, e.actor_email ? personName(e.actor_email) : "Automatique"), " ", actSentence(e)),
+      compact && h("div", { class: "small muted" }, new Date(e.at).toLocaleDateString("fr-FR") + " à " + time)),
+    !compact && h("span", { class: "small muted act-time" }, time),
+    openable && h("button", { class: "small ghost", onclick: () => {
+      if (e.kind === "folder") return openFolder(e.target_id);
+      const doc = S.allDocs.find((d) => d.id === e.target_id);
+      S.highlight = doc.id; S.view = "docs"; openFolder(doc.folder_id || null);
+    } }, "Ouvrir"));
+}
+async function loadActivity() {
+  S.actLimit ??= 300;
+  const r = await S.sb.from("activity_log").select("*").order("at", { ascending: false }).limit(S.actLimit);
+  S.activity = r.error ? [] : r.data || [];
+  if (r.error) S.error = r.error.message;
+}
+function activityView() {
+  if (S.activity == null) {
+    if (!S.actLoading) { S.actLoading = true; loadActivity().finally(() => { S.actLoading = false; render(); }); }
+    return h("main", { class: "page" }, h("h1", {}, "Activité"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  S.actCat ??= "all"; S.actWho ??= ""; S.actQuery ??= "";
+  const all = S.activity;
+  const q = S.actQuery.trim().toLowerCase();
+  const list = all.filter((e) => (S.actCat === "all" || actCat(e) === S.actCat) && (!S.actWho || e.actor_email === S.actWho) &&
+    (!q || (e.target_name || "").toLowerCase().includes(q) || JSON.stringify(e.details || {}).toLowerCase().includes(q)));
+  const week = all.filter((e) => Date.now() - new Date(e.at) < 7 * 864e5);
+  const stat = (n, label) => h("div", { class: "perm-stat" }, h("strong", {}, n), h("span", {}, label));
+  const actors = [...new Set(all.map((e) => e.actor_email).filter(Boolean))].sort((a, b) => personName(a).localeCompare(personName(b), "fr"));
+
+  // Regroupement par jour
+  const dayLabel = (d) => {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const x = new Date(d); x.setHours(0, 0, 0, 0);
+    const diff = Math.round((t - x) / 864e5);
+    return diff === 0 ? "Aujourd'hui" : diff === 1 ? "Hier" : x.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  };
+  const groups = [];
+  for (const e of list) {
+    const k = dayLabel(e.at);
+    if (!groups.length || groups[groups.length - 1][0] !== k) groups.push([k, []]);
+    groups[groups.length - 1][1].push(e);
+  }
+  const search = h("input", { type: "search", id: "act-search", placeholder: "Rechercher un document, une personne, un pôle…", value: S.actQuery,
+    oninput: (e) => { S.actQuery = e.target.value; const p = e.target.selectionStart; render();
+      const el = document.getElementById("act-search"); if (el) { el.focus(); el.setSelectionRange(p, p); } } });
+  return h("main", { class: "page activity" },
+    h("div", { class: "mem-head" },
+      h("div", {}, h("h1", {}, "Activité"), h("p", { class: "muted" }, "Tout ce qui se passe dans l'espace : dépôts, modifications, suppressions, accès et membres. Un an d'historique.")),
+      h("span", { class: "spacer" }),
+      h("button", { class: "ghost small", onclick: () => { S.activity = null; render(); } }, "Actualiser")),
+    h("div", { class: "perm-stats act-stats" },
+      stat(week.filter((e) => e.action === "depose").length, "dépôts cette semaine"),
+      stat(week.filter((e) => e.action === "modifie").length, "nouvelles versions cette semaine"),
+      stat(new Set(week.map((e) => e.actor_email).filter(Boolean)).size, "personnes actives cette semaine"),
+      stat(week.filter((e) => e.kind === "access").length, "changements d'accès cette semaine")),
+    h("div", { class: "card" },
+      h("div", { class: "mem-toolbar" }, search,
+        h("select", { "aria-label": "Filtrer par personne", onchange: (e) => { S.actWho = e.target.value; render(); } },
+          h("option", { value: "" }, "Tout le monde"), actors.map((a) => h("option", { value: a, selected: a === S.actWho }, personName(a))))),
+      h("div", { class: "seg act-cats", role: "group", "aria-label": "Type d'activité" },
+        ACT_CATS.map(([id, label]) => h("button", { type: "button", class: S.actCat === id ? "on" : "", onclick: () => { S.actCat = id; render(); } }, label))),
+      list.length === 0 ? h("p", { class: "muted small mem-empty" }, all.length ? "Rien ne correspond à ces filtres." : "Aucune activité enregistrée pour l'instant.")
+        : groups.map(([label, evs]) => [h("h3", { class: "act-day" }, label), h("ul", { class: "act-list" }, evs.map((e) => activityItem(e, false)))]),
+      all.length >= S.actLimit && h("div", { class: "row", style: "justify-content:center;margin-top:1rem" },
+        h("button", { class: "small", onclick: () => { S.actLimit += 300; S.activity = null; render(); } }, "Voir plus ancien"))));
+}
+
 // Icônes (tracés SVG fixes, aucune donnée utilisateur)
 const ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -5696,6 +6396,9 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+  pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
 };
 function icon(name) {
   const span = document.createElement("span");
@@ -5732,8 +6435,8 @@ function header() {
     "aria-current": S.view === v.id ? "page" : null,
     onclick: () => (v.id === "docs" ? openFolder(S.view === "docs" ? null : S.folderId) : setView(v.id)),
   }, icon(v.icon), h("span", {}, v.label), counts[v.id] ? h("span", { class: "tab-count" }, counts[v.id]) : "");
-  const mine = VIEWS.filter((v) => !v.admin);
-  const admin = VIEWS.filter((v) => v.admin);
+  const mine = VIEWS.filter((v) => !v.admin && (!v.show || v.show()));
+  const admin = VIEWS.filter((v) => v.admin && (!v.show || v.show()));
   return h("div", { class: "masthead" },
     h("header", { class: "topbar" },
       h("span", { class: "brand" }, logo(), h("span", { class: "brand-sep" }),
@@ -5754,9 +6457,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -5765,7 +6468,8 @@ function migrationBanner() {
   return h("div", { class: "info stack", style: "display:flex" },
     h("div", { class: "row" }, icon("info"),
       h("strong", {}, S.needsMigration ? "Mise à jour de la base nécessaire (sous-dossiers, grades et pôles)"
-        : "Mise à jour de la base nécessaire pour activer les pôles")),
+        : S.noPoles ? "Mise à jour de la base nécessaire pour activer les pôles"
+        : "Mise à jour de la base disponible : historique des versions, corbeille et journal d'activité")),
     h("span", { class: "small" },
       "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). " +
       "Vos dossiers et documents actuels sont conservés."),
@@ -5941,6 +6645,7 @@ function docsView() {
             S.share = { kind: "document", id: d.id, name: d.name, folderId: d.folder_id };
             render();
           } }, icon("share")),
+          v8() && h("button", { class: "icon", title: "Historique et versions", "aria-label": "Historique de " + d.name, onclick: () => openHistory(d) }, icon("history")),
           role === "editor" && h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer", onclick: () => renameDoc(d) }, icon("pencil")),
           role === "editor" && h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer", onclick: () => deleteDoc(d) }, icon("trash")))));
   };
@@ -6481,7 +7186,7 @@ function dbMaintenanceCard() {
     h("summary", {}, "Maintenance de la base (avancé)"),
     h("p", { class: "small" },
       needsUpdate()
-        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : les sous-dossiers, les grades et/ou les pôles ne sont pas encore activés. ")
+        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : certaines fonctions (sous-dossiers, pôles, versions, corbeille, journal d'activité) ne sont pas encore activées. ")
         : h("span", { class: "muted" }, "Votre base est à jour. "),
       "Copiez le script, collez-le dans Supabase › SQL Editor (après avoir tout effacé), cliquez sur Run, " +
       "puis rechargez cette page avec Ctrl+F5. Vos dossiers, documents et utilisateurs sont conservés ; " +
