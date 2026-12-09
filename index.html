@@ -784,6 +784,85 @@
     .set-nav { position: static; flex-direction: row; overflow-x: auto; }
     .set-nav a { white-space: nowrap; }
   }
+  /* ---------- Onglet Membres ---------- */
+  .mem-head { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .mem-head h1 { margin-bottom: .3rem; }
+  .mem-head p { margin: 0; }
+  .mem-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin-bottom: 1.2rem; }
+  .mem-kpi { flex-direction: column; align-items: flex-start; gap: 0; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--white);
+    padding: .8rem 1rem; box-shadow: var(--shadow); text-align: left; }
+  .mem-kpi strong { font: 400 1.9rem/1.1 var(--serif); color: var(--violet); }
+  .mem-kpi span { font-size: .84rem; color: var(--muted); font-weight: 500; }
+  .mem-kpi:hover:not(:disabled) { background: var(--violet-mist); }
+  .mem-kpi.on { background: var(--violet); border-color: var(--violet); }
+  .mem-kpi.on strong, .mem-kpi.on span { color: #fff; }
+  .mem-kpi.alert:not(.on) { border-color: var(--rose); background: var(--rose-pale); }
+  .mem-kpi.alert:not(.on) strong { color: var(--danger); }
+  .mem-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.4rem; align-items: start; }
+  .mem-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 0; max-height: calc(100vh - 110px); overflow: auto; }
+  .mem-card h2 { margin-bottom: 0; }
+  .mem-card p { margin: 0; }
+  .mem-dir { padding: 1.2rem 1.4rem; }
+  .mem-dir-head { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; }
+  .mem-dir-head h2 { margin: 0; }
+  .mem-selall input, .mem-line input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--violet); cursor: pointer; }
+  .mem-toolbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
+  .mem-toolbar input[type=search] { flex: 1; min-width: 220px; }
+  .mem-toolbar select, .mem-bulk select { border: 1.5px solid var(--line-2); border-radius: 999px; padding: .4rem .8rem; background: var(--white); font-size: .86rem; }
+  .mem-mode { display: flex; gap: .3rem; }
+  .mem-polefilters { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .mem-n { margin-left: .35rem; font-size: .72rem; opacity: .7; }
+  .mem-bulk { position: sticky; top: 90px; z-index: 3; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .6rem .8rem; margin-bottom: .6rem;
+    border-radius: var(--r-sm); background: var(--violet); color: #fff; box-shadow: var(--shadow-up); }
+  .mem-bulk strong { color: #fff; margin-right: .3rem; }
+  .mem-bulk button, .mem-bulk .mem-bulk-link { border-color: rgba(255,255,255,.6); color: #fff; }
+  .mem-bulk button:hover:not(:disabled) { background: rgba(255,255,255,.15); color: #fff; }
+  .mem-bulk button.danger { border-color: var(--rose); color: var(--rose); }
+  .mem-bulk .mem-bulk-link { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid; border-radius: 999px; padding: .3rem .75rem; text-decoration: none; font-size: .84rem; }
+  .mem-bulk select { color: var(--violet); }
+  .mem-empty { padding: 1.5rem 0; text-align: center; }
+  .mem-list { list-style: none; padding: 0; margin: 0; }
+  .mem-row { border-top: 1px solid var(--line); }
+  .mem-row.sel { background: var(--violet-mist); }
+  .mem-row.open { background: var(--cream); }
+  .mem-line { display: flex; align-items: center; gap: .7rem; padding: 0 .4rem; }
+  .mem-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: .8rem; border: 0; border-radius: 0; padding: .75rem .2rem; background: transparent;
+    color: inherit; font-weight: 400; text-align: left; flex-wrap: wrap; }
+  .mem-open:hover:not(:disabled) { background: transparent; color: inherit; }
+  .mem-open:hover .mem-who strong { text-decoration: underline; }
+  .mem-who { display: flex; flex-direction: column; line-height: 1.3; min-width: 180px; flex: 1; }
+  .mem-who strong { color: var(--violet); }
+  .mem-who small { color: var(--muted); font-size: .78rem; word-break: break-all; }
+  .mem-tags { display: flex; gap: .3rem; flex-wrap: wrap; }
+  .mem-tags .badge, .mem-cell .badge { margin-left: 0; }
+  .badge.mem-warn { background: var(--rose-pale); color: var(--danger); border: 1px solid var(--rose); }
+  .badge.mem-new { background: #e7f6ee; color: #17703d; }
+  .mem-stat { min-width: 150px; text-align: right; }
+  .mem-chev svg { transition: transform .2s var(--ease); color: var(--muted); }
+  .mem-row.open .mem-chev svg { transform: rotate(90deg); }
+  .mem-detail { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 1.2rem; padding: .2rem 1rem 1.1rem 3.6rem; }
+  .mem-detail h3 { margin: .4rem 0 .4rem; }
+  .mem-detail-actions { display: flex; flex-direction: column; gap: .4rem; align-items: stretch; }
+  .mem-detail-actions p { margin: .3rem 0; }
+  .mem-detail-actions button { justify-content: flex-start; }
+  .mem-matrix { width: 100%; }
+  .mem-matrix th.pole-col, .mem-matrix td.mem-tick { text-align: center; }
+  .mem-cell { display: flex; align-items: center; gap: .55rem; }
+  .mem-cell .avatar { width: 28px; height: 28px; font-size: .68rem; flex: none; }
+  .mem-tickbtn { width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1.5px dashed var(--line-2); font-weight: 700; }
+  .mem-tickbtn.on { border-style: solid; border-color: transparent; }
+  .mem-tickbtn:not(.on):hover { border-color: var(--violet); }
+  .mem-poles { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .3rem; }
+  .mem-poles li { display: flex; align-items: center; gap: .4rem; }
+  .mem-pole-name { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 0; border: 0; border-radius: var(--r-sm); padding: .3rem .5rem;
+    background: transparent; text-align: left; line-height: 1.25; }
+  .mem-pole-name:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); }
+  @media (max-width: 1100px) {
+    .mem-layout { grid-template-columns: 1fr; }
+    .mem-side { position: static; max-height: none; }
+    .mem-detail { grid-template-columns: 1fr; padding-left: 1rem; }
+    .mem-stat { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -5043,9 +5122,7 @@ function settingsHealth() {
     : { ok: false, title: "Pas d'adresse de site", detail: "Les invitations ne contiendront pas de lien direct.", action: jump("set-site", "Régler") });
 
   // Membres qui ne voient rien
-  const hasAccess = (m) => m.is_admin || S.perms.some((p) => p.email === m.email || (!!p.grade && p.grade === m.grade) ||
-    (!!p.pole_id && S.memberPoles.some((x) => x.email === m.email && x.pole_id === p.pole_id)));
-  const blind = S.members.filter((m) => !hasAccess(m));
+  const blind = S.members.filter((m) => !memberHasAccess(m));
   out.push(blind.length
     ? { ok: false, title: plural(blind.length, "membre") + " sans aucun accès", detail: "Ces personnes se connectent sur un espace vide.",
         items: blind.map((m) => personName(m.email) + " · " + m.email), action: go("users", "Ouvrir Membres") }
@@ -5850,23 +5927,102 @@ function shareDialog() {
         h("button", { class: "primary small", onclick: closeShare }, "Terminé"))));
 }
 
+// ====================================================================
+// Onglet Membres : annuaire filtrable, sélection multiple et actions groupées,
+// fiche dépliable par personne, tableau des pôles, invitation et pôles à côté
+// ====================================================================
+function memberHasAccess(m) {
+  return m.is_admin || S.perms.some((p) => p.email === m.email || (!!p.grade && p.grade === m.grade) ||
+    (!!p.pole_id && S.memberPoles.some((x) => x.email === m.email && x.pole_id === p.pole_id)));
+}
+function memberActivity() {
+  const act = {};
+  for (const d of S.allDocs) {
+    if (!d.uploaded_by_email) continue;
+    const a = act[d.uploaded_by_email] ??= { n: 0, last: null };
+    a.n++;
+    if (!a.last || d.created_at > a.last) a.last = d.created_at;
+  }
+  return act;
+}
+const MEMBER_NEW_DAYS = 30;
+function isNewMember(m) { return m.invited_at && Date.now() - new Date(m.invited_at) < MEMBER_NEW_DAYS * 864e5; }
+
+// Filtres rapides : identifiant → [libellé, test]
+function memberScopes() {
+  const list = [
+    ["all", "Tout le monde", () => true],
+    ["admin", "Admins", (m) => m.is_admin],
+    ["new", "Invités ce mois-ci", isNewMember],
+  ];
+  if (!S.noPoles) list.push(["nopole", "Sans pôle", (m) => !m.is_admin && polesOf(m.email).length === 0]);
+  list.push(["noaccess", "Sans accès", (m) => !memberHasAccess(m)]);
+  return list;
+}
+
+function setMemberScope(id) { S.memberScope = S.memberScope === id ? "all" : id; S.memberSel.clear(); render(); }
+
+// ----- Actions groupées -----
+function bulkPole(emails, p, on) {
+  const list = emails.filter((e) => !(S.members.find((m) => m.email === e) || {}).is_admin);
+  if (!list.length) { S.error = "Les administrateurs n'ont pas besoin de pôle : ils voient tout."; return updateToasts(); }
+  run(on ? "Ajout au pôle…" : "Retrait du pôle…", async () => {
+    if (on) {
+      const fresh = list.filter((e) => !S.memberPoles.some((x) => x.email === e && x.pole_id === p.id));
+      if (fresh.length) check(await S.sb.from("member_poles").insert(fresh.map((email) => ({ email, pole_id: p.id }))));
+    } else check(await S.sb.from("member_poles").delete().eq("pole_id", p.id).in("email", list));
+    S.memberSel.clear();
+    return plural(list.length, "personne") + (on ? " ajoutée(s) au pôle " : " retirée(s) du pôle ") + p.name + ".";
+  });
+}
+async function bulkRemove(emails) {
+  const list = emails.filter((e) => e !== S.me.email);
+  if (!list.length) return;
+  if (!await ask({ title: "Retirer l'accès à " + plural(list.length, "personne") + " ?", danger: true, okLabel: "Retirer l'accès",
+    message: list.join(", ") + " ne pourront plus se connecter, et tous leurs droits seront supprimés." })) return;
+  run("Retrait des accès…", async () => {
+    check(await S.sb.from("members").delete().in("email", list));
+    S.memberSel.clear();
+    return plural(list.length, "accès retiré") + ".";
+  });
+}
+function scrollToInvite() {
+  const box = document.getElementById("mem-invite");
+  if (!box) return;
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+  const input = box.querySelector(".chips input");
+  if (input) setTimeout(() => input.focus(), 350);
+}
+function checkAccessOf(email) { S.permCheck = email; setView("grades"); }
+
 function usersView() {
-  const label = {};
-  S.folders.forEach((f) => (label[f.id] = "📁 " + folderPath(f.id)));
-  S.allDocs.forEach((d) => (label[d.id] = "📄 " + d.name));
+  S.memberSel ??= new Set();
+  S.memberOpen ??= new Set();
+  S.memberScope ??= "all";
+  S.memberSort ??= "name";
+  S.memberMode ??= "cards";
   const polesOn = !S.noPoles;
+  const act = memberActivity();
+  const scopes = memberScopes();
+  // Le pôle choisi comme filtre : "pole:<id>"
+  const poleScope = S.memberScope.startsWith("pole:") ? poleById(S.memberScope.slice(5)) : null;
+  const scopeTest = poleScope ? (m) => polesOf(m.email).some((p) => p.id === poleScope.id)
+    : (scopes.find((s) => s[0] === S.memberScope) || scopes[0])[2];
 
-  const chips = chipInput(S.inviteDraft, { placeholder: "Une ou plusieurs adresses (vous pouvez coller une liste)…" });
-  const adminBox = h("input", { type: "checkbox" });
-
-  // Filtre de la liste : adresse, pôle ou « admin »
   const q = S.memberFilter.trim().toLowerCase();
-  const shown = S.members.filter((m) => !q || m.email.includes(q) ||
-    polesOf(m.email).some((p) => p.name.toLowerCase().includes(q)) || (m.is_admin && "administrateur".includes(q)));
-  const shownAdmins = shown.filter((m) => m.is_admin);
-  const shownOthers = shown.filter((m) => !m.is_admin);
-  const adminCount = S.members.filter((m) => m.is_admin).length;
-  const filterInput = h("input", { type: "search", placeholder: "Rechercher une personne ou un pôle…", value: S.memberFilter, id: "member-filter",
+  const byName = (a, b) => personName(a.email).localeCompare(personName(b.email), "fr");
+  const sorters = {
+    name: byName,
+    recent: (a, b) => String(b.invited_at || "").localeCompare(String(a.invited_at || "")),
+    active: (a, b) => ((act[b.email] || {}).n || 0) - ((act[a.email] || {}).n || 0) || byName(a, b),
+  };
+  const shown = S.members.filter((m) => scopeTest(m) && (!q || m.email.includes(q) ||
+    personName(m.email).toLowerCase().includes(q) || polesOf(m.email).some((p) => p.name.toLowerCase().includes(q))))
+    .sort(sorters[S.memberSort] || byName);
+  for (const e of [...S.memberSel]) if (!S.members.some((m) => m.email === e)) S.memberSel.delete(e);
+  const sel = [...S.memberSel];
+
+  const filterInput = h("input", { type: "search", placeholder: "Rechercher un nom, une adresse, un pôle…", value: S.memberFilter, id: "member-filter",
     "aria-label": "Rechercher une personne", oninput: (e) => {
       S.memberFilter = e.target.value;
       const pos = e.target.selectionStart;
@@ -5874,57 +6030,181 @@ function usersView() {
       const el = document.getElementById("member-filter");
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
     } });
-  // Tuiles de filtre : toutes de la même taille, rangées en grille
-  const filterPill = (key, label, n, colors) => {
-    const on = q === key.toLowerCase();
-    return h("button", { class: "filter-tile" + (on ? " on" : ""), "aria-pressed": String(on),
-      title: on ? "Afficher tout le monde" : "Afficher seulement : " + label,
-      style: "--tile-bg:" + colors[0] + ";--tile-fg:" + colors[1],
-      onclick: () => { S.memberFilter = on ? "" : key; render(); } },
-      h("span", { class: "tile-av", "aria-hidden": "true" }, label.slice(0, 2)),
-      h("span", { class: "tile-name" }, label),
-      h("span", { class: "tile-n" }, String(n)));
-  };
 
-  // Pôles choisis pour les personnes invitées
-  const invitePoles = polesOn && S.poles.length > 0 && h("div", { class: "row small" },
-    h("span", { class: "muted" }, "Pôles :"),
+  // ----- Compteurs cliquables (servent de filtres) -----
+  const kpis = h("div", { class: "mem-kpis" }, scopes.map(([id, label, test]) => {
+    const n = S.members.filter(test).length;
+    const on = S.memberScope === id;
+    return h("button", { class: "mem-kpi" + (on ? " on" : "") + (id === "noaccess" && n ? " alert" : ""), "aria-pressed": String(on),
+      onclick: () => setMemberScope(id) }, h("strong", {}, n), h("span", {}, label));
+  }));
+
+  // ----- Barre d'outils -----
+  const sortSel = h("select", { "aria-label": "Trier", onchange: (e) => { S.memberSort = e.target.value; render(); } },
+    [["name", "Trier par nom"], ["recent", "Invités récemment"], ["active", "Plus actifs"]].map(([v, l]) => h("option", { value: v, selected: S.memberSort === v }, l)));
+  const modeBtn = (id, label, ic) => h("button", { class: "small" + (S.memberMode === id ? " primary" : " ghost"), "aria-pressed": String(S.memberMode === id),
+    onclick: () => { S.memberMode = id; render(); } }, icon(ic), label);
+  const toolbar = h("div", { class: "mem-toolbar" },
+    filterInput, sortSel,
+    polesOn && S.poles.length > 0 && h("div", { class: "mem-mode" }, modeBtn("cards", "Fiches", "users"), modeBtn("matrix", "Tableau des pôles", "shield")));
+
+  // Pôles en filtre
+  const poleFilters = polesOn && S.poles.length > 0 && h("div", { class: "mem-polefilters" },
     S.poles.map((p) => {
-      const on = S.invitePoles.includes(p.id);
-      return h("button", { type: "button", class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
-        onclick: () => { S.invitePoles = on ? S.invitePoles.filter((x) => x !== p.id) : [...S.invitePoles, p.id]; render(); } },
-        on ? "✓ " : "+ ", p.name);
+      const on = poleScope && poleScope.id === p.id;
+      return h("button", { class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": String(!!on),
+        onclick: () => setMemberScope("pole:" + p.id) }, p.name, h("span", { class: "mem-n" }, membersOf(p.id).length));
     }));
 
-  const newPoleInput = h("input", { type: "text", class: "grow", placeholder: "Nom du pôle (ex. Communication)", maxLength: 60 });
-  const invites = S.invites;
-  return h("main", { class: "page" },
-    h("h1", {}, "Membres"),
+  // ----- Sélection multiple -----
+  const allSel = shown.length > 0 && shown.every((m) => S.memberSel.has(m.email));
+  const selectAll = h("input", { type: "checkbox", checked: allSel, "aria-label": "Tout sélectionner",
+    onchange: () => { shown.forEach((m) => allSel ? S.memberSel.delete(m.email) : S.memberSel.add(m.email)); render(); } });
+  const poleAction = (on) => polesOn && S.poles.length > 0 && h("select", { "aria-label": on ? "Ajouter au pôle" : "Retirer du pôle",
+    onchange: (e) => { const p = poleById(e.target.value); if (p) bulkPole(sel, p, on); } },
+    h("option", { value: "" }, on ? "Ajouter au pôle…" : "Retirer du pôle…"),
+    S.poles.map((p) => h("option", { value: p.id }, p.name)));
+  const bulkBar = sel.length > 0 && h("div", { class: "mem-bulk", role: "toolbar", "aria-label": "Actions sur la sélection" },
+    h("strong", {}, plural(sel.length, "personne") + " sélectionnée" + (sel.length > 1 ? "s" : "")),
+    poleAction(true), poleAction(false),
+    h("button", { class: "small", onclick: (e) => copyText(sel.join(", "), e.currentTarget) }, icon("copy"), "Copier les adresses"),
+    h("a", { class: "small mem-bulk-link", href: mailto(sel, "Les Curieuses", "") }, icon("mail"), "E-mail groupé"),
+    h("span", { class: "spacer" }),
+    h("button", { class: "small danger", onclick: () => bulkRemove(sel) }, "Retirer l'accès"),
+    h("button", { class: "small ghost", onclick: () => { S.memberSel.clear(); render(); } }, "Annuler"));
+
+  const empty = shown.length === 0 && h("p", { class: "muted small mem-empty" },
+    q ? "Personne ne correspond à « " + S.memberFilter + " »." : "Personne dans ce filtre.");
+
+  const directory = h("section", { class: "card mem-dir" },
+    h("div", { class: "mem-dir-head" },
+      h("label", { class: "mem-selall" }, selectAll),
+      h("h2", {}, shown.length === S.members.length ? plural(S.members.length, "personne") : shown.length + " sur " + S.members.length),
+      h("span", { class: "spacer" }),
+      h("button", { class: "small ghost", onclick: exportMembers }, icon("download"), "Exporter")),
+    toolbar, poleFilters, bulkBar, empty,
+    shown.length > 0 && (S.memberMode === "matrix" && polesOn && S.poles.length > 0 ? poleMatrix(shown) : h("ul", { class: "mem-list" }, shown.map(memberRow))));
+
+  return h("main", { class: "page members" },
+    h("div", { class: "mem-head" },
+      h("div", {}, h("h1", {}, "Membres"),
+        h("p", { class: "muted" }, "Qui a accès à l'espace, dans quels pôles, et ce que chacun peut voir.")),
+      h("span", { class: "spacer" }),
+      h("button", { class: "primary", onclick: scrollToInvite }, icon("plus"), "Inviter")),
     needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
     !siteLink() && h("p", { class: "info small" }, icon("info"),
       h("span", {}, "Le site n'a pas encore d'adresse en ligne : les invitations demanderont d'ouvrir un fichier joint. ",
         h("button", { class: "link small", onclick: () => setView("settings") }, "Régler l'adresse dans Paramètres"))),
+    kpis,
+    h("div", { class: "mem-layout" },
+      directory,
+      h("aside", { class: "mem-side" }, inviteCard(), polesCard())));
 
-    // ----- Inviter -----
-    h("section", { class: "card stack" },
-      h("h2", {}, "Inviter des personnes"),
-      h("p", { class: "muted small" },
-        "Tapez ou collez une ou plusieurs adresses" + (polesOn ? ", choisissez leurs pôles" : "") +
-        ", puis envoyez-leur le message qui s'affiche. " +
-        "Astuce : pour inviter quelqu'un directement sur un dossier, utilisez plutôt « Partager » sur ce dossier."),
-      h("form", { class: "share-form", onsubmit: (e) => {
-        e.preventDefault();
-        chips.flush();
-        inviteMembers(S.inviteDraft.slice(), adminBox.checked);
-      } },
+  // ----- Une ligne de l'annuaire (dépliable) -----
+  function memberRow(m) {
+    const isMe = m.email === S.me.email;
+    const open = S.memberOpen.has(m.email);
+    const poles = polesOf(m.email);
+    const a = act[m.email];
+    const access = memberHasAccess(m);
+    const toggleOpen = () => { open ? S.memberOpen.delete(m.email) : S.memberOpen.add(m.email); render(); };
+    return h("li", { class: "mem-row" + (open ? " open" : "") + (S.memberSel.has(m.email) ? " sel" : "") },
+      h("div", { class: "mem-line" },
+        h("input", { type: "checkbox", checked: S.memberSel.has(m.email), "aria-label": "Sélectionner " + m.email,
+          onchange: () => { S.memberSel.has(m.email) ? S.memberSel.delete(m.email) : S.memberSel.add(m.email); render(); } }),
+        h("button", { class: "mem-open", "aria-expanded": String(open), onclick: toggleOpen },
+          avatar(m.email),
+          h("span", { class: "mem-who" },
+            h("strong", {}, personName(m.email), isMe && h("span", { class: "muted" }, " (vous)")),
+            h("small", {}, m.email)),
+          h("span", { class: "mem-tags" },
+            m.is_admin && h("span", { class: "badge admin" }, "admin"),
+            !m.is_admin && poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name)),
+            !access && h("span", { class: "badge mem-warn" }, "sans accès"),
+            isNewMember(m) && h("span", { class: "badge mem-new" }, "nouveau")),
+          h("span", { class: "mem-stat small muted" }, a ? plural(a.n, "dépôt") + " · dernier le " + formatDate(a.last) : "aucun dépôt"),
+          h("span", { class: "mem-chev" }, icon("chevron")))),
+      open && memberDetail(m, isMe));
+  }
+
+  function memberDetail(m, isMe) {
+    const mine = polesOf(m.email).map((p) => p.id);
+    const perms = S.perms.filter((p) => p.email === m.email);
+    const label = (p) => p.folder_id ? "📁 " + folderPath(p.folder_id) : "📄 " + ((S.allDocs.find((d) => d.id === p.document_id) || {}).name || "—");
+    return h("div", { class: "mem-detail" },
+      h("div", { class: "mem-detail-col" },
+        h("h3", {}, "Pôles"),
+        m.is_admin ? h("p", { class: "muted small" }, "Administrateur : contrôle total sur tout, pas besoin de pôle.")
+          : !polesOn ? h("p", { class: "muted small" }, "Les pôles ne sont pas encore activés.")
+          : S.poles.length === 0 ? h("p", { class: "muted small" }, "Aucun pôle créé.")
+          : h("div", { class: "row" }, S.poles.map((p) => {
+              const on = mine.includes(p.id);
+              return h("button", { class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
+                title: on ? "Retirer de " + p.name : "Ajouter à " + p.name, onclick: () => togglePole(m.email, p, !on) }, on ? "✓ " : "+ ", p.name);
+            })),
+        h("h3", {}, "Accès personnels"),
+        m.is_admin ? h("p", { class: "muted small" }, "—")
+          : perms.length === 0 ? h("p", { class: "muted small" }, mine.length ? "Aucun : voit ce qui est ouvert à ses pôles." : "Aucun accès : ajoutez-le à un pôle ou partagez-lui un dossier.")
+          : h("ul", { class: "perm-list" }, perms.map((p) => h("li", {},
+              h("span", {}, label(p)), h("span", { class: "muted" }, roleLong[p.role]),
+              h("button", { class: "small ghost danger", onclick: () => revoke(p.id) }, "Retirer"))))),
+      h("div", { class: "mem-detail-actions" },
+        h("p", { class: "small muted" }, m.invited_at ? "Invité(e) le " + formatDate(m.invited_at) : ""),
+        h("button", { class: "small", onclick: () => renameMember(m) }, icon("pencil"), "Nom affiché"),
+        !m.is_admin && h("button", { class: "small", onclick: () => checkAccessOf(m.email) }, icon("eye"), "Voir ses accès"),
+        !isMe && h("button", { class: "small", onclick: () => { S.invites = [m.email]; render(); scrollToInvite(); } }, icon("mail"), "Renvoyer l'invitation"),
+        !isMe && h("button", { class: "small", onclick: () => setMemberAdmin(m, !m.is_admin) }, icon("crown"), m.is_admin ? "Retirer admin" : "Rendre admin"),
+        !isMe && h("button", { class: "small danger", onclick: () => removeMember(m) }, icon("trash"), "Retirer l'accès")));
+  }
+
+  // ----- Tableau personnes × pôles : un clic coche ou décoche -----
+  function poleMatrix(list) {
+    const people = list.filter((m) => !m.is_admin);
+    if (!people.length) return h("p", { class: "muted small mem-empty" }, "Seulement des administrateurs ici : ils n'ont pas besoin de pôle.");
+    return h("div", { class: "table-wrap scroll" },
+      h("table", { class: "docs mem-matrix" },
+        h("thead", {}, h("tr", {},
+          h("th", {}, "Personne"),
+          S.poles.map((p) => h("th", { class: "pole-col" }, h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name),
+            h("small", { class: "muted" }, " " + membersOf(p.id).length))))),
+        h("tbody", {}, people.map((m) => {
+          const mine = polesOf(m.email).map((p) => p.id);
+          return h("tr", {},
+            h("td", {}, h("div", { class: "mem-cell" }, avatar(m.email), h("span", {}, personName(m.email)),
+              !memberHasAccess(m) && h("span", { class: "badge mem-warn" }, "sans accès"))),
+            S.poles.map((p) => {
+              const on = mine.includes(p.id);
+              return h("td", { class: "mem-tick" }, h("button", { class: "mem-tickbtn" + (on ? " on" : ""), style: on ? poleStyle(p, true) : "",
+                "aria-pressed": String(on), "aria-label": (on ? "Retirer " : "Ajouter ") + personName(m.email) + (on ? " de " : " à ") + p.name,
+                onclick: () => togglePole(m.email, p, !on) }, on ? "✓" : ""));
+            }));
+        }))),
+      h("p", { class: "small muted" }, "Cliquez sur une case pour ajouter ou retirer la personne du pôle. Les administrateurs ne sont pas listés."));
+  }
+
+  // ----- Inviter -----
+  function inviteCard() {
+    const chips = chipInput(S.inviteDraft, { placeholder: "Adresses e-mail (vous pouvez coller une liste)…" });
+    const adminBox = h("input", { type: "checkbox" });
+    const invites = S.invites;
+    return h("section", { class: "card stack mem-card", id: "mem-invite" },
+      h("h2", {}, "Inviter"),
+      h("p", { class: "muted small" }, "Tapez ou collez des adresses" + (polesOn ? ", choisissez leurs pôles" : "") + ", puis envoyez le message qui s'affiche."),
+      h("form", { class: "stack", onsubmit: (e) => { e.preventDefault(); chips.flush(); inviteMembers(S.inviteDraft.slice(), adminBox.checked); } },
         chips,
-        h("label", { class: "row small", style: "align-self:center" }, adminBox, "Administrateur"),
-        h("button", { class: "primary" }, "Inviter")),
-      invitePoles,
+        polesOn && S.poles.length > 0 && h("div", { class: "row small" },
+          S.poles.map((p) => {
+            const on = S.invitePoles.includes(p.id);
+            return h("button", { type: "button", class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
+              onclick: () => { S.invitePoles = on ? S.invitePoles.filter((x) => x !== p.id) : [...S.invitePoles, p.id]; render(); } },
+              on ? "✓ " : "+ ", p.name);
+          })),
+        h("div", { class: "row" },
+          h("label", { class: "row small" }, adminBox, "Administrateur"),
+          h("span", { class: "spacer" }),
+          h("button", { class: "primary" }, "Inviter"))),
       invites.length > 0 && h("div", { class: "invite-box" },
-        h("strong", { class: "small" }, invites.length > 1
-          ? "Messages à envoyer (Gmail, Outlook, Teams…) — un par personne, avec son adresse déjà remplie :"
-          : "Message à envoyer à " + invites[0] + " (Gmail, Outlook, Teams…) :"),
+        h("strong", { class: "small" }, invites.length > 1 ? "Un message par personne, adresse déjà remplie :" : "Message à envoyer à " + invites[0] + " :"),
         invites.length === 1
           ? h("pre", {}, inviteMessage(invites[0]))
           : invites.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, e),
@@ -5932,86 +6212,36 @@ function usersView() {
               h("a", { class: "small", href: inviteMailto(e) }, "E-mail"))),
         h("div", { class: "row" },
           invites.length === 1 && h("button", { class: "primary small", onclick: (e) => copyText(inviteMessage(invites[0]), e.currentTarget) }, "Copier le message"),
-          invites.length === 1 && h("a", { class: "small", href: inviteMailto(invites[0]) }, "ou l'ouvrir dans ma messagerie"),
-          invites.length > 1 && h("a", { class: "small", href: mailto(invites, "Votre accès à l'espace documents des Curieuses", inviteMessage(null)) },
-            "Ou un seul e-mail groupé pour tout le monde"),
+          invites.length === 1 && h("a", { class: "small", href: inviteMailto(invites[0]) }, "Ouvrir dans ma messagerie"),
+          invites.length > 1 && h("a", { class: "small", href: mailto(invites, "Votre accès à l'espace documents des Curieuses", inviteMessage(null)) }, "Un seul e-mail groupé"),
           h("span", { class: "spacer" }),
-          h("button", { class: "small ghost", onclick: () => { S.invites = []; render(); } }, "Fermer")))),
+          h("button", { class: "small ghost", onclick: () => { S.invites = []; render(); } }, "Fermer"))),
+      h("p", { class: "muted small" }, "Astuce : pour inviter quelqu'un directement sur un dossier, utilisez « Partager » sur ce dossier."));
+  }
 
-    // ----- Pôles -----
-    h("section", { class: "card stack" },
+  // ----- Pôles -----
+  function polesCard() {
+    const newPoleInput = h("input", { type: "text", class: "grow", placeholder: "Nouveau pôle (ex. Communication)", maxLength: 60 });
+    return h("section", { class: "card stack mem-card" },
       h("h2", {}, "Pôles"),
-      h("p", { class: "muted small" },
-        "Un pôle regroupe une équipe (Communication, Pédagogie, Finance…). Une personne peut être dans plusieurs pôles. " +
-        "Ouvrez ensuite les dossiers de chaque pôle dans l'onglet Autorisations : " +
-        "un dossier auquel une personne n'a aucun accès lui reste complètement invisible."),
+      h("p", { class: "muted small" }, "Une équipe (Communication, Pédagogie…). Ouvrez ensuite ses dossiers dans l'onglet Autorisations."),
       !polesOn
-        ? h("p", { class: "small" }, h("strong", {}, "Pour activer les pôles, lancez la mise à jour de la base (encadré ci-dessus)."))
+        ? h("p", { class: "small" }, h("strong", {}, "Pour activer les pôles, lancez la mise à jour de la base (Paramètres › Maintenance)."))
         : [
-            S.poles.length === 0
-              ? h("p", { class: "muted small" }, "Aucun pôle pour l'instant.")
-              : h("ul", { class: "pole-list", "data-fill": "300" }, S.poles.map((p) => {
+            S.poles.length === 0 ? h("p", { class: "muted small" }, "Aucun pôle pour l'instant.")
+              : h("ul", { class: "mem-poles" }, S.poles.map((p) => {
                   const n = membersOf(p.id).length;
                   return h("li", {},
                     poleAvatar(p),
-                    h("span", { class: "who" }, h("strong", {}, p.name),
-                      h("button", { class: "link small", onclick: () => { S.memberFilter = p.name; render(); } }, plural(n, "membre"))),
+                    h("button", { class: "mem-pole-name", title: "Afficher les membres de " + p.name, onclick: () => setMemberScope("pole:" + p.id) },
+                      h("strong", {}, p.name), h("small", { class: "muted" }, plural(n, "membre"))),
                     poleColorPicker(p),
                     h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer " + p.name, onclick: () => renamePole(p) }, icon("pencil")),
                     h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer " + p.name, onclick: () => deletePole(p) }, icon("trash")));
                 })),
             h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); createPole(newPoleInput.value); } },
-              newPoleInput, h("button", { class: "primary" }, icon("plus"), "Créer le pôle")),
-          ]),
-
-    // ----- Liste des membres -----
-    h("section", { class: "card" },
-      h("h2", {}, S.members.length + " personne" + (S.members.length > 1 ? "s invitées" : " invitée")),
-      !S.needsMigration && h("div", { class: "filter-grid", "data-fill": "240" },
-        filterPill("Admin", "Admin", adminCount, ["#FBEFC4", "#6b5205"]),
-        polesOn && S.poles.map((p) => filterPill(p.name, p.name, membersOf(p.id).length, poleColor(p)))),
-      h("div", { class: "users-tools" }, filterInput),
-      shown.length === 0 && h("p", { class: "muted small" }, "Personne ne correspond à « " + S.memberFilter + " »."),
-      [[shownAdmins, "Administrateurs"], [shownOthers, "Membres"]].map(([list, title]) => list.length > 0 && [
-        shownAdmins.length > 0 && shownOthers.length > 0 && h("h3", { class: "users-group" }, title + " · " + list.length),
-        h("ul", { class: "users" }, list.map(memberItem)),
-      ])));
-
-  function memberItem(m) {
-        const perms = S.perms.filter((p) => p.email === m.email);
-        // Un administrateur a le contrôle total : pas de pôle à régler
-        const isMe = m.email === S.me.email;
-        const mine = polesOf(m.email).map((p) => p.id);
-        return h("li", {},
-          h("div", { class: "head" },
-            avatar(m.email),
-            h("span", { class: "who" },
-              h("strong", {}, personName(m.email), m.is_admin ? h("span", { class: "badge admin" }, "admin") : "", isMe ? h("span", { class: "muted small" }, " (vous)") : "",
-                h("button", { class: "icon", title: "Changer le nom affiché", "aria-label": "Changer le nom de " + m.email, onclick: () => renameMember(m) }, icon("pencil"))),
-              h("small", {}, m.email + (m.invited_at ? " · invité(e) le " + formatDate(m.invited_at) : ""))),
-            h("span", { class: "spacer" }),
-            !isMe && h("button", { class: "small ghost", title: "Afficher à nouveau son message d'invitation",
-              onclick: () => { S.invites = [m.email]; render(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, icon("mail"), "Renvoyer l'invitation"),
-            !isMe && h("button", { class: "small ghost", onclick: () => setMemberAdmin(m, !m.is_admin) },
-              m.is_admin ? "Retirer admin" : "Rendre admin"),
-            !isMe && h("button", { class: "small ghost danger", onclick: () => removeMember(m) }, "Retirer l'accès")),
-          polesOn && !m.is_admin && S.poles.length > 0 && h("div", { class: "pole-row" },
-            h("span", { class: "small muted" }, "Pôles :"),
-            S.poles.map((p) => {
-              const on = mine.includes(p.id);
-              return h("button", { class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
-                title: on ? "Retirer de " + p.name : "Ajouter à " + p.name, onclick: () => togglePole(m.email, p, !on) },
-                on ? "✓ " : "+ ", p.name);
-            })),
-          m.is_admin
-            ? h("p", { class: "muted small" }, "Contrôle total sur tout.")
-            : perms.length === 0
-              ? h("p", { class: "muted small" }, S.needsMigration ? "Aucun accès personnel pour l'instant." :
-                  mine.length ? "Pas d'accès personnel : voit ce qui est ouvert à ses pôles." : "Aucun accès pour l'instant : ajoutez-le à un pôle ou partagez-lui un dossier.")
-              : h("ul", { class: "perm-list" }, perms.map((p) => h("li", {},
-                  h("span", {}, label[p.folder_id || p.document_id] || "—"),
-                  h("span", { class: "muted" }, roleLong[p.role]),
-                  h("button", { class: "small ghost danger", onclick: () => revoke(p.id) }, "Retirer")))));
+              newPoleInput, h("button", { class: "primary small" }, icon("plus"), "Créer")),
+          ]);
   }
 }
 
