@@ -781,7 +781,7 @@
   .set-me-name { font: 400 1.3rem/1.2 var(--serif); color: var(--violet); }
   @media (max-width: 900px) {
     .set-layout { grid-template-columns: 1fr; }
-    .set-nav { position: static; flex-direction: row; overflow-x: auto; }
+    .set-nav { position: static; flex-direction: row; flex-wrap: wrap; }
     .set-nav a { white-space: nowrap; }
   }
   /* ---------- Onglet Membres ---------- */
@@ -799,7 +799,7 @@
   .mem-kpi.alert:not(.on) { border-color: var(--rose); background: var(--rose-pale); }
   .mem-kpi.alert:not(.on) strong { color: var(--danger); }
   .mem-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.4rem; align-items: start; }
-  .mem-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 0; max-height: calc(100vh - 110px); overflow: auto; }
+  .mem-side { display: flex; flex-direction: column; gap: 0; }
   .mem-card h2 { margin-bottom: 0; }
   .mem-card p { margin: 0; }
   .mem-dir { padding: 1.2rem 1.4rem; }
@@ -921,6 +921,35 @@
   .perm-rules summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; color: var(--violet); }
   .perm-rules { margin-top: 1.2rem; }
   @media (max-width: 700px) { .perm-people { grid-template-columns: 1fr; } .perm-via { display: none; } }
+  /* ---------- Tableaux sans barre de défilement ---------- */
+  .perm-wrap { overflow: clip; }
+  .perm-wrap thead th { position: sticky; top: 84px; z-index: 2; }
+  table.grades.perm-grid { min-width: 0; table-layout: fixed; }
+  table.grades.perm-grid th:first-child, table.grades.perm-grid td:first-child { min-width: 0; width: 34%; }
+  table.grades.perm-grid th:not(:first-child), table.grades.perm-grid td:not(:first-child) { width: auto; padding-left: .35rem; padding-right: .35rem; }
+  table.grades.perm-grid .file-name { overflow: hidden; }
+  table.grades.perm-grid .file-name button.link, table.grades.perm-grid .doc-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  table.grades.perm-grid .badge.pole { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .perm-pill { width: 100%; min-width: 0; max-width: 150px; gap: .3rem; overflow: hidden; }
+  .perm-pill svg.i { width: 15px; height: 15px; }
+  .perm-pill .pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .perm-grid.compact .perm-pill { width: 40px; padding: .35rem 0; }
+  .perm-grid.compact .perm-pill .pill-label { display: none; }
+  .mem-matrix { table-layout: fixed; }
+  .mem-matrix th:first-child, .mem-matrix td:first-child { width: 34%; }
+  .mem-matrix th, .mem-matrix td { padding-left: .4rem; padding-right: .4rem; }
+  .mem-matrix .badge.pole { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .mem-cell span:not(.badge) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  @media (max-width: 1200px) {
+    .perm-grid .perm-pill { width: 40px; padding: .35rem 0; }
+    .perm-grid .perm-pill .pill-label { display: none; }
+    .perm-col-sub { display: none; }
+  }
+  @media (max-width: 760px) {
+    table.grades.perm-grid th:first-child, table.grades.perm-grid td:first-child, .mem-matrix th:first-child, .mem-matrix td:first-child { width: 45%; }
+    table.grades.perm-grid .file-icon, .perm-fold-sp { display: none; }
+    .perm-legend .muted { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -4989,7 +5018,7 @@ function gradesView() {
             " — cliquer pour passer à : " + (next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
           "aria-label": "Pôle " + pole.name + " sur " + it.name + " : " + (shown ? roleLabel[shown] : "aucun accès") + ". Cliquer pour changer.",
           onclick: () => grant({ kind: r.kind, id: it.id }, { pole_id: pole.id }, next || null) },
-          shown ? (value ? "" : "↳ ") + roleLabel[shown] : "—"),
+          shown ? [icon(shown === "editor" ? "pencil" : "eye"), h("span", { class: "pill-label" }, (value ? "" : "↳ ") + roleLabel[shown])] : "—"),
         noEffect && h("div", { class: "inherit-note warn" }, "sans effet"));
     };
 
@@ -5049,8 +5078,8 @@ function gradesView() {
           h("span", { class: "perm-pill inh-viewer" }, "↳ hérité"), h("span", { class: "muted" }, "Un clic sur une case change le niveau."))),
       rows.length === 0
         ? h("div", { class: "empty" }, q ? "Aucun dossier ni document ne correspond à « " + S.permQuery + " »." : "Aucun dossier. Créez d'abord des dossiers dans l'onglet Documents.")
-        : h("div", { class: "table-wrap scroll" },
-            h("table", { class: "docs grades perm-grid", style: "min-width:" + (320 + cols.length * 150) + "px" },
+        : h("div", { class: "table-wrap perm-wrap" },
+            h("table", { class: "docs grades perm-grid" + (cols.length >= 5 ? " compact" : "") },
               h("thead", {}, h("tr", {},
                 h("th", {}, "Dossier ou document"),
                 cols.map((pl) => h("th", { class: "pole-col" },
@@ -6360,7 +6389,7 @@ function usersView() {
   function poleMatrix(list) {
     const people = list.filter((m) => !m.is_admin);
     if (!people.length) return h("p", { class: "muted small mem-empty" }, "Seulement des administrateurs ici : ils n'ont pas besoin de pôle.");
-    return h("div", { class: "table-wrap scroll" },
+    return h("div", { class: "table-wrap perm-wrap" },
       h("table", { class: "docs mem-matrix" },
         h("thead", {}, h("tr", {},
           h("th", {}, "Personne"),
