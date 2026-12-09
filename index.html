@@ -6,6 +6,10 @@
 <title>Documents · Les Curieuses</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%232D1B69%27/%3E%3Ctext x=%2732%27 y=%2745%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-style=%27italic%27 font-size=%2742%27 fill=%27%23fff%27%3EC%3C/text%3E%3Crect x=%2722%27 y=%2751%27 width=%2720%27 height=%274%27 rx=%272%27 fill=%27%23E8C547%27/%3E%3C/svg%3E">
 <meta name="theme-color" content="#2D1B69">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Les Curieuses">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap">
 <!--
   Dépôt de documents — fichier unique.
@@ -983,6 +987,133 @@
   .act-modifie .act-ic, .act-renomme .act-ic { background: var(--gold-pale); color: #7a5f08; }
   .act-corbeille .act-ic, .act-supprime .act-ic, .act-retire .act-ic, .act-acces_retire .act-ic { background: var(--rose-pale); color: var(--danger); }
   .act-time { white-space: nowrap; }
+  /* ===== Lots 2 à 4 ===== */
+  .file-icon.small-tile { width: 30px; height: 30px; border-radius: 8px; font-size: .52rem; }
+  .file-icon.small-tile svg.i { width: 16px; height: 16px; }
+  .file-thumb { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--violet-mist); }
+  .sel-col { width: 34px; text-align: center; }
+  .sel-col input { width: 16px; height: 16px; accent-color: var(--violet); cursor: pointer; }
+  .docs tr.selected td { background: var(--violet-mist); }
+  .doc-bulk select { max-width: 260px; }
+  .file-badges { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .15rem; }
+  .file-badges .badge { margin-left: 0; }
+  .snippet { font-size: .78rem; color: var(--muted); font-style: italic; max-width: 60ch; }
+  button.icon.fav.on { color: var(--gold); }
+  button.icon.fav.on svg.i { fill: var(--gold); }
+  .kbd-hint { margin-left: auto; padding: .1rem .45rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: .68rem; color: var(--muted); background: var(--white); white-space: nowrap; }
+  .review-btn .det-n { margin-left: .3rem; }
+  .hero-req { margin-top: .8rem; }
+
+  /* Statuts et étiquettes */
+  .badge.st { margin-left: 0; }
+  .st-draft { background: #EEE9F7; color: #5B4A8B; }
+  .st-review { background: var(--gold-pale); color: #7A5B00; }
+  .st-ok { background: #DDF3E6; color: #1E6B3E; }
+  .badge.st-mine { box-shadow: 0 0 0 2px var(--gold); }
+  .tag-chip { display: inline-flex; align-items: center; gap: .2rem; padding: .08rem .5rem; border-radius: 999px; background: var(--rose-pale); color: var(--violet-2);
+    font-size: .7rem; font-weight: 600; border: 0; cursor: pointer; }
+  .tag-chip:hover { background: var(--violet-pale); }
+  .tag-x { border: 0; background: none; padding: 0 0 0 .15rem; cursor: pointer; color: inherit; font-size: .7rem; }
+
+  /* Palette Ctrl+K */
+  .pal-overlay { place-items: start center; padding-top: 12vh; z-index: 40; }
+  .pal { width: min(640px, 100%); background: var(--white); border-radius: 18px; box-shadow: 0 30px 80px -20px rgba(26,15,61,.55); overflow: hidden; display: flex; flex-direction: column; max-height: 70vh; }
+  .pal-head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+  .pal-input { flex: 1; border: 0 !important; box-shadow: none !important; font-size: 1.05rem; padding: .3rem 0 !important; outline: none; background: none; }
+  .pal-head kbd, .pal-foot kbd { font-size: .68rem; border: 1px solid var(--line-2); border-radius: 6px; padding: .05rem .4rem; color: var(--muted); }
+  .pal-list { overflow-y: auto; padding: .4rem; }
+  .pal-group { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: .6rem .6rem .25rem; }
+  .pal-item { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: left; border: 0; background: none; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; }
+  .pal-item.on { background: var(--violet-mist); }
+  .pal-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--violet-pale); color: var(--violet-2); flex-shrink: 0; }
+  .pal-text { display: flex; flex-direction: column; min-width: 0; }
+  .pal-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pal-text small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pal-empty { padding: 1rem; margin: 0; }
+  .pal-foot { padding: .5rem 1rem; border-top: 1px solid var(--line); }
+
+  /* Mon espace */
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .home-block { background: var(--white); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; }
+  .home-block.review { border-color: var(--gold); background: linear-gradient(var(--gold-pale), var(--white) 60%); }
+  .home-block h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem; font-size: .95rem; color: var(--violet); }
+  .home-list { display: flex; flex-direction: column; gap: .15rem; }
+  .home-doc { display: flex; align-items: center; gap: .6rem; border: 0; background: none; text-align: left; padding: .4rem; border-radius: 10px; cursor: pointer; width: 100%; }
+  .home-doc:hover { background: var(--violet-mist); }
+  .home-doc-text { display: flex; flex-direction: column; min-width: 0; }
+  .home-doc-text strong { font-weight: 600; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-doc-text small { color: var(--muted); font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Aperçu */
+  .pv-overlay { z-index: 30; padding: 2vh 2vw; }
+  .pv { width: min(1200px, 100%); height: 96vh; background: var(--white); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+  .pv-head { display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .pv-title { flex: 1; min-width: 160px; display: flex; flex-direction: column; }
+  .pv-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pv-body { flex: 1; min-height: 0; background: #F4F2F8; display: flex; }
+  .pv-frame { flex: 1; border: 0; width: 100%; height: 100%; background: #fff; }
+  .pv-media { flex: 1; display: grid; place-items: center; padding: 1rem; min-height: 0; }
+  .pv-media img, .pv-media video { max-width: 100%; max-height: calc(96vh - 90px); object-fit: contain; border-radius: 8px; }
+  .pv-text { flex: 1; margin: 0; padding: 1.2rem; overflow: auto; white-space: pre-wrap; font-size: .85rem; background: #fff; }
+  .pv-msg { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; padding: 2rem; text-align: center; }
+  .flip { display: inline-flex; transform: rotate(180deg); }
+
+  /* Modèles */
+  .dialog.newdoc { max-width: 680px; }
+  .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .5rem; margin: 1rem 0; }
+  .tpl { display: flex; align-items: flex-start; gap: .6rem; text-align: left; padding: .7rem; border: 1px solid var(--line-2); border-radius: 12px; background: var(--white); cursor: pointer; }
+  .tpl.on { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-pale); background: var(--violet-mist); }
+  .tpl-text { display: flex; flex-direction: column; gap: .1rem; }
+  .tpl-text small { color: var(--muted); font-size: .74rem; }
+  .newdoc input[type=text] { width: 100%; margin: .3rem 0 1rem; }
+  .tpl-render { position: fixed; left: -10000px; top: 0; width: 700px; }
+
+  /* Détails : commentaires, statut, étiquettes */
+  .overlay:has(> .drawer) { place-items: stretch end; padding: 0; }
+  .drawer { width: min(520px, 100vw); height: 100vh; background: var(--white); display: flex; flex-direction: column; box-shadow: -20px 0 60px -20px rgba(26,15,61,.5); animation: drawerIn .25s var(--ease); }
+  @keyframes drawerIn { from { transform: translateX(40px); opacity: 0; } }
+  .drawer-head { display: flex; align-items: flex-start; gap: .7rem; padding: 1rem 1.1rem .7rem; border-bottom: 1px solid var(--line); }
+  .drawer-head strong { display: block; word-break: break-word; margin-bottom: .3rem; }
+  .det-tabs { display: flex; gap: .2rem; padding: .4rem 1rem 0; border-bottom: 1px solid var(--line); }
+  .det-tab { border: 0; background: none; padding: .55rem .7rem; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: .3rem; }
+  .det-tab.on { color: var(--violet); border-bottom-color: var(--gold); }
+  .det-n { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 999px; background: var(--violet-pale); color: var(--violet-2); font-size: .68rem; }
+  .det-pane { flex: 1; overflow-y: auto; padding: 1rem 1.1rem; }
+  .det-pane h3 { margin: .2rem 0 .3rem; font-size: .9rem; color: var(--violet); }
+  .drawer-foot { padding: .7rem 1.1rem; border-top: 1px solid var(--line); }
+  .comments { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .8rem; }
+  .comment { display: flex; gap: .6rem; }
+  .comment.for-me .comment-body { background: var(--gold-pale); }
+  .comment-head { display: flex; align-items: center; gap: .5rem; }
+  .comment-head .icon { margin-left: auto; }
+  .comment-body { margin: .25rem 0 .2rem; padding: .55rem .75rem; background: var(--cream); border-radius: 4px 14px 14px 14px; white-space: pre-wrap; word-break: break-word; }
+  .comment-form textarea { width: 100%; resize: vertical; }
+  .mention-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .5rem 0; }
+  .chip-toggle { border: 1px solid var(--line-2); background: var(--white); border-radius: 999px; padding: .15rem .6rem; font-size: .75rem; cursor: pointer; }
+  .chip-toggle.on { background: var(--violet); color: #fff; border-color: var(--violet); }
+  .status-steps { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .st-step { border: 1px solid var(--line-2); background: var(--white); border-radius: 999px; padding: .35rem .85rem; cursor: pointer; font-weight: 600; font-size: .82rem; }
+  .st-step.on { box-shadow: 0 0 0 2px var(--violet); }
+  .row.wrap { flex-wrap: wrap; gap: .3rem; }
+
+  /* Demandes d'accès */
+  .req-card { border-left: 4px solid var(--gold); margin-bottom: 1.2rem; }
+  .req-card h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; color: var(--violet); }
+  .req-list { list-style: none; margin: 0; padding: 0; }
+  .req { display: flex; align-items: center; gap: .7rem; padding: .55rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .req .grow { min-width: 200px; }
+
+  /* Double authentification */
+  .mfa-box { padding: 1rem; border: 1px dashed var(--violet); border-radius: var(--r); background: var(--violet-mist); }
+  .mfa-box img { display: block; margin: .5rem 0; background: #fff; border-radius: 8px; padding: 6px; }
+  input.mfa-code { font-size: 1.4rem; letter-spacing: .4em; text-align: center; max-width: 11rem; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 760px) {
+    .sel-col { display: none; }
+    .kbd-hint { display: none; }
+    .pv { height: 100vh; border-radius: 0; }
+    .pv-overlay { padding: 0; }
+  }
 </style>
 </head>
 <body>
@@ -1517,6 +1648,251 @@ alter table public.poles add column if not exists color text;
 alter table public.poles drop constraint if exists poles_color_check;
 alter table public.poles add constraint poles_color_check check (color is null or color ~ '^#[0-9A-Fa-f]{6}$');
 </script>
+<script type="text/plain" id="sql-v9">
+-- =====================================================================
+-- Mise à jour v9 : favoris, commentaires et mentions, statuts, étiquettes,
+-- demandes d'accès, recherche dans le contenu, suivi des connexions,
+-- double authentification des administrateurs
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v8.
+-- =====================================================================
+
+-- ---------- Favoris (propres à chaque personne) ----------
+create table if not exists public.favorites (
+  email      text not null default lower(auth.jwt() ->> 'email'),
+  kind       text not null check (kind in ('document', 'folder')),
+  item_id    uuid not null,
+  created_at timestamptz not null default now(),
+  primary key (email, item_id)
+);
+alter table public.favorites enable row level security;
+drop policy if exists favorites_own on public.favorites;
+create policy favorites_own on public.favorites for all to authenticated
+  using (email = public.my_email()) with check (email = public.my_email());
+grant select, insert, delete on public.favorites to authenticated;
+
+-- ---------- Statut et étiquettes des documents ----------
+alter table public.documents add column if not exists status text;
+alter table public.documents drop constraint if exists documents_status_check;
+alter table public.documents add constraint documents_status_check
+  check (status is null or status in ('brouillon', 'a_relire', 'valide'));
+alter table public.documents add column if not exists reviewer_email text;
+alter table public.documents add column if not exists tags text[] not null default '{}';
+create index if not exists documents_tags on public.documents using gin (tags);
+create index if not exists documents_review on public.documents (reviewer_email) where status = 'a_relire';
+grant update (name, updated_at, size_bytes, mime_type, storage_path, status, reviewer_email, tags) on public.documents to authenticated;
+
+-- ---------- Commentaires et mentions ----------
+create table if not exists public.document_comments (
+  id           uuid primary key default gen_random_uuid(),
+  document_id  uuid not null references public.documents (id) on delete cascade,
+  author_email text not null default lower(auth.jwt() ->> 'email'),
+  body         text not null check (length(trim(body)) between 1 and 4000),
+  mentions     text[] not null default '{}',
+  created_at   timestamptz not null default now()
+);
+create index if not exists document_comments_doc on public.document_comments (document_id, created_at);
+create index if not exists document_comments_mentions on public.document_comments using gin (mentions);
+alter table public.document_comments enable row level security;
+drop policy if exists document_comments_select on public.document_comments;
+drop policy if exists document_comments_insert on public.document_comments;
+drop policy if exists document_comments_delete on public.document_comments;
+create policy document_comments_select on public.document_comments for select to authenticated
+  using (public.doc_role(document_id) is not null);
+create policy document_comments_insert on public.document_comments for insert to authenticated
+  with check (author_email = public.my_email() and public.doc_role(document_id) is not null);
+create policy document_comments_delete on public.document_comments for delete to authenticated
+  using (author_email = public.my_email() or public.is_admin());
+grant select, insert, delete on public.document_comments to authenticated;
+
+-- Nom affiché de l'auteur (les membres ne voient pas la liste des membres)
+alter table public.document_comments add column if not exists author_name text;
+create or replace function public.comment_author_name() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select coalesce(display_name, email) into new.author_name from public.members where email = new.author_email;
+  new.mentions := array(select distinct lower(m) from unnest(new.mentions) m
+                        where exists (select 1 from public.members where email = lower(m)));
+  return new;
+end $$;
+drop trigger if exists comment_author_name on public.document_comments;
+create trigger comment_author_name before insert on public.document_comments
+  for each row execute function public.comment_author_name();
+
+-- Un dossier et tous ses parents
+create or replace function public.folder_ancestors(f uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  with recursive anc as (
+    select id, parent_id, 0 as depth from public.folders where id = f
+    union all
+    select p.id, p.parent_id, anc.depth + 1 from public.folders p join anc on p.id = anc.parent_id where anc.depth < 50
+  )
+  select id from anc;
+$$;
+
+-- Personnes que l'on peut mentionner / à qui demander une relecture : celles qui voient le document
+create or replace function public.document_people(d uuid)
+returns table (email text, name text)
+language sql stable security definer set search_path = public as $$
+  select m.email, coalesce(m.display_name, m.email)
+  from public.members m
+  where public.doc_role(d) is not null and (
+    m.is_admin
+    or exists (
+      select 1 from public.permissions p
+      where (p.email = m.email or (p.grade is not null and p.grade = m.grade)
+             or (p.pole_id is not null and exists (select 1 from public.member_poles mp where mp.pole_id = p.pole_id and mp.email = m.email)))
+        and (p.document_id = d
+             or p.folder_id in (select public.folder_ancestors(doc.folder_id) from public.documents doc where doc.id = d))))
+  order by 2;
+$$;
+grant execute on function public.document_people(uuid), public.folder_ancestors(uuid) to authenticated;
+
+-- ---------- Demandes d'accès ----------
+create table if not exists public.access_requests (
+  id          uuid primary key default gen_random_uuid(),
+  email       text not null default lower(auth.jwt() ->> 'email'),
+  folder_id   uuid references public.folders (id) on delete cascade,
+  document_id uuid references public.documents (id) on delete cascade,
+  message     text check (message is null or length(message) <= 500),
+  role        text not null default 'viewer' check (role in ('viewer', 'editor')),
+  status      text not null default 'pending' check (status in ('pending', 'accepted', 'refused')),
+  created_at  timestamptz not null default now(),
+  handled_by  text,
+  handled_at  timestamptz,
+  check ((folder_id is null) <> (document_id is null))
+);
+create unique index if not exists access_requests_pending on public.access_requests (email, coalesce(folder_id, document_id)) where status = 'pending';
+alter table public.access_requests enable row level security;
+drop policy if exists access_requests_select on public.access_requests;
+drop policy if exists access_requests_insert on public.access_requests;
+drop policy if exists access_requests_update on public.access_requests;
+create policy access_requests_select on public.access_requests for select to authenticated
+  using (email = public.my_email() or public.is_admin());
+create policy access_requests_insert on public.access_requests for insert to authenticated
+  with check (email = public.my_email() and status = 'pending');
+create policy access_requests_update on public.access_requests for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update on public.access_requests to authenticated;
+
+-- ---------- Recherche dans le contenu des fichiers ----------
+-- Le texte est extrait par le navigateur au dépôt (Word, Excel, PDF, texte) et rangé à part,
+-- pour ne pas alourdir la liste des documents
+create table if not exists public.document_texts (
+  document_id uuid primary key references public.documents (id) on delete cascade,
+  content     text not null default '',
+  indexed_at  timestamptz not null default now()
+);
+alter table public.document_texts enable row level security;
+drop policy if exists document_texts_select on public.document_texts;
+drop policy if exists document_texts_write  on public.document_texts;
+create policy document_texts_select on public.document_texts for select to authenticated
+  using (public.doc_role(document_id) is not null);
+create policy document_texts_write on public.document_texts for all to authenticated
+  using (public.doc_role(document_id) = 'editor') with check (public.doc_role(document_id) = 'editor');
+grant select, insert, update, delete on public.document_texts to authenticated;
+
+-- Recherche : dans le nom, les étiquettes et le contenu ; renvoie un extrait autour du mot trouvé
+create or replace function public.search_documents(q text)
+returns table (id uuid, name text, folder_id uuid, size_bytes bigint, created_at timestamptz, updated_at timestamptz,
+               uploaded_by_email text, storage_path text, mime_type text, status text, tags text[], snippet text)
+language sql stable security invoker set search_path = public as $$
+  select d.id, d.name, d.folder_id, d.size_bytes, d.created_at, d.updated_at, d.uploaded_by_email, d.storage_path, d.mime_type,
+         d.status, d.tags,
+         case when d.name ilike '%' || q || '%' then null
+              else substr(t.content, greatest(strpos(lower(t.content), lower(q)) - 70, 1), 180) end
+  from public.documents d
+  left join public.document_texts t on t.document_id = d.id
+  where length(trim(q)) >= 2 and (
+        d.name ilike '%' || q || '%'
+     or exists (select 1 from unnest(d.tags) g where g ilike q || '%')
+     or (t.content is not null and strpos(lower(t.content), lower(q)) > 0))
+  order by (d.name ilike '%' || q || '%') desc, d.name
+  limit 100;
+$$;
+grant execute on function public.search_documents(text) to authenticated;
+
+-- ---------- Suivi des connexions (Membres, admin) ----------
+create or replace function public.member_logins()
+returns table (email text, account_created timestamptz, last_sign_in timestamptz, mfa boolean)
+language sql stable security definer set search_path = public, auth as $$
+  select m.email, u.created_at, u.last_sign_in_at,
+         exists (select 1 from auth.mfa_factors f where f.user_id = u.id and f.status = 'verified')
+  from public.members m
+  left join auth.users u on lower(u.email) = m.email
+  where public.is_admin();
+$$;
+grant execute on function public.member_logins() to authenticated;
+
+-- ---------- Double authentification des administrateurs ----------
+-- Un admin qui a activé un code à 6 chiffres n'a ses droits d'admin qu'une fois le code saisi
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select exists (select 1 from public.members where email = public.my_email() and is_admin)
+     and (coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+          or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'));
+$$;
+
+-- ---------- Résumé hebdomadaire (appelé par la fonction serveur « resume-hebdo », jamais par la page) ----------
+-- Calcule, pour une personne, ce qu'elle doit savoir : nouveaux documents qu'elle peut voir,
+-- mentions, relectures demandées. Les droits sont vérifiés comme si elle était connectée.
+create or replace function public.digest_for(target text, since timestamptz)
+returns jsonb
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid; res jsonb;
+begin
+  select id into uid from auth.users where lower(email) = lower(target) limit 1;
+  perform set_config('request.jwt.claims',
+    json_build_object('email', lower(target), 'sub', uid, 'aal', 'aal2', 'role', 'authenticated')::text, true);
+  select jsonb_build_object(
+    'nouveaux', coalesce((select jsonb_agg(jsonb_build_object('nom', d.name, 'dossier', f.name, 'par', d.uploaded_by_email) order by d.created_at desc)
+                 from (select * from public.documents d where d.created_at > since and d.deleted_at is null
+                         and coalesce(d.uploaded_by_email, '') <> lower(target) and public.doc_role(d.id) is not null
+                       order by d.created_at desc limit 25) d
+                 left join public.folders f on f.id = d.folder_id), '[]'::jsonb),
+    'mentions', coalesce((select jsonb_agg(jsonb_build_object('par', coalesce(c.author_name, c.author_email), 'doc', d.name, 'texte', left(c.body, 200)))
+                 from public.document_comments c join public.documents d on d.id = c.document_id
+                 where c.created_at > since and lower(target) = any(c.mentions)), '[]'::jsonb),
+    'relire', coalesce((select jsonb_agg(d.name) from public.documents d
+                 where d.status = 'a_relire' and d.reviewer_email = lower(target) and d.deleted_at is null), '[]'::jsonb))
+  into res;
+  perform set_config('request.jwt.claims', '', true);
+  return res;
+end $$;
+revoke all on function public.digest_for(text, timestamptz) from public, anon, authenticated;
+
+alter table public.members add column if not exists weekly_digest boolean not null default true;
+
+-- ---------- Journal : statuts, étiquettes, commentaires, demandes ----------
+create or replace function public.log_documents_v9() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status is distinct from old.status or new.reviewer_email is distinct from old.reviewer_email then
+    perform public.log_activity('statut', 'document', new.id, new.name, new.folder_id,
+      jsonb_build_object('statut', new.status, 'relecteur', new.reviewer_email));
+  end if;
+  if new.tags is distinct from old.tags then
+    perform public.log_activity('etiquettes', 'document', new.id, new.name, new.folder_id, jsonb_build_object('tags', new.tags));
+  end if;
+  return new;
+end $$;
+drop trigger if exists documents_log_v9 on public.documents;
+create trigger documents_log_v9 after update on public.documents
+  for each row execute function public.log_documents_v9();
+
+create or replace function public.log_comments() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare dname text; dfolder uuid;
+begin
+  select name, folder_id into dname, dfolder from public.documents where id = new.document_id;
+  perform public.log_activity('commente', 'document', new.document_id, dname, dfolder,
+    jsonb_build_object('extrait', left(new.body, 140), 'mentions', new.mentions));
+  return new;
+end $$;
+drop trigger if exists comments_log on public.document_comments;
+create trigger comments_log after insert on public.document_comments
+  for each row execute function public.log_comments();
+</script>
+
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
 -- Mise à jour v8 : historique des versions, corbeille, journal d'activité
@@ -2157,7 +2533,7 @@ function ask(opts) {
     const ok = () => {
       if (!withInput) return done(true);
       const v = input.value.trim();
-      if (!v || (opts.minLength && v.length < opts.minLength)) return input.reportValidity ? input.reportValidity() : input.focus();
+      if ((!v && !opts.optional) || (opts.minLength && v.length < opts.minLength)) return input.reportValidity ? input.reportValidity() : input.focus();
       done(v);
     };
     const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); done(null); } };
@@ -2368,6 +2744,7 @@ async function init() {
 }
 
 async function afterLogin(user) {
+  if (!await mfaGate()) return;
   const email = (user.email || "").toLowerCase();
   let res = await S.sb.from("members").select("*").eq("email", email).maybeSingle();
   // Base pas encore mise à jour (pas de colonne "grade")
@@ -2384,6 +2761,7 @@ async function afterLogin(user) {
   }
   S.me = res.data;
   S.animate = true;
+  rememberVisit();
   try { S.guide = !localStorage.getItem(GUIDE_KEY + ":" + email); } catch { S.guide = false; }
   // Lien direct vers un dossier ou un document : on l'ouvre après la connexion
   const route = readRoute();
@@ -2394,8 +2772,13 @@ async function afterLogin(user) {
   setTimeout(() => autoPurgeTrash().catch((e) => console.warn(e)), 4000);
   if (route.dossier) {
     if (S.folderId !== route.dossier) {
-      S.error = "Ce dossier n'existe plus ou ne vous est pas partagé.";
-      updateToasts();
+      if (v9() && !S.me.is_admin) {
+        S.lockedFolder = route.dossier;
+        render();
+      } else {
+        S.error = "Ce dossier n'existe plus ou ne vous est pas partagé.";
+        updateToasts();
+      }
     } else {
       ancestors(S.folderId).forEach((f) => S.expanded.add(f.id));
       render();
@@ -2424,6 +2807,8 @@ function setView(id) {
   S.animate = true;
   if (id === "trash") S.trash = null;
   if (id === "activity") S.activity = null;
+  if (id === "users") { S.logins = null; setTimeout(loadLogins); }
+  S.listMode = null; S.lockedFolder = null; clearDocSel();
   syncHash(true);
   if (id === "recent" || id === "docs") return reload();
   render();
@@ -2544,6 +2929,23 @@ async function loadData() {
   }
   const v8r = await sb.from("document_versions").select("id").limit(1);
   S.noV8 = !!v8r.error;
+  const fav = await sb.from("favorites").select("kind, item_id, created_at").order("created_at");
+  S.noV9 = !!fav.error;
+  S.favs = fav.error ? [] : fav.data || [];
+  if (!S.noV9) {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [men, reqs] = await Promise.all([
+      sb.from("document_comments").select("id, document_id, author_email, author_name, body, created_at").contains("mentions", [S.me.email])
+        .gt("created_at", since).order("created_at", { ascending: false }).limit(10),
+      sb.from("access_requests").select("*").order("created_at", { ascending: false }).limit(100),
+    ]);
+    S.mentions = men.error ? [] : men.data || [];
+    const all = reqs.error ? [] : reqs.data || [];
+    S.accessReqs = S.me.is_admin ? all : [];
+    S.myRequests = all.filter((r) => r.email === S.me.email && r.status === "pending");
+  } else { S.mentions = []; S.accessReqs = []; S.myRequests = []; }
+  if (!S.folderId && S.view === "docs") { try { await loadHome(); } catch (e) { console.warn(e); } } else S.home = null;
+  loadThumbs(S.docs).then(() => { if (S.thumbs && S.docs.some((d) => S.thumbs[d.id])) render(); }).catch(() => {});
   await loadEditing();
 }
 
@@ -2594,6 +2996,7 @@ async function uploadOne(file, folderId) {
     await sb.from("documents").delete().eq("id", id);
     throw new Error(file.name + " : " + up.error.message);
   }
+  if (INDEXABLE.has(extOf(file.name))) indexDoc(id, file.name, file).catch(() => {});
 }
 
 // Trouve ou crée le sous-dossier "name" dans parentId
@@ -2678,11 +3081,6 @@ async function downloadDoc(d) {
   a.remove();
 }
 
-async function openDoc(d) {
-  const res = await S.sb.storage.from("documents").createSignedUrl(d.storage_path, 300);
-  if (res.error) { S.error = res.error.message; return render(); }
-  window.open(res.data.signedUrl, "_blank", "noopener");
-}
 
 // ====================================================================
 // « Modifier » : pastille verte pour tout le monde + envoi automatique à chaque enregistrement
@@ -4561,6 +4959,7 @@ async function openFolder(id, fromHistory) {
   if (!fromHistory) syncHash(true);
   S.search = "";
   S.results = null;
+  S.listMode = null; S.lockedFolder = null; clearDocSel();
   S.animate = true;
   S.error = S.notice = null;
   ancestors(id).forEach((f) => S.expanded.add(f.id));
@@ -4630,8 +5029,10 @@ function inviteMembers(emails, isAdmin, grade = "visiteur") {
     if (poles.length) check(await S.sb.from("member_poles").insert(fresh.flatMap((email) => poles.map((pole_id) => ({ email, pole_id })))));
     S.invites = fresh;
     S.inviteDraft = [];
+    const mailed = await autoInvite(fresh);
     return (fresh.length > 1 ? fresh.length + " personnes invitées." : fresh[0] + " est invité(e).") +
-      (already.length ? " Déjà invitée(s) : " + already.join(", ") + "." : "") + " Envoyez-leur le message affiché.";
+      (already.length ? " Déjà invitée(s) : " + already.join(", ") + "." : "") +
+      (mailed ? " Un e-mail d'invitation leur a été envoyé automatiquement." : " Envoyez-leur le message affiché.");
   });
 }
 
@@ -4653,6 +5054,7 @@ function shareWith(target, emails, role) {
     check(await S.sb.from("permissions").delete().in("email", list).eq(col, target.id));
     check(await S.sb.from("permissions").insert(list.map((email) => ({ email, [col]: target.id, role }))));
     S.shareDraft = { emails: [], role };
+    if (fresh.length) await autoInvite(fresh);
     S.shareResult = { target: { ...target }, fresh, known: list.filter((e) => known.has(e)), role };
     return "« " + target.name + " » partagé avec " + (list.length > 1 ? list.length + " personnes" : list[0]) + ".";
   });
@@ -5133,6 +5535,9 @@ function render() {
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
     S.history ? historyDialog() : "",
+    S.preview ? previewDialog() : "",
+    S.details ? detailsDialog() : "",
+    S.newDoc ? newDocDialog() : "",
   );
   if (keepSearch) {
     const input = document.getElementById("search");
@@ -5158,20 +5563,6 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ----- Recherche dans tous les documents accessibles -----
-function setSearch(q) {
-  S.search = q;
-  clearTimeout(setSearch.t);
-  if (q.trim().length < 2) { S.results = null; return render(); }
-  setSearch.t = setTimeout(async () => {
-    const term = "%" + q.trim().replace(/[\\%_]/g, "\\$&") + "%";
-    const res = await S.sb.from("documents").select("*").ilike("name", term).order("name").limit(100);
-    if (S.search !== q) return; // une saisie plus récente est en cours
-    if (res.error) { S.error = res.error.message; S.results = []; }
-    else S.results = res.data || [];
-    render();
-  }, 250);
-  render();
-}
 
 function dismissGuide() {
   S.guide = false;
@@ -6004,6 +6395,7 @@ function accountSection() {
         h("button", { class: "small", onclick: renameMe }, "Modifier")),
       actionRow("key", "Mot de passe", "8 caractères minimum.",
         h("button", { class: "small", onclick: changePassword }, "Changer")),
+      mfaRow(),
       actionRow("help", "Guide de prise en main", "Réafficher la carte d'aide sur la page Documents.",
         h("button", { class: "small", onclick: showGuideAgain }, "Réafficher")),
       actionRow("logout", "Se déconnecter partout", "Appareil perdu ou ordinateur partagé ? Fermez toutes vos sessions d'un coup.",
@@ -6031,6 +6423,7 @@ async function replaceDocContent(doc, file) {
     if (!r.error) {
       Object.assign(doc, { storage_path: path, size_bytes: file.size, mime_type: type || null });
       trimVersions(doc.id);
+      if (INDEXABLE.has(extOf(doc.name))) indexDoc(doc.id, doc.name, file).catch(() => {});
       return;
     }
     await S.sb.storage.from("documents").remove([path]);
@@ -6265,7 +6658,8 @@ function actCat(e) { return e.kind === "member" || e.kind === "pole" ? "people" 
 function actIcon(e) {
   return { depose: "upload", modifie: "pencil", renomme: "pencil", deplace: "folderUp", corbeille: "trash", restaure: "restore", supprime: "trash",
     cree: "folderPlus", acces_donne: "shield", acces_change: "shield", acces_retire: "shield", invite: "mail", retire: "users",
-    admin_on: "crown", admin_off: "crown", pole_ajout: "users", pole_retrait: "users" }[e.action] || "info";
+    admin_on: "crown", admin_off: "crown", pole_ajout: "users", pole_retrait: "users",
+    statut: "eye", etiquettes: "tag", commente: "comment" }[e.action] || "info";
 }
 function actSentence(e) {
   const q = (t) => h("strong", {}, "« " + (t || "?") + " »");
@@ -6291,6 +6685,11 @@ function actSentence(e) {
     case "admin_off": return ["a retiré les droits d'administrateur de ", h("strong", {}, personName(e.target_name))];
     case "pole_ajout": return ["a ajouté ", h("strong", {}, personName(e.target_name)), " au pôle ", h("strong", {}, d.pole || "?")];
     case "pole_retrait": return ["a retiré ", h("strong", {}, personName(e.target_name)), " du pôle ", h("strong", {}, d.pole || "?")];
+    case "statut": return d.statut === "a_relire" && d.relecteur
+      ? ["a demandé à ", h("strong", {}, personName(d.relecteur)), " de relire ", q(e.target_name)]
+      : ["a passé ", q(e.target_name), " en ", h("em", {}, d.statut ? (STATUSES[d.statut] || [d.statut])[0] : "sans statut")];
+    case "etiquettes": return ["a changé les étiquettes de ", q(e.target_name), (d.tags || []).length ? " : " + d.tags.map((t) => "#" + t).join(" ") : ""];
+    case "commente": return ["a commenté ", q(e.target_name), d.extrait ? h("span", { class: "muted" }, " — « " + d.extrait + " »") : ""];
     default: return [e.action + " ", q(e.target_name)];
   }
 }
@@ -6367,6 +6766,861 @@ function activityView() {
         h("button", { class: "small", onclick: () => { S.actLimit += 300; S.activity = null; render(); } }, "Voir plus ancien"))));
 }
 
+// ====================================================================
+// Lot 2 : recherche universelle (Ctrl+K), Mon espace et favoris, aperçu,
+// sélection multiple, téléchargement en ZIP, modèles de documents, photo
+// ====================================================================
+function v9() { return !S.noV8 && !S.noV9; }
+function visibleDocList() {
+  return S.search.trim().length >= 2 ? S.results || [] : S.view === "recent" ? S.recentAll || [] : S.docs;
+}
+
+// ----- Recherche (nom, étiquettes, contenu) -----
+async function searchDocs(q) {
+  q = q.trim();
+  if (q.startsWith("#")) {
+    const tag = q.slice(1).toLowerCase();
+    if (!v9() || !tag) return [];
+    const r = await S.sb.from("documents").select("*").contains("tags", [tag]).order("name").limit(100);
+    if (r.error) throw new Error(r.error.message);
+    return r.data || [];
+  }
+  if (v9()) {
+    const r = await S.sb.rpc("search_documents", { q });
+    if (!r.error) return r.data || [];
+  }
+  const term = "%" + q.replace(/[\\%_]/g, "\\$&") + "%";
+  const r = await S.sb.from("documents").select("*").ilike("name", term).order("name").limit(100);
+  if (r.error) throw new Error(r.error.message);
+  return r.data || [];
+}
+function setSearch(q) {
+  S.search = q;
+  clearTimeout(setSearch.t);
+  if (q.trim().length < 2) { S.results = null; return render(); }
+  setSearch.t = setTimeout(async () => {
+    let res;
+    try { res = await searchDocs(q); } catch (e) { S.error = e.message; res = []; }
+    if (S.search !== q) return; // une saisie plus récente est en cours
+    S.results = res;
+    render();
+  }, 250);
+  render();
+}
+
+// ----- Palette de commandes (Ctrl+K) -----
+const PAL = { open: false, q: "", sel: 0, docs: [], t: null };
+const $pal = document.body.appendChild(document.createElement("div"));
+function openPalette() { if (!S.me) return; PAL.open = true; PAL.q = ""; PAL.sel = 0; PAL.docs = []; drawPalette(); }
+function closePalette() { PAL.open = false; $pal.replaceChildren(); }
+function paletteItems() {
+  const q = PAL.q.trim().toLowerCase();
+  const match = (t) => !q || t.toLowerCase().includes(q);
+  const items = [];
+  const nav = (label, view, ic) => ({ group: "Aller à", label, ic, run: () => (view === "docs" ? openFolder(null) : setView(view)) });
+  VIEWS.filter((v) => (!v.admin || S.me.is_admin) && (!v.show || v.show())).forEach((v) => items.push(nav(v.label, v.id, v.icon)));
+  if (canCreateIn(S.folderId)) items.push({ group: "Actions", label: "Nouveau dossier", ic: "folderPlus", run: () => { S.view = "docs"; newFolder(); } });
+  if (folderRole(S.folderId) === "editor") items.push({ group: "Actions", label: "Nouveau document depuis un modèle", ic: "plus", run: () => openNewDoc() });
+  if (S.me.is_admin) items.push({ group: "Actions", label: "Inviter des personnes", ic: "mail", run: () => { setView("users"); setTimeout(scrollToInvite, 300); } });
+  items.push({ group: "Actions", label: "Changer mon mot de passe", ic: "key", run: changePassword });
+  items.push({ group: "Actions", label: "Changer mon nom affiché", ic: "pencil", run: renameMe });
+  const out = items.filter((x) => match(x.label));
+  if (q) {
+    S.folders.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 8).forEach((f) =>
+      out.push({ group: "Dossiers", label: f.name, sub: folderPath(f.parent_id) || "Accueil", ic: "folder", run: () => openFolder(f.id) }));
+    PAL.docs.slice(0, 12).forEach((d) => out.push({ group: "Documents", label: d.name, sub: (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil") + (d.snippet ? " · …" + d.snippet.trim().slice(0, 80) + "…" : ""),
+      doc: d, run: () => openPreview(d, PAL.docs) }));
+    if (S.me.is_admin) S.members.filter((m) => m.email.includes(q) || personName(m.email).toLowerCase().includes(q)).slice(0, 6).forEach((m) =>
+      out.push({ group: "Personnes", label: personName(m.email), sub: m.email, ic: "users", run: () => { S.memberFilter = m.email; S.memberScope = "all"; setView("users"); } }));
+  }
+  return out;
+}
+function drawPalette() {
+  if (!PAL.open) return;
+  const items = paletteItems();
+  PAL.sel = Math.max(0, Math.min(PAL.sel, items.length - 1));
+  const input = h("input", { type: "search", class: "pal-input", placeholder: "Rechercher un document, un dossier, une personne, une action…",
+    value: PAL.q, "aria-label": "Rechercher", autocomplete: "off" });
+  const choose = (it) => { closePalette(); it.run(); };
+  input.addEventListener("input", () => {
+    PAL.q = input.value; PAL.sel = 0;
+    clearTimeout(PAL.t);
+    if (PAL.q.trim().length >= 2) PAL.t = setTimeout(async () => { try { PAL.docs = await searchDocs(PAL.q); } catch { PAL.docs = []; } redraw(); }, 200);
+    else PAL.docs = [];
+    redraw();
+  });
+  input.addEventListener("keydown", (e) => {
+    const list = paletteItems();
+    if (e.key === "ArrowDown") { e.preventDefault(); PAL.sel = Math.min(PAL.sel + 1, list.length - 1); redraw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); PAL.sel = Math.max(PAL.sel - 1, 0); redraw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (list[PAL.sel]) choose(list[PAL.sel]); }
+    else if (e.key === "Escape") { e.preventDefault(); closePalette(); }
+  });
+  const listBox = h("div", { class: "pal-list", role: "listbox" });
+  function redraw() {
+    const its = paletteItems();
+    let group = null;
+    listBox.replaceChildren(...its.flatMap((it, i) => {
+      const head = it.group !== group ? (group = it.group, [h("div", { class: "pal-group" }, it.group)]) : [];
+      const kind = it.doc ? fileKind(it.doc.name) : null;
+      return [...head, h("button", { class: "pal-item" + (i === PAL.sel ? " on" : ""), role: "option", "aria-selected": String(i === PAL.sel),
+        onmouseenter: () => { PAL.sel = i; listBox.querySelectorAll(".pal-item").forEach((b, j) => b.classList.toggle("on", j === i)); },
+        onclick: () => choose(it) },
+        kind ? h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label) : h("span", { class: "pal-ic" }, icon(it.ic || "arrow")),
+        h("span", { class: "pal-text" }, h("strong", {}, it.label), it.sub && h("small", {}, it.sub)))];
+    }));
+    if (!its.length) listBox.append(h("p", { class: "muted small pal-empty" }, PAL.q.trim().length >= 2 ? "Recherche…" : "Aucun résultat."));
+    const on = listBox.querySelector(".pal-item.on");
+    if (on) on.scrollIntoView({ block: "nearest" });
+  }
+  redraw();
+  $pal.replaceChildren(h("div", { class: "overlay pal-overlay", onclick: closePalette },
+    h("div", { class: "pal", role: "dialog", "aria-modal": "true", "aria-label": "Recherche universelle", onclick: (e) => e.stopPropagation() },
+      h("div", { class: "pal-head" }, icon("search"), input, h("kbd", {}, "Échap")), listBox,
+      h("div", { class: "pal-foot small muted" }, "↑ ↓ pour choisir · Entrée pour ouvrir · « #étiquette » pour chercher par étiquette"))));
+  input.focus();
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && S.me && !document.body.classList.contains("ed-open")) {
+    e.preventDefault();
+    PAL.open ? closePalette() : openPalette();
+  }
+});
+
+// ----- Favoris -----
+function isFav(id) { return (S.favs || []).some((f) => f.item_id === id); }
+async function toggleFav(kind, item) {
+  if (!v9()) return;
+  const on = isFav(item.id);
+  const r = on ? await S.sb.from("favorites").delete().eq("item_id", item.id)
+    : await S.sb.from("favorites").insert({ kind, item_id: item.id });
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.favs = on ? S.favs.filter((f) => f.item_id !== item.id) : [...(S.favs || []), { kind, item_id: item.id, created_at: new Date().toISOString() }];
+  if (!on && kind === "document") S.favDocs = [...(S.favDocs || []).filter((d) => d.id !== item.id), item];
+  S.notice = on ? "Retiré des favoris." : "« " + item.name + " » ajouté à vos favoris (Mon espace, à l'accueil).";
+  render();
+}
+function favButton(kind, item, stopFn) {
+  if (!v9()) return null;
+  const on = isFav(item.id);
+  const fn = () => toggleFav(kind, item);
+  return h("button", { class: "icon fav" + (on ? " on" : ""), title: on ? "Retirer des favoris" : "Ajouter aux favoris",
+    "aria-label": (on ? "Retirer des favoris : " : "Ajouter aux favoris : ") + item.name, "aria-pressed": String(on),
+    onclick: stopFn ? stopFn(fn) : fn }, icon("star"));
+}
+
+// ----- Mon espace (accueil) -----
+const VISIT_KEY = "depot-documents-derniere-visite";
+function rememberVisit() {
+  const key = VISIT_KEY + ":" + S.me.email;
+  try { S.lastVisit = localStorage.getItem(key); localStorage.setItem(key, new Date().toISOString()); } catch { S.lastVisit = null; }
+}
+async function loadHome() {
+  const sb = S.sb, me = S.me.email;
+  const since = S.lastVisit || new Date(Date.now() - 7 * 864e5).toISOString();
+  const jobs = [sb.from("documents").select("*").gt("created_at", since).neq("uploaded_by_email", me).order("created_at", { ascending: false }).limit(12)];
+  const favDocIds = (S.favs || []).filter((f) => f.kind === "document").map((f) => f.item_id);
+  if (v9()) {
+    jobs.push(favDocIds.length ? sb.from("documents").select("*").in("id", favDocIds) : Promise.resolve({ data: [] }));
+    jobs.push(sb.from("documents").select("*").eq("status", "a_relire").eq("reviewer_email", me).order("updated_at", { ascending: false }).limit(20));
+  }
+  const [news, favs, review] = await Promise.all(jobs);
+  S.home = { news: news && !news.error ? news.data || [] : [], review: review && !review.error ? review.data || [] : [] };
+  S.favDocs = favs && !favs.error ? favs.data || [] : [];
+}
+function docChip(d, extra) {
+  const kind = fileKind(d.name);
+  return h("button", { class: "home-doc", title: "Aperçu de « " + d.name + " »", onclick: () => openPreview(d, [d]) },
+    h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
+    h("span", { class: "home-doc-text" }, h("strong", {}, d.name),
+      h("small", {}, extra || ((d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil") + " · " + formatDate(d.created_at)))));
+}
+function homePanel() {
+  if (!S.home) return null;
+  const favFolders = (S.favs || []).filter((f) => f.kind === "folder").map((f) => folderById(f.item_id)).filter(Boolean);
+  const favDocs = S.favDocs || [];
+  const mentions = (S.mentions || []).slice(0, 5);
+  const blocks = [];
+  if (v9()) blocks.push(h("div", { class: "home-block" },
+    h("h3", {}, icon("star"), "Mes favoris"),
+    favFolders.length + favDocs.length === 0
+      ? h("p", { class: "small muted" }, "Cliquez sur l'étoile d'un dossier ou d'un document pour le retrouver ici.")
+      : h("div", { class: "home-list" },
+          favFolders.map((f) => h("button", { class: "home-doc", onclick: () => openFolder(f.id) },
+            h("span", { class: "file-icon small-tile folder-tile" }, icon("folder")),
+            h("span", { class: "home-doc-text" }, h("strong", {}, f.name), h("small", {}, folderPath(f.parent_id) || "Accueil")))),
+          favDocs.map((d) => docChip(d)))));
+  if (S.home.news.length) blocks.push(h("div", { class: "home-block" },
+    h("h3", {}, icon("upload"), S.lastVisit ? "Nouveau depuis votre dernière visite" : "Nouveau cette semaine"),
+    h("div", { class: "home-list" }, S.home.news.slice(0, 6).map((d) => docChip(d, personName(d.uploaded_by_email) + " · " + formatDate(d.created_at))))));
+  if (S.home.review.length) blocks.push(h("div", { class: "home-block review" },
+    h("h3", {}, icon("eye"), "À relire par vous"),
+    h("div", { class: "home-list" }, S.home.review.map((d) => docChip(d, "Demandé · " + formatDate(d.updated_at || d.created_at))))));
+  if (mentions.length) blocks.push(h("div", { class: "home-block" },
+    h("h3", {}, icon("comment"), "On vous a mentionné"),
+    h("div", { class: "home-list" }, mentions.map((c) => h("button", { class: "home-doc", onclick: () => openDetailsById(c.document_id, "comments") },
+      avatar(c.author_email),
+      h("span", { class: "home-doc-text" }, h("strong", {}, c.author_name || personName(c.author_email)), h("small", {}, "« " + c.body.slice(0, 90) + (c.body.length > 90 ? "…" : "") + " »")))))));
+  if (!blocks.length) return null;
+  return [h("div", { class: "section-label" }, h("span", {}, "— Mon espace"),
+      S.installPrompt ? h("button", { class: "link small", onclick: installApp }, "Installer l'application sur cet appareil") : h("span", {})),
+    h("div", { class: "home-grid" }, blocks)];
+}
+
+// ----- Aperçu sans téléchargement -----
+const PREVIEW = { pdf: "pdf", png: "img", jpg: "img", jpeg: "img", gif: "img", webp: "img", svg: "img", bmp: "img",
+  mp4: "video", webm: "video", mov: "video", m4v: "video", mp3: "audio", wav: "audio", ogg: "audio", m4a: "audio",
+  txt: "text", md: "text", csv: "text", json: "text", log: "text", xml: "text", html: "text" };
+async function openDocTab(d) {
+  const res = await S.sb.storage.from("documents").createSignedUrl(d.storage_path, 300);
+  if (res.error) { S.error = res.error.message; return render(); }
+  window.open(res.data.signedUrl, "_blank", "noopener");
+}
+function openDoc(d) { return openPreview(d, visibleDocList()); }
+async function openPreview(d, list) {
+  const kind = PREVIEW[extOf(d.name)];
+  S.preview = { doc: d, list: (list && list.length ? list : [d]), kind, url: null, text: null };
+  render();
+  if (!kind) return;
+  const res = await S.sb.storage.from("documents").createSignedUrl(d.storage_path, 600);
+  if (!S.preview || S.preview.doc !== d) return;
+  if (res.error) { S.preview.failed = res.error.message; return render(); }
+  S.preview.url = res.data.signedUrl;
+  if (kind === "text") {
+    try { const t = await (await fetch(S.preview.url)).text(); if (S.preview && S.preview.doc === d) S.preview.text = t.slice(0, 400000); }
+    catch { S.preview.failed = "Lecture impossible."; }
+  }
+  render();
+}
+function closePreview() { S.preview = null; render(); }
+function stepPreview(delta) {
+  const p = S.preview;
+  if (!p) return;
+  const i = p.list.findIndex((x) => x.id === p.doc.id);
+  const next = p.list[(i + delta + p.list.length) % p.list.length];
+  if (next && next !== p.doc) openPreview(next, p.list);
+}
+document.addEventListener("keydown", (e) => {
+  if (!S.preview || PAL.open || $modal.childElementCount) return;
+  if (e.key === "Escape") closePreview();
+  else if (e.key === "ArrowRight") stepPreview(1);
+  else if (e.key === "ArrowLeft") stepPreview(-1);
+});
+function previewDialog() {
+  const p = S.preview, d = p.doc;
+  const role = S.me.is_admin ? "editor" : docRole(d);
+  const many = p.list.length > 1;
+  const pos = p.list.findIndex((x) => x.id === d.id) + 1;
+  let body;
+  if (p.failed) body = h("div", { class: "pv-msg" }, h("p", {}, p.failed));
+  else if (!p.kind) body = h("div", { class: "pv-msg" },
+    h("span", { class: "file-icon", style: "background:" + fileKind(d.name).color }, fileKind(d.name).label),
+    h("p", {}, "Pas d'aperçu pour ce type de fichier."),
+    h("div", { class: "row" },
+      role === "editor" && editorKind(d) && h("button", { class: "primary", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Ouvrir dans l'éditeur"),
+      h("button", { onclick: () => downloadDoc(d) }, icon("download"), "Télécharger")));
+  else if (!p.url || (p.kind === "text" && p.text == null)) body = h("div", { class: "pv-msg" }, h("p", { class: "muted" }, "Chargement de l'aperçu…"));
+  else {
+    // L'élément est gardé d'un affichage à l'autre : la vidéo ou le PDF ne se recharge pas
+    p.node ??= p.kind === "pdf" ? h("iframe", { class: "pv-frame", src: p.url, title: d.name })
+      : p.kind === "img" ? h("div", { class: "pv-media" }, h("img", { src: p.url, alt: d.name }))
+      : p.kind === "video" ? h("div", { class: "pv-media" }, h("video", { src: p.url, controls: true, preload: "metadata" }))
+      : p.kind === "audio" ? h("div", { class: "pv-media" }, h("audio", { src: p.url, controls: true }))
+      : h("pre", { class: "pv-text" }, p.text);
+    body = p.node;
+  }
+  return h("div", { class: "overlay pv-overlay", onclick: closePreview },
+    h("div", { class: "pv", role: "dialog", "aria-modal": "true", "aria-label": "Aperçu de " + d.name, onclick: (e) => e.stopPropagation() },
+      h("div", { class: "pv-head" },
+        h("span", { class: "file-icon small-tile", style: "background:" + fileKind(d.name).color }, fileKind(d.name).label),
+        h("div", { class: "pv-title" }, h("strong", {}, d.name),
+          h("small", { class: "muted" }, formatSize(+d.size_bytes || 0) + " · " + formatDate(d.created_at) + (many ? " · " + pos + " / " + p.list.length : ""))),
+        many && h("button", { class: "icon", title: "Précédent (←)", "aria-label": "Document précédent", onclick: () => stepPreview(-1) }, h("span", { class: "flip" }, icon("chevron"))),
+        many && h("button", { class: "icon", title: "Suivant (→)", "aria-label": "Document suivant", onclick: () => stepPreview(1) }, icon("chevron")),
+        favButton("document", d),
+        v8() && h("button", { class: "icon", title: "Détails, commentaires et versions", "aria-label": "Détails", onclick: () => { closePreview(); openDetails(d, "comments"); } }, icon("comment")),
+        role === "editor" && editorKind(d) && h("button", { class: "small", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Modifier"),
+        h("button", { class: "small", onclick: () => downloadDoc(d) }, icon("download"), "Télécharger"),
+        h("button", { class: "icon", title: "Ouvrir dans un nouvel onglet", "aria-label": "Ouvrir dans un nouvel onglet", onclick: () => openDocTab(d) }, icon("link")),
+        h("button", { class: "icon", "aria-label": "Fermer (Échap)", title: "Fermer (Échap)", onclick: closePreview }, "✕")),
+      h("div", { class: "pv-body" }, body)));
+}
+// Vignettes des images du dossier ouvert
+async function loadThumbs(docs) {
+  const imgs = docs.filter((d) => PREVIEW[extOf(d.name)] === "img" && (+d.size_bytes || 0) < 8 * 1024 * 1024 && !(S.thumbs || {})[d.id]);
+  if (!imgs.length) return;
+  const r = await S.sb.storage.from("documents").createSignedUrls(imgs.map((d) => d.storage_path), 3600);
+  if (r.error || !r.data) return;
+  S.thumbs = S.thumbs || {};
+  r.data.forEach((x, i) => { if (x.signedUrl) S.thumbs[imgs[i].id] = x.signedUrl; });
+}
+
+// ----- Sélection multiple de documents -----
+function docSel() { return (S.docSel ??= new Map()); }
+function toggleDocSel(d) { const m = docSel(); m.has(d.id) ? m.delete(d.id) : m.set(d.id, d); render(); }
+function clearDocSel() { if (S.docSel) S.docSel.clear(); }
+function docBulkBar() {
+  const sel = [...docSel().values()];
+  if (!sel.length) return null;
+  const allEdit = sel.every((d) => (S.me.is_admin ? "editor" : docRole(d)) === "editor");
+  const targets = [{ id: null, label: "Accueil" }, ...S.folders.map((f) => ({ id: f.id, label: folderPath(f.id) }))]
+    .filter((t) => sel.every((d) => canDropInto({ kind: "document", id: d.id, from: d.folder_id || null }, t.id)))
+    .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return h("div", { class: "mem-bulk doc-bulk", role: "toolbar", "aria-label": "Actions sur la sélection" },
+    h("strong", {}, plural(sel.length, "document") + " sélectionné" + (sel.length > 1 ? "s" : "")),
+    h("button", { class: "small", onclick: () => zipDocs(sel, null, "documents-" + stamp()) }, icon("download"), "Télécharger (ZIP)"),
+    targets.length > 0 && h("select", { "aria-label": "Déplacer vers", onchange: (e) => { if (e.target.selectedIndex > 0) moveDocs(sel, targets[e.target.selectedIndex - 1]); } },
+      h("option", { value: "" }, "Déplacer vers…"), targets.map((t) => h("option", { value: t.id || "" }, t.label))),
+    v9() && h("button", { class: "small", onclick: () => favMany(sel) }, icon("star"), "Favoris"),
+    h("span", { class: "spacer" }),
+    allEdit && v8() && h("button", { class: "small danger", onclick: () => trashDocs(sel) }, icon("trash"), "Corbeille"),
+    h("button", { class: "small ghost", onclick: () => { clearDocSel(); render(); } }, "Annuler"));
+}
+function moveDocs(docs, target) {
+  run("Déplacement…", async () => {
+    for (const d of docs) check(await S.sb.rpc("move_document", { d: d.id, target: target.id }));
+    clearDocSel();
+    return plural(docs.length, "document") + " déplacé" + (docs.length > 1 ? "s" : "") + " dans « " + target.label + " ».";
+  });
+}
+async function trashDocs(docs) {
+  if (!await ask({ title: "Mettre " + plural(docs.length, "document") + " à la corbeille ?", danger: true, okLabel: "Mettre à la corbeille",
+    message: "Vous pourrez les restaurer pendant " + TRASH_DAYS + " jours depuis l'onglet Corbeille." })) return;
+  run("Suppression…", async () => {
+    for (const d of docs) check(await S.sb.rpc("trash_document", { d: d.id }));
+    if (S.results) S.results = S.results.filter((x) => !docSel().has(x.id));
+    clearDocSel();
+    return plural(docs.length, "document") + " mis à la corbeille.";
+  });
+}
+async function favMany(docs) {
+  const fresh = docs.filter((d) => !isFav(d.id));
+  if (!fresh.length) { S.notice = "Déjà dans vos favoris."; return updateToasts(); }
+  const r = await S.sb.from("favorites").insert(fresh.map((d) => ({ kind: "document", item_id: d.id })));
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.favs = [...(S.favs || []), ...fresh.map((d) => ({ kind: "document", item_id: d.id }))];
+  S.favDocs = [...(S.favDocs || []), ...fresh];
+  clearDocSel();
+  S.notice = plural(fresh.length, "document") + " ajouté(s) aux favoris.";
+  render();
+}
+// Rassemble des documents dans un ZIP, rangés selon leurs dossiers (à partir de rootId)
+async function zipDocs(docs, rootId, zipName) {
+  if (!docs.length) { S.notice = "Aucun document à télécharger."; return updateToasts(); }
+  const total = docs.reduce((s, d) => s + (+d.size_bytes || 0), 0);
+  if (total > 300 * 1024 * 1024 && !await ask({ title: "Téléchargement volumineux", okLabel: "Continuer",
+    message: formatSize(total) + " à rassembler : gardez cette page ouverte pendant la préparation." })) return;
+  const clean = (s) => s.replace(/[\\/:*?"<>|]/g, "_").trim() || "_";
+  const used = new Set(), files = [], failed = [];
+  S.error = S.notice = null;
+  try {
+    for (let i = 0; i < docs.length; i++) {
+      const d = docs[i];
+      S.busy = "Préparation du ZIP : " + (i + 1) + " / " + docs.length + "…"; updateToasts();
+      let chain = d.folder_id ? ancestors(d.folder_id) : [];
+      if (rootId) { const k = chain.findIndex((f) => f.id === rootId); chain = k >= 0 ? chain.slice(k + 1) : chain; }
+      else if (!rootId && docs.every((x) => x.folder_id === docs[0].folder_id)) chain = [];
+      const dir = chain.map((f) => clean(f.name)).join("/");
+      let path = (dir ? dir + "/" : "") + clean(d.name), n = 2;
+      while (used.has(path.toLowerCase())) path = (dir ? dir + "/" : "") + clean(d.name).replace(/(\.[^.]*)?$/, " (" + n++ + ")$1");
+      used.add(path.toLowerCase());
+      const r = await S.sb.storage.from("documents").download(d.storage_path);
+      if (r.error || !r.data) { failed.push(path); continue; }
+      files.push({ path, data: new Uint8Array(await r.data.arrayBuffer()) });
+    }
+    if (failed.length) files.push({ path: "_fichiers-non-telecharges.txt", data: new TextEncoder().encode(failed.join("\r\n")) });
+    downloadBlob(makeZip(files), clean(zipName) + ".zip");
+    S.notice = failed.length ? "ZIP prêt, sauf " + plural(failed.length, "fichier") + " illisible(s)." : "ZIP prêt : " + plural(files.length, "fichier") + ".";
+  } catch (e) { S.error = "Téléchargement interrompu : " + (e.message || e); }
+  S.busy = null;
+  render();
+}
+async function zipFolder(f) {
+  const r = await S.sb.from("documents").select("*").in("folder_id", subtreeIds(f.id));
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  zipDocs(r.data || [], f.id, f.name);
+}
+
+// ----- Modèles de documents -----
+function todayFr() { return new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
+const TEMPLATES = [
+  { id: "cr", label: "Compte rendu de réunion", ext: "docx", ic: "pencil", hint: "Participants, ordre du jour, décisions, actions",
+    html: () => "<h1>Compte rendu de réunion</h1><p><strong>Date :</strong> " + todayFr() + "</p><p><strong>Lieu :</strong> </p>" +
+      "<h2>Participant·es</h2><ul><li></li></ul><h2>Excusé·es</h2><ul><li></li></ul><h2>Ordre du jour</h2><ol><li></li><li></li></ol>" +
+      "<h2>Échanges</h2><p></p><h2>Décisions</h2><ul><li></li></ul><h2>Actions</h2>" +
+      "<table><tr><th>Action</th><th>Responsable</th><th>Échéance</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "<h2>Prochaine réunion</h2><p></p>" },
+  { id: "intervention", label: "Fiche d'intervention", ext: "docx", ic: "users", hint: "Établissement, public, objectifs, déroulé, bilan",
+    html: () => "<h1>Fiche d'intervention</h1><p><strong>Établissement :</strong> </p><p><strong>Date et horaire :</strong> </p>" +
+      "<p><strong>Binôme d'intervention :</strong> </p><p><strong>Public (niveau, effectif) :</strong> </p><p><strong>Contact sur place :</strong> </p>" +
+      "<h2>Objectifs</h2><ul><li></li></ul><h2>Déroulé</h2>" +
+      "<table><tr><th>Durée</th><th>Activité</th><th>Matériel</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "<h2>Bilan</h2><p><strong>Ce qui a bien marché :</strong> </p><p><strong>À améliorer :</strong> </p><p><strong>Retours du public :</strong> </p>" },
+  { id: "budget", label: "Budget prévisionnel", ext: "xlsx", ic: "info", hint: "Dépenses, recettes, écarts et totaux calculés",
+    rows: () => [["Budget prévisionnel — " + todayFr()], [], ["Poste", "Description", "Montant prévu (€)", "Montant réel (€)", "Écart (€)"],
+      ...Array.from({ length: 10 }, (_, i) => ["", "", "", "", { f: "D" + (i + 4) + "-C" + (i + 4) }]),
+      ["Total", "", { f: "SUM(C4:C13)" }, { f: "SUM(D4:D13)" }, { f: "D14-C14" }]], cols: [24, 40, 18, 18, 14], sheet: "Budget" },
+  { id: "taches", label: "Suivi des tâches", ext: "xlsx", ic: "shield", hint: "Tâche, pôle, responsable, échéance, statut",
+    rows: () => [["Tâche", "Pôle", "Responsable", "Échéance", "Statut", "Remarques"], ...Array.from({ length: 15 }, () => ["", "", "", "", "À faire", ""])],
+    cols: [40, 18, 22, 14, 14, 40], sheet: "Tâches" },
+  { id: "word", label: "Document Word vierge", ext: "docx", ic: "pencil", hint: "Une page blanche", html: () => "<p></p>" },
+  { id: "excel", label: "Tableur Excel vierge", ext: "xlsx", ic: "info", hint: "Une feuille vide", rows: () => [[""]], cols: [], sheet: "Feuille 1" },
+  { id: "note", label: "Note (texte)", ext: "md", ic: "pencil", hint: "Texte simple, rapide à écrire", text: () => "# Note du " + todayFr() + "\n\n" },
+];
+async function templateFile(t, name) {
+  let blob;
+  if (t.html) {
+    const box = h("div", { class: "tpl-render" });
+    box.innerHTML = t.html(); // modèles fixes écrits ici, sans donnée saisie
+    document.body.append(box);
+    try { blob = await htmlToDocx(box); } finally { box.remove(); }
+  } else if (t.rows) {
+    const X = await libXlsx();
+    const ws = X.utils.aoa_to_sheet(t.rows());
+    if (t.cols.length) ws["!cols"] = t.cols.map((w) => ({ wch: w }));
+    const wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, ws, t.sheet);
+    blob = new Blob([X.write(wb, { type: "array", bookType: "xlsx" })]);
+  } else blob = new Blob([t.text()], { type: "text/markdown" });
+  const types = { docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", md: "text/markdown" };
+  return new File([blob], name, { type: types[t.ext] });
+}
+function openNewDoc() { S.view = "docs"; S.newDoc = { tpl: TEMPLATES[0].id }; render(); }
+function closeNewDoc() { S.newDoc = null; render(); }
+async function createFromTemplate(t, rawName) {
+  let name = rawName.trim() || t.label;
+  if (!name.toLowerCase().endsWith("." + t.ext)) name += "." + t.ext;
+  S.newDoc = null;
+  S.busy = "Création de « " + name + " »…"; updateToasts();
+  try {
+    const file = await templateFile(t, name);
+    const id = crypto.randomUUID();
+    const path = id + "/" + storageName(name);
+    check(await S.sb.from("documents").insert({ id, folder_id: S.folderId, name, storage_path: path, size_bytes: file.size, mime_type: file.type }));
+    const up = await S.sb.storage.from("documents").upload(path, file, { contentType: file.type });
+    if (up.error) { await S.sb.from("documents").delete().eq("id", id); throw new Error(up.error.message); }
+    S.busy = null;
+    S.notice = "« " + name + " » créé.";
+    await reload();
+    const doc = S.docs.find((d) => d.id === id) || { id, name, size_bytes: file.size, folder_id: S.folderId, storage_path: path };
+    if (editorKind(doc)) startEdit(doc);
+  } catch (e) { S.busy = null; S.error = "Création impossible : " + (e.message || e); render(); }
+}
+function newDocDialog() {
+  const t = TEMPLATES.find((x) => x.id === S.newDoc.tpl) || TEMPLATES[0];
+  const nameInput = h("input", { type: "text", value: t.id === "cr" ? "Compte rendu " + new Date().toLocaleDateString("fr-FR").replace(/\//g, "-") : t.label,
+    "aria-label": "Nom du document", maxLength: 120 });
+  setTimeout(() => { nameInput.focus(); nameInput.select(); });
+  const where = S.folderId ? "dans « " + folderById(S.folderId).name + " »" : "à l'accueil";
+  return h("div", { class: "overlay", onclick: closeNewDoc },
+    h("form", { class: "dialog newdoc", role: "dialog", "aria-modal": "true", "aria-label": "Nouveau document", onclick: (e) => e.stopPropagation(),
+      onsubmit: (e) => { e.preventDefault(); createFromTemplate(t, nameInput.value); } },
+      h("h2", {}, "Nouveau document"),
+      h("p", { class: "muted small" }, "Choisissez un modèle : le document sera créé " + where + " et s'ouvrira dans l'éditeur."),
+      h("div", { class: "tpl-grid" }, TEMPLATES.map((x) => h("button", { type: "button", class: "tpl" + (x.id === t.id ? " on" : ""), "aria-pressed": String(x.id === t.id),
+        onclick: () => { S.newDoc.tpl = x.id; render(); } },
+        h("span", { class: "file-icon small-tile", style: "background:" + fileKind("x." + x.ext).color }, fileKind("x." + x.ext).label),
+        h("span", { class: "tpl-text" }, h("strong", {}, x.label), h("small", {}, x.hint))))),
+      h("label", {}, "Nom du document"), nameInput,
+      h("div", { class: "row" }, h("span", { class: "spacer" }),
+        h("button", { type: "button", class: "ghost", onclick: closeNewDoc }, "Annuler"),
+        h("button", { class: "primary" }, "Créer et ouvrir"))));
+}
+
+// ----- Photo (téléphone) et application installable -----
+const isTouch = () => window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+function takePhoto() {
+  const input = h("input", { type: "file", accept: "image/*", capture: "environment", onchange: () => {
+    const f = input.files[0];
+    if (!f) return;
+    const d = new Date(), ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+    const name = "Photo " + d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + "h" + pad2(d.getMinutes()) + pad2(d.getSeconds()) + "." + ext;
+    uploadFiles([new File([f], name, { type: f.type })]);
+  } });
+  input.click();
+}
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); S.installPrompt = e; if (S.me) render(); });
+async function installApp() {
+  const p = S.installPrompt;
+  if (!p) return;
+  S.installPrompt = null;
+  p.prompt();
+  try { const c = await p.userChoice; if (c.outcome === "accepted") S.notice = "Application installée : retrouvez-la sur votre écran d'accueil."; } catch {}
+  render();
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+// ====================================================================
+// Lot 3 : détails d'un document (commentaires et mentions, statut, étiquettes),
+// demandes d'accès
+// ====================================================================
+const STATUSES = { brouillon: ["Brouillon", "st-draft"], a_relire: ["À relire", "st-review"], valide: ["Validé", "st-ok"] };
+function statusBadge(d) {
+  const s = STATUSES[d.status];
+  if (!s) return null;
+  const mine = d.status === "a_relire" && d.reviewer_email === S.me.email;
+  return h("span", { class: "badge st " + s[1] + (mine ? " st-mine" : ""), title: d.status === "a_relire" && d.reviewer_email
+    ? "Relecture demandée à " + personName(d.reviewer_email) : s[0] }, mine ? "À relire par vous" : s[0]);
+}
+function tagChips(d) {
+  return (d.tags || []).map((t) => h("button", { class: "tag-chip", title: "Voir tous les documents « #" + t + " »",
+    onclick: (e) => { e.stopPropagation(); S.view = "docs"; setSearch("#" + t); } }, "#" + t));
+}
+function cleanTag(t) { return t.trim().toLowerCase().replace(/^#/, "").replace(/\s+/g, "-").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 30); }
+
+async function openDetailsById(id, tab) {
+  const r = await S.sb.from("documents").select("*").eq("id", id).maybeSingle();
+  if (r.error || !r.data) { S.error = "Ce document n'existe plus ou ne vous est plus partagé."; return updateToasts(); }
+  openDetails(r.data, tab);
+}
+async function openDetails(d, tab) {
+  S.details = { doc: d, tab: tab || "comments", comments: null, people: null, draft: "", mentions: new Set(), tagDraft: "" };
+  render();
+  const [c, p] = await Promise.all([
+    S.sb.from("document_comments").select("*").eq("document_id", d.id).order("created_at"),
+    S.sb.rpc("document_people", { d: d.id }),
+  ]);
+  if (!S.details || S.details.doc.id !== d.id) return;
+  S.details.comments = c.error ? [] : c.data || [];
+  S.details.people = p.error ? [] : (p.data || []).filter((x) => x.email !== S.me.email);
+  render();
+}
+function closeDetails() { S.details = null; render(); }
+async function postComment() {
+  const D = S.details, body = D.draft.trim();
+  if (!body) return;
+  const r = await S.sb.from("document_comments").insert({ document_id: D.doc.id, body, mentions: [...D.mentions] }).select("*").single();
+  if (r.error) { S.error = "Commentaire non envoyé : " + r.error.message; return updateToasts(); }
+  D.comments.push(r.data);
+  D.draft = ""; D.mentions = new Set();
+  if (r.data.mentions.length) S.notice = "Commentaire envoyé : " + r.data.mentions.map(personName).join(", ") + " le verra dans « Mon espace ».";
+  render();
+}
+async function deleteComment(c) {
+  if (!await ask({ title: "Supprimer ce commentaire ?", danger: true, okLabel: "Supprimer" })) return;
+  const r = await S.sb.from("document_comments").delete().eq("id", c.id);
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.details.comments = S.details.comments.filter((x) => x.id !== c.id);
+  render();
+}
+async function saveDocMeta(patch, okMsg) {
+  const D = S.details;
+  const r = await S.sb.from("documents").update(patch).eq("id", D.doc.id);
+  if (r.error) { S.error = r.error.code === "42501" ? "Seules les personnes qui peuvent modifier ce document peuvent changer cela." : r.error.message; return updateToasts(); }
+  Object.assign(D.doc, patch);
+  [S.docs, S.results, S.recentAll, S.favDocs, S.home && S.home.review].forEach((list) => (list || []).forEach((x) => { if (x.id === D.doc.id) Object.assign(x, patch); }));
+  S.notice = okMsg;
+  render();
+}
+function setStatus(status, reviewer) {
+  const label = status ? STATUSES[status][0] : "sans statut";
+  saveDocMeta({ status: status || null, reviewer_email: status === "a_relire" ? reviewer || null : null },
+    status === "a_relire" && reviewer ? "Relecture demandée à " + personName(reviewer) + "." : "Statut : " + label + ".");
+}
+function addTag(raw) {
+  const D = S.details, t = cleanTag(raw);
+  if (!t || (D.doc.tags || []).includes(t)) return;
+  saveDocMeta({ tags: [...(D.doc.tags || []), t] }, "Étiquette « #" + t + " » ajoutée.");
+}
+function removeTag(t) { const D = S.details; saveDocMeta({ tags: (D.doc.tags || []).filter((x) => x !== t) }, "Étiquette retirée."); }
+function knownTags() {
+  const all = new Map();
+  [S.docs, S.results, S.recentAll, S.favDocs].forEach((l) => (l || []).forEach((d) => (d.tags || []).forEach((t) => all.set(t, (all.get(t) || 0) + 1))));
+  return [...all.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+}
+function detailsDialog() {
+  const D = S.details, d = D.doc;
+  const canEdit = S.me.is_admin || docRole(d) === "editor";
+  const tab = (id, label, n) => h("button", { class: "det-tab" + (D.tab === id ? " on" : ""), role: "tab", "aria-selected": String(D.tab === id),
+    onclick: () => { D.tab = id; render(); } }, label, n != null && h("span", { class: "det-n" }, n));
+  let pane;
+  if (D.tab === "comments") {
+    const ta = h("textarea", { rows: 3, placeholder: "Écrire un commentaire… (Ctrl+Entrée pour envoyer)", value: D.draft, maxLength: 4000,
+      oninput: (e) => { D.draft = e.target.value; },
+      onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); D.draft = e.target.value; postComment(); } } });
+    pane = h("div", { class: "det-pane" },
+      D.comments === null ? h("p", { class: "muted small" }, "Chargement…")
+        : D.comments.length === 0 ? h("p", { class: "muted small" }, "Aucun commentaire pour l'instant. Posez une question, signalez une correction, mentionnez quelqu'un.")
+        : h("ol", { class: "comments" }, D.comments.map((c) => h("li", { class: "comment" + (c.mentions.includes(S.me.email) ? " for-me" : "") },
+            avatar(c.author_email),
+            h("div", { class: "grow" },
+              h("div", { class: "comment-head" }, h("strong", {}, c.author_name || personName(c.author_email)),
+                h("small", { class: "muted" }, formatDate(c.created_at) + " à " + new Date(c.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })),
+                (c.author_email === S.me.email || S.me.is_admin) && h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer le commentaire", onclick: () => deleteComment(c) }, icon("trash"))),
+              h("p", { class: "comment-body" }, c.body),
+              c.mentions.length > 0 && h("div", { class: "small muted" }, "Mentionné : " + c.mentions.map(personName).join(", ")))))),
+      h("div", { class: "comment-form" }, ta,
+        D.people && D.people.length > 0 && h("div", { class: "mention-row" }, h("span", { class: "small muted" }, "Prévenir :"),
+          D.people.slice(0, 30).map((p) => h("button", { type: "button", class: "chip-toggle" + (D.mentions.has(p.email) ? " on" : ""), "aria-pressed": String(D.mentions.has(p.email)),
+            onclick: () => { D.draft = ta.value; D.mentions.has(p.email) ? D.mentions.delete(p.email) : D.mentions.add(p.email); render(); } }, "@" + (p.name.includes("@") ? prettyEmail(p.name) : p.name)))),
+        h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { class: "primary small", onclick: () => { D.draft = ta.value; postComment(); } }, "Envoyer"))));
+  } else {
+    const reviewerSel = h("select", { "aria-label": "Relecteur ou relectrice", disabled: !canEdit },
+      h("option", { value: "" }, "Choisir qui relit…"),
+      (D.people || []).map((p) => h("option", { value: p.email, selected: d.reviewer_email === p.email }, p.name.includes("@") ? prettyEmail(p.name) : p.name)));
+    const tagInput = h("input", { type: "text", placeholder: "Nouvelle étiquette (ex. 2026, rentrée, financement)", disabled: !canEdit,
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(e.target.value); } } });
+    tagInput.setAttribute("list", "tag-list");
+    pane = h("div", { class: "det-pane stack" },
+      h("h3", {}, "Statut"),
+      h("div", { class: "status-steps" }, [["", "Aucun"], ["brouillon", "Brouillon"], ["a_relire", "À relire"], ["valide", "Validé"]].map(([k, label]) =>
+        h("button", { class: "st-step" + ((d.status || "") === k ? " on" : "") + (k ? " " + STATUSES[k][1] : ""), disabled: !canEdit,
+          onclick: () => k === "a_relire" ? setStatus("a_relire", reviewerSel.value || d.reviewer_email) : setStatus(k) }, label))),
+      h("div", { class: "row" }, reviewerSel,
+        h("button", { class: "small", disabled: !canEdit, onclick: () => { if (!reviewerSel.value) { S.error = "Choisissez d'abord qui relit."; return updateToasts(); } setStatus("a_relire", reviewerSel.value); } }, "Demander une relecture")),
+      d.status === "a_relire" && d.reviewer_email === S.me.email && h("p", { class: "info small" }, icon("info"),
+        h("span", {}, "On vous a demandé de relire ce document. Une fois fait, passez-le à « Validé » ou laissez un commentaire.")),
+      h("h3", {}, "Étiquettes"),
+      h("div", { class: "row wrap" }, (d.tags || []).length === 0 && h("span", { class: "small muted" }, "Aucune étiquette."),
+        (d.tags || []).map((t) => h("span", { class: "tag-chip" }, "#" + t, canEdit && h("button", { class: "tag-x", "aria-label": "Retirer " + t, onclick: () => removeTag(t) }, "✕")))),
+      canEdit && h("div", { class: "row" }, tagInput, h("button", { class: "small", onclick: () => addTag(tagInput.value) }, "Ajouter")),
+      h("datalist", { id: "tag-list" }, knownTags().map((t) => h("option", { value: t }))),
+      !canEdit && h("p", { class: "small muted" }, "Vous pouvez lire et commenter ce document ; le statut et les étiquettes sont gérés par celles et ceux qui peuvent le modifier."));
+  }
+  return h("div", { class: "overlay", onclick: closeDetails },
+    h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": "Détails de " + d.name, onclick: (e) => e.stopPropagation() },
+      h("div", { class: "drawer-head" },
+        h("span", { class: "file-icon small-tile", style: "background:" + fileKind(d.name).color }, fileKind(d.name).label),
+        h("div", { class: "grow" }, h("strong", {}, d.name), h("div", { class: "row wrap" }, statusBadge(d), tagChips(d))),
+        h("button", { class: "icon", "aria-label": "Fermer", onclick: closeDetails }, "✕")),
+      h("div", { class: "det-tabs", role: "tablist" },
+        tab("comments", "Commentaires", D.comments ? D.comments.length : null),
+        tab("meta", "Statut et étiquettes"),
+        h("button", { class: "det-tab", onclick: () => { closeDetails(); openHistory(d); } }, "Versions")),
+      pane,
+      h("div", { class: "drawer-foot row" },
+        h("button", { class: "small", onclick: () => { closeDetails(); openPreview(d, [d]); } }, icon("eye"), "Aperçu"),
+        h("button", { class: "small", onclick: () => downloadDoc(d) }, icon("download"), "Télécharger"))));
+}
+
+// ----- « À relire par moi » -----
+async function showReviewList() {
+  const r = await S.sb.from("documents").select("*").eq("status", "a_relire").eq("reviewer_email", S.me.email).order("updated_at", { ascending: false });
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.listMode = { title: "À relire par vous", docs: r.data || [] };
+  render();
+}
+
+// ----- Demandes d'accès -----
+async function requestAccess(target, role) {
+  const message = await ask({ title: role === "editor" ? "Demander à pouvoir modifier" : "Demander l'accès",
+    message: "Un administrateur recevra votre demande" + (target.name ? " pour « " + target.name + " »" : "") + ". Un mot pour expliquer (facultatif) :",
+    value: "", optional: true, placeholder: "Ex. : j'interviens au lycée Victor Hugo le 12 mars", okLabel: "Envoyer la demande" });
+  if (message === null || message === undefined) return;
+  const row = { [target.kind === "folder" ? "folder_id" : "document_id"]: target.id, message: message.trim() || null, role };
+  const r = await S.sb.from("access_requests").insert(row);
+  if (r.error && r.error.code === "23505") { S.notice = "Votre demande est déjà envoyée : un administrateur va la traiter."; return updateToasts(); }
+  if (r.error) { S.error = "Demande non envoyée : " + r.error.message; return updateToasts(); }
+  S.notice = "Demande envoyée. Vous aurez l'accès dès qu'un administrateur l'aura acceptée.";
+  S.myRequests = [...(S.myRequests || []), { ...row, status: "pending" }];
+  render();
+}
+function pendingRequests() { return (S.accessReqs || []).filter((r) => r.status === "pending"); }
+function reqTargetName(r) {
+  if (r.folder_id) return folderById(r.folder_id) ? folderPath(r.folder_id) : "Dossier supprimé";
+  const d = (S.allDocs || []).find((x) => x.id === r.document_id);
+  return d ? d.name : "Document";
+}
+function answerRequest(r, accept) {
+  run(accept ? "Accès accordé…" : "Demande refusée…", async () => {
+    if (accept) {
+      const col = r.folder_id ? "folder_id" : "document_id";
+      check(await S.sb.from("permissions").delete().eq("email", r.email).eq(col, r.folder_id || r.document_id));
+      check(await S.sb.from("permissions").insert({ email: r.email, [col]: r.folder_id || r.document_id, role: r.role || "viewer" }));
+    }
+    check(await S.sb.from("access_requests").update({ status: accept ? "accepted" : "refused", handled_by: S.me.email, handled_at: new Date().toISOString() }).eq("id", r.id));
+    return accept ? personName(r.email) + " a maintenant accès à « " + reqTargetName(r) + " »." : "Demande de " + personName(r.email) + " refusée.";
+  });
+}
+function requestsCard() {
+  const list = pendingRequests();
+  if (!S.me.is_admin || !list.length) return null;
+  return h("section", { class: "card req-card" },
+    h("h3", {}, icon("key"), plural(list.length, "demande") + " d'accès en attente"),
+    h("ul", { class: "req-list" }, list.map((r) => h("li", { class: "req" },
+      avatar(r.email),
+      h("div", { class: "grow" },
+        h("strong", {}, personName(r.email)), " demande ",
+        h("b", {}, r.role === "editor" ? "à modifier" : "à consulter"), " « ", reqTargetName(r), " »",
+        h("div", { class: "small muted" }, formatDate(r.created_at) + (r.message ? " · « " + r.message + " »" : ""))),
+      h("button", { class: "small primary", onclick: () => answerRequest(r, true) }, "Accepter"),
+      h("button", { class: "small ghost", onclick: () => answerRequest(r, false) }, "Refuser")))));
+}
+
+// ====================================================================
+// Lot 4 (page) : recherche dans le contenu, suivi des connexions,
+// double authentification, e-mails automatiques
+// ====================================================================
+const TEXT_MAX = 200000; // caractères gardés par document
+const libPdf = () => loadLib("pdfjs", async () => {
+  const m = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+  m.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  return m;
+});
+async function extractText(name, blob) {
+  const ext = extOf(name);
+  if (["txt", "md", "csv", "json", "html", "xml", "log"].includes(ext)) return await blob.text();
+  const buf = await blob.arrayBuffer();
+  if (ext === "docx") { const m = await libMammoth(); return (await m.extractRawText({ arrayBuffer: buf })).value; }
+  if (["xlsx", "xls", "ods"].includes(ext)) {
+    const X = await libXlsx(); const wb = X.read(buf, { type: "array" });
+    return wb.SheetNames.map((n) => n + "\n" + X.utils.sheet_to_csv(wb.Sheets[n])).join("\n\n");
+  }
+  if (ext === "pptx") {
+    const X = await libXlsx(); // l'outil ZIP de SheetJS lit aussi les diapositives
+    const zip = X.CFB.read(new Uint8Array(buf), { type: "array" });
+    return zip.FileIndex.filter((f) => /slides\/slide\d+\.xml$/.test(f.name)).map((f) =>
+      new TextDecoder().decode(f.content).replace(/<\/a:p>/g, "\n").replace(/<[^>]+>/g, "")).join("\n");
+  }
+  if (ext === "pdf") {
+    const pdf = await (await libPdf()).getDocument({ data: buf }).promise;
+    const out = [];
+    for (let i = 1; i <= Math.min(pdf.numPages, 60); i++) {
+      const c = await (await pdf.getPage(i)).getTextContent();
+      out.push(c.items.map((x) => x.str).join(" "));
+    }
+    return out.join("\n");
+  }
+  return null;
+}
+async function indexDoc(id, name, blob) {
+  if (!v9() || !blob || blob.size > 40 * 1024 * 1024) return false;
+  let text;
+  try { text = await extractText(name, blob); } catch (e) { console.warn("Indexation impossible", name, e); return false; }
+  if (text == null) return false;
+  const content = text.replace(/\s+/g, " ").trim().slice(0, TEXT_MAX);
+  const r = await S.sb.from("document_texts").upsert({ document_id: id, content, indexed_at: new Date().toISOString() });
+  return !r.error;
+}
+const INDEXABLE = new Set(["txt", "md", "csv", "json", "html", "xml", "log", "docx", "xlsx", "xls", "ods", "pptx", "pdf"]);
+async function indexAllDocs() {
+  const done = await S.sb.from("document_texts").select("document_id");
+  if (done.error) { S.error = done.error.message; return updateToasts(); }
+  const have = new Set((done.data || []).map((x) => x.document_id));
+  const todo = (S.allDocs || []).filter((d) => !have.has(d.id) && INDEXABLE.has(extOf(d.name)) && (+d.size_bytes || 0) < 40 * 1024 * 1024);
+  if (!todo.length) { S.notice = "Tous les documents sont déjà indexés."; return updateToasts(); }
+  let ok = 0;
+  for (let i = 0; i < todo.length; i++) {
+    S.busy = "Indexation du contenu : " + (i + 1) + " / " + todo.length + "…"; updateToasts();
+    const r = await S.sb.storage.from("documents").download(todo[i].storage_path);
+    if (!r.error && await indexDoc(todo[i].id, todo[i].name, r.data)) ok++;
+  }
+  S.busy = null;
+  S.notice = plural(ok, "document") + " indexé(s) : leur contenu est maintenant trouvable dans la recherche.";
+  render();
+}
+
+// ----- Suivi des connexions (admin) -----
+async function loadLogins() {
+  if (!S.me.is_admin || !v9() || S.logins) return;
+  const r = await S.sb.rpc("member_logins");
+  if (r.error) return;
+  S.logins = Object.fromEntries((r.data || []).map((x) => [x.email, x]));
+  render();
+}
+function loginBadge(email) {
+  const l = (S.logins || {})[email];
+  if (!l) return null;
+  if (!l.account_created) return h("span", { class: "badge mem-warn", title: "Invitation pas encore utilisée" }, "invitation en attente");
+  if (!l.last_sign_in) return h("span", { class: "badge", title: "Compte créé, jamais connecté(e)" }, "jamais connecté(e)");
+  const days = (Date.now() - new Date(l.last_sign_in)) / 864e5;
+  return h("span", { class: "badge" + (days > 90 ? " mem-warn" : ""), title: "Dernière connexion le " + formatDate(l.last_sign_in) },
+    days < 1 ? "connecté(e) aujourd'hui" : "vu(e) il y a " + Math.round(days) + " j");
+}
+
+// ----- Double authentification (TOTP) -----
+async function mfaState() {
+  const r = await S.sb.auth.mfa.listFactors();
+  if (r.error) return null;
+  return (r.data.totp || []).find((f) => f.status === "verified") || null;
+}
+// À la connexion : si un code est configuré, il faut le saisir avant d'entrer
+async function mfaGate() {
+  if (!S.sb.auth.mfa) return true;
+  const lvl = await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (lvl.error || !(lvl.data.nextLevel === "aal2" && lvl.data.currentLevel !== "aal2")) return true;
+  const factor = await mfaState();
+  if (!factor) return true;
+  return new Promise((resolve) => {
+    const err = h("p", { class: "error", hidden: true });
+    const code = h("input", { type: "text", inputMode: "numeric", autocomplete: "one-time-code", maxLength: 6, pattern: "[0-9]{6}", required: true,
+      placeholder: "123456", class: "mfa-code", "aria-label": "Code à 6 chiffres" });
+    const btn = h("button", { class: "primary" }, "Valider");
+    $app.replaceChildren(h("main", { class: "login" }, h("form", { class: "card stack login-card", onsubmit: async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      const r = await S.sb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.value.trim() });
+      btn.disabled = false;
+      if (r.error) { err.hidden = false; err.textContent = "Code incorrect ou expiré : réessayez avec le code affiché maintenant."; code.select(); return; }
+      resolve(true);
+    } },
+      h("h1", { class: "display" }, "Code de sécurité"),
+      h("p", {}, "Ouvrez votre application d'authentification (Google Authenticator, Microsoft Authenticator…) et saisissez le code à 6 chiffres « Les Curieuses »."),
+      code, err, btn,
+      h("button", { type: "button", class: "link small", onclick: async () => { await S.sb.auth.signOut(); location.reload(); } }, "Se déconnecter"))));
+    code.focus();
+  });
+}
+async function enrollMfa() {
+  const r = await S.sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Les Curieuses " + new Date().toISOString().slice(0, 10) });
+  if (r.error) { S.error = "Activation impossible : " + r.error.message + " (vérifiez que l'option MFA TOTP est active dans Supabase › Authentication › Multi-Factor)."; return updateToasts(); }
+  S.mfaEnroll = { id: r.data.id, qr: r.data.totp.qr_code, secret: r.data.totp.secret };
+  render();
+}
+async function confirmMfa(code) {
+  const E = S.mfaEnroll;
+  const r = await S.sb.auth.mfa.challengeAndVerify({ factorId: E.id, code: code.trim() });
+  if (r.error) { S.error = "Code incorrect : réessayez avec le code affiché maintenant."; return updateToasts(); }
+  S.mfaEnroll = null; S.mfaOn = true;
+  S.notice = "Double authentification activée : le code vous sera demandé à chaque connexion.";
+  render();
+}
+async function cancelMfaEnroll() {
+  if (S.mfaEnroll) await S.sb.auth.mfa.unenroll({ factorId: S.mfaEnroll.id });
+  S.mfaEnroll = null; render();
+}
+async function disableMfa() {
+  const f = await mfaState();
+  if (!f) return;
+  if (!await ask({ title: "Désactiver la double authentification ?", danger: true, okLabel: "Désactiver",
+    message: "Votre compte administrateur ne sera plus protégé que par le mot de passe." })) return;
+  const r = await S.sb.auth.mfa.unenroll({ factorId: f.id });
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.mfaOn = false; S.notice = "Double authentification désactivée."; render();
+}
+function mfaRow() {
+  if (!S.sb.auth.mfa) return null;
+  if (S.mfaOn === undefined) { S.mfaOn = null; mfaState().then((f) => { S.mfaOn = !!f; render(); }); }
+  const E = S.mfaEnroll;
+  if (E) {
+    const code = h("input", { type: "text", inputMode: "numeric", maxLength: 6, placeholder: "123456", class: "mfa-code", "aria-label": "Code à 6 chiffres" });
+    return h("div", { class: "mfa-box" },
+      h("p", {}, h("strong", {}, "1. "), "Scannez ce QR code avec une application d'authentification (Google Authenticator, Microsoft Authenticator, 2FAS…)."),
+      h("img", { src: E.qr, alt: "QR code de double authentification", width: 180, height: 180 }),
+      h("p", { class: "small muted" }, "Pas de caméra ? Saisissez cette clé : ", h("code", {}, E.secret)),
+      h("p", {}, h("strong", {}, "2. "), "Saisissez le code à 6 chiffres affiché :"),
+      h("div", { class: "row" }, code, h("button", { class: "small primary", onclick: () => confirmMfa(code.value) }, "Activer"),
+        h("button", { class: "small ghost", onclick: cancelMfaEnroll }, "Annuler")));
+  }
+  return actionRow("shield", "Double authentification",
+    S.mfaOn ? "Activée : un code à 6 chiffres vous est demandé à chaque connexion." : "Recommandé pour les administrateurs : un code sur votre téléphone en plus du mot de passe.",
+    S.mfaOn ? h("button", { class: "small danger", onclick: disableMfa }, "Désactiver")
+      : h("button", { class: "small primary", disabled: S.mfaOn === null, onclick: enrollMfa }, "Activer"));
+}
+
+// ----- E-mails automatiques (fonction serveur « invitation », facultative) -----
+async function autoInvite(emails) {
+  if (!emails.length || S.noMailServer) return false;
+  try {
+    const r = await S.sb.functions.invoke("invitation", { body: { emails, site: siteLink() } });
+    if (r.error) { S.noMailServer = true; return false; }
+    return true;
+  } catch { S.noMailServer = true; return false; }
+}
+
 // Icônes (tracés SVG fixes, aucune donnée utilisateur)
 const ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -6399,6 +7653,11 @@ const ICONS = {
   restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
   history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
   pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  comment: '<path d="M4 5h16v11H9l-5 4z"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
 };
 function icon(name) {
   const span = document.createElement("span");
@@ -6457,9 +7716,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -6536,6 +7795,7 @@ function docsView() {
     : "vous pouvez consulter et télécharger.";
   const parent = cur ? folderById(cur.parent_id) : null;
   const searching = S.search.trim().length >= 2;
+  const reqPending = (target) => (S.myRequests || []).some((r) => r.folder_id === target || r.document_id === target);
 
   const hero = recentMode
     ? h("section", { class: "hero reveal", style: rv() },
@@ -6553,20 +7813,28 @@ function docsView() {
     h("p", { class: "hero-summary" },
       h("strong", {}, plural(subfolders.length, "dossier") + " · " + plural(S.docs.length, "document")),
       S.docs.length ? " (" + formatSize(totalSize) + ")" : "", " — Ici, " + canDo),
-    S.me.is_admin && cur && accessSummary(cur));
+    S.me.is_admin && cur && accessSummary(cur),
+    !S.me.is_admin && cur && roleHere === "viewer" && v9() && h("div", { class: "row hero-req" },
+      reqPending(cur.id) ? h("span", { class: "badge" }, "Demande de modification envoyée")
+        : h("button", { class: "small", onclick: () => requestAccess({ kind: "folder", id: cur.id, name: cur.name }, "editor") }, icon("key"), "Demander à pouvoir déposer ici")));
 
   const searchInput = h("input", { id: "search", type: "search", placeholder: "Rechercher un document…",
-    "aria-label": "Rechercher un document", value: S.search, autocomplete: "off",
+    "aria-label": "Rechercher un document", value: S.search, autocomplete: "off", title: "Astuce : Ctrl+K pour tout rechercher, « #étiquette » pour une étiquette",
     oninput: (e) => setSearch(e.target.value),
     onkeydown: (e) => { if (e.key === "Escape" && S.search) { e.preventDefault(); setSearch(""); } } });
 
   const toolbar = h("div", { class: "toolbar reveal", style: rv() },
-    h("div", { class: "search" }, icon("search"), searchInput),
+    h("div", { class: "search" }, icon("search"), searchInput, h("button", { class: "kbd-hint", title: "Recherche universelle", onclick: openPalette }, "Ctrl K")),
     h("div", { class: "actions" },
+      v9() && (S.home ? S.home.review.length : 0) > 0 && h("button", { class: "review-btn", onclick: showReviewList }, icon("eye"), "À relire par moi", h("span", { class: "det-n" }, S.home.review.length)),
+      cur && h("button", { title: "Télécharger tout le dossier (sous-dossiers compris) en un fichier ZIP", onclick: () => zipFolder(cur) }, icon("download"), "Tout télécharger"),
+      cur && favButton("folder", cur),
       cur && h("button", { title: "Copier l'adresse directe de ce dossier", onclick: (e) => copyText(itemLink(cur.id), e.currentTarget) },
         icon("link"), "Copier le lien"),
       canNewFolder && h("button", { onclick: newFolder }, icon("folderPlus"), "Nouveau dossier"),
       canUpload && !S.needsMigration && h("button", { onclick: () => dirInput.click() }, icon("folderUp"), "Déposer un dossier"),
+      canUpload && h("button", { onclick: openNewDoc }, icon("plus"), "Nouveau document"),
+      canUpload && isTouch() && h("button", { onclick: takePhoto }, icon("camera"), "Photo"),
       canUpload && h("button", { class: "primary", onclick: pickFiles }, icon("upload"), "Déposer des fichiers"),
       fileInput, dirInput));
 
@@ -6586,6 +7854,7 @@ function docsView() {
         h("div", { class: "fcard-bottom" },
           h("span", { class: "fcard-meta" }, n ? n + " sous-dossier" + (n > 1 ? "s" : "") : "Dossier"),
           h("span", { class: "fcard-tools" },
+            favButton("folder", f, stop),
             S.me.is_admin && h("button", { class: "icon", title: "Partager", "aria-label": "Partager " + f.name, onclick: stop(() => {
               S.share = { kind: "folder", id: f.id, name: f.name };
               render();
@@ -6608,21 +7877,29 @@ function docsView() {
   const docTable = (list, withLocation, keepOrder) => h("div", { class: "table-wrap" },
     h("table", { class: "docs" },
       h("thead", {}, h("tr", {},
+        h("th", { class: "sel-col" }, h("input", { type: "checkbox", "aria-label": "Tout sélectionner",
+          checked: list.length > 0 && list.every((d) => docSel().has(d.id)),
+          onchange: (e) => { list.forEach((d) => e.target.checked ? docSel().set(d.id, d) : docSel().delete(d.id)); render(); } })),
         h("th", { class: "num" }, "N°"), sortTh("name", "Nom"), h("th", { class: "edit-col" }, "Modification"), sortTh("size", "Taille", "hide-sm hide-md"),
         sortTh("date", "Ajouté le", "hide-sm"), h("th", { class: "hide-sm hide-md" }, "Par"), h("th", {}))),
-      h("tbody", {}, (keepOrder ? list : list.slice().sort(sorters[S.sort])).map((d, i) => docRow(d, i, withLocation)))));
+      h("tbody", {}, ((sorted) => sorted.map((d, i) => docRow(d, i, withLocation, sorted)))(keepOrder ? list : list.slice().sort(sorters[S.sort])))));
 
-  const docRow = (d, i, withLocation) => {
+  const docRow = (d, i, withLocation, list) => {
     const role = docRole(d);
     const kind = fileKind(d.name);
-    return h("tr", { class: "reveal" + (d.id === S.highlight ? " flash" : ""), style: rv(),
+    const thumb = (S.thumbs || {})[d.id];
+    return h("tr", { class: "reveal" + (d.id === S.highlight ? " flash" : "") + (docSel().has(d.id) ? " selected" : ""), style: rv(),
       ...dragSource({ kind: "document", id: d.id, name: d.name, from: d.folder_id || null }) },
+      h("td", { class: "sel-col" }, h("input", { type: "checkbox", checked: docSel().has(d.id), "aria-label": "Sélectionner " + d.name, onchange: () => toggleDocSel(d) })),
       h("td", { class: "num" }, pad2(i + 1)),
       h("td", {},
         h("div", { class: "file" },
-          h("span", { class: "file-icon", style: "background:" + kind.color }, kind.label),
+          thumb ? h("img", { class: "file-thumb", src: thumb, alt: "", loading: "lazy" })
+            : h("span", { class: "file-icon", style: "background:" + kind.color }, kind.label),
           h("div", { class: "file-name" },
-            h("button", { class: "link", title: "Ouvrir", onclick: () => openDoc(d) }, d.name),
+            h("button", { class: "link", title: "Aperçu", onclick: () => openPreview(d, list) }, d.name),
+            (d.status || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, statusBadge(d), tagChips(d)),
+            d.snippet && h("span", { class: "snippet" }, "… " + d.snippet.trim() + " …"),
             withLocation && h("button", { class: "link loc", title: "Ouvrir le dossier", onclick: () => openFolder(d.folder_id || null) },
               "Dans : " + (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil")),
             h("span", { class: "file-meta" }, formatSize(d.size_bytes) + " · " + formatDate(d.created_at))),
@@ -6645,6 +7922,8 @@ function docsView() {
             S.share = { kind: "document", id: d.id, name: d.name, folderId: d.folder_id };
             render();
           } }, icon("share")),
+          favButton("document", d),
+          v9() && h("button", { class: "icon", title: "Commentaires, statut et étiquettes", "aria-label": "Détails de " + d.name, onclick: () => openDetails(d) }, icon("comment")),
           v8() && h("button", { class: "icon", title: "Historique et versions", "aria-label": "Historique de " + d.name, onclick: () => openHistory(d) }, icon("history")),
           role === "editor" && h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer", onclick: () => renameDoc(d) }, icon("pencil")),
           role === "editor" && h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer", onclick: () => deleteDoc(d) }, icon("trash")))));
@@ -6698,9 +7977,21 @@ function docsView() {
     h("div", { class: "drop-overlay" }, h("span", { class: "drop-big" }, "Déposez."), h("span", {}, "Fichiers et dossiers acceptés")),
     migrationBanner(),
     guideCard(),
+    S.lockedFolder && h("section", { class: "card req-card" },
+      h("h3", {}, icon("key"), "Ce dossier ne vous est pas (encore) partagé"),
+      h("p", { class: "small" }, "Le lien que vous avez ouvert mène à un dossier auquel vous n'avez pas accès. Vous pouvez demander l'accès à un administrateur."),
+      h("div", { class: "row" },
+        reqPending(S.lockedFolder) ? h("span", { class: "badge" }, "Demande envoyée")
+          : h("button", { class: "primary small", onclick: () => requestAccess({ kind: "folder", id: S.lockedFolder, name: "" }, "viewer") }, "Demander l'accès"),
+        h("button", { class: "small ghost", onclick: () => { S.lockedFolder = null; render(); } }, "Fermer"))),
+    !cur && !searching && !recentMode && S.me.is_admin && requestsCard(),
     hero,
     toolbar,
-    searching ? searchBlock : recentMode ? (
+    docBulkBar(),
+    S.listMode ? [
+      h("div", { class: "section-label" }, h("span", {}, "— " + S.listMode.title), h("button", { class: "link small", onclick: () => { S.listMode = null; render(); } }, "Fermer ✕")),
+      S.listMode.docs.length ? docTable(S.listMode.docs, true, true) : h("div", { class: "empty" }, "Rien à relire pour l'instant."),
+    ] : searching ? searchBlock : recentMode ? (
       (S.recentAll || []).length === 0
         ? h("div", { class: "empty reveal", style: rv() }, "Aucun document pour l'instant.")
         : docTable(S.recentAll.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), true, true)
@@ -6708,6 +7999,7 @@ function docsView() {
       !cur && S.me.is_admin && S.docs.length > 0 && h("p", { class: "info small" }, icon("info"),
         h("span", {}, "Les documents posés ici, à l'accueil, ne sont visibles que par les administrateurs, " +
           "sauf si vous leur donnez un accès (icône « Partager » sur le document, ou onglet Autorisations).")),
+      !cur && homePanel(),
       folderGrid,
       !cur && S.recent.length > 0 && [
         h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "— Ajouts récents"),
@@ -7025,6 +8317,7 @@ function usersView() {
       h("span", { class: "spacer" }),
       h("button", { class: "primary", onclick: scrollToInvite }, icon("plus"), "Inviter")),
     needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
+    requestsCard(),
     !siteLink() && h("p", { class: "info small" }, icon("info"),
       h("span", {}, "Le site n'a pas encore d'adresse en ligne : les invitations demanderont d'ouvrir un fichier joint. ",
         h("button", { class: "link small", onclick: () => setView("settings") }, "Régler l'adresse dans Paramètres"))),
@@ -7054,7 +8347,8 @@ function usersView() {
             m.is_admin && h("span", { class: "badge admin" }, "admin"),
             !m.is_admin && poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name)),
             !access && h("span", { class: "badge mem-warn" }, "sans accès"),
-            isNewMember(m) && h("span", { class: "badge mem-new" }, "nouveau")),
+            isNewMember(m) && h("span", { class: "badge mem-new" }, "nouveau"),
+            loginBadge(m.email)),
           h("span", { class: "mem-stat small muted" }, a ? plural(a.n, "dépôt") + " · dernier le " + formatDate(a.last) : "aucun dépôt"),
           h("span", { class: "mem-chev" }, icon("chevron")))),
       open && memberDetail(m, isMe));
@@ -7186,7 +8480,7 @@ function dbMaintenanceCard() {
     h("summary", {}, "Maintenance de la base (avancé)"),
     h("p", { class: "small" },
       needsUpdate()
-        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : certaines fonctions (sous-dossiers, pôles, versions, corbeille, journal d'activité) ne sont pas encore activées. ")
+        ? h("strong", { style: "color:var(--danger)" }, "Mise à jour nécessaire : certaines fonctions (sous-dossiers, pôles, versions, corbeille, journal, favoris, commentaires, statuts, demandes d'accès, recherche dans le contenu) ne sont pas encore activées. ")
         : h("span", { class: "muted" }, "Votre base est à jour. "),
       "Copiez le script, collez-le dans Supabase › SQL Editor (après avoir tout effacé), cliquez sur Run, " +
       "puis rechargez cette page avec Ctrl+F5. Vos dossiers, documents et utilisateurs sont conservés ; " +
@@ -7196,7 +8490,10 @@ function dbMaintenanceCard() {
       h("a", { class: "small", href: "https://supabase.com/dashboard/project/_/sql/new", target: "_blank", rel: "noopener" },
         "Ouvrir SQL Editor dans Supabase")),
     h("details", {}, h("summary", { class: "muted small" }, "Voir le script"),
-      h("textarea", { rows: 10, readOnly: true, value: sql })));
+      h("textarea", { rows: 10, readOnly: true, value: sql })),
+    v9() && h("div", { class: "row" },
+      h("button", { class: "small", onclick: indexAllDocs }, icon("search"), "Indexer le contenu des documents existants"),
+      h("span", { class: "small muted" }, "À faire une fois : rend le texte des Word, Excel, PowerPoint et PDF déjà déposés trouvable dans la recherche.")));
 }
 
 function renderLoading() {
