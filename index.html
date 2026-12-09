@@ -692,6 +692,98 @@
     .login-dot { top: 70px; right: 18%; width: 26px; height: 26px; }
     h1 { font-size: 1.9rem; }
   }
+  /* ---------- Onglet Paramètres ---------- */
+  .settings .set-head { margin-bottom: 1.6rem; }
+  .settings .set-head h1 { margin-bottom: .3rem; }
+  .set-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+  .set-nav { position: sticky; top: 96px; display: flex; flex-direction: column; gap: .15rem; background: var(--white);
+    border: 1px solid var(--line); border-radius: var(--r); padding: .6rem; box-shadow: var(--shadow); }
+  .set-nav a { display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem; border-radius: var(--r-sm); color: var(--violet);
+    text-decoration: none; font-weight: 500; font-size: .92rem; transition: background .15s; }
+  .set-nav a .grow { min-width: 0; }
+  .set-nav a:hover { background: var(--violet-mist); }
+  .set-nav a.on { background: var(--violet-pale); font-weight: 600; }
+  .set-nav-count { min-width: 1.5rem; padding: .05rem .45rem; border-radius: 999px; background: var(--danger); color: #fff; font-size: .72rem; font-weight: 700; text-align: center; }
+  .set-nav-count.ok { background: #1f9d55; }
+  .set-main { min-width: 0; }
+  .set-sec { scroll-margin-top: 96px; }
+  .set-sec > .card { margin-bottom: 1rem; }
+  .set-sec-head p { margin: .1rem 0 0; max-width: 80ch; }
+  .set-sec h3 { margin: .2rem 0 .6rem; }
+  .set-list .grow, .set-action .grow, .set-me .grow, .set-cmd .grow { min-width: 0; }
+  /* Vue d'ensemble */
+  .set-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+  .set-stat { display: flex; flex-direction: column; padding: 1rem 1.1rem; border-radius: var(--r-sm); background: var(--violet-mist); border: 1px solid var(--line); }
+  .set-stat strong { font: 400 2rem/1.1 var(--serif); color: var(--violet); }
+  .set-stat span { font-weight: 600; color: var(--violet); font-size: .9rem; }
+  .set-stat small { font-size: .78rem; }
+  .set-meter { display: flex; height: 12px; border-radius: 999px; background: var(--violet-mist); overflow: hidden; border: 1px solid var(--line); margin-top: .4rem; }
+  .set-meter span { height: 100%; }
+  .set-meter.warn { border-color: var(--danger); }
+  .set-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: .4rem; }
+  .set-panel { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 1rem 1.1rem; background: var(--cream); }
+  .set-bars { display: flex; align-items: stretch; gap: 4px; height: 120px; padding-top: 1rem; }
+  .set-bar { flex: 1; display: flex; align-items: flex-end; }
+  .set-bar > span { position: relative; width: 100%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: linear-gradient(var(--violet-2), var(--violet)); }
+  .set-bar:last-child > span { background: linear-gradient(var(--gold), #d4ad24); }
+  .set-bar i { position: absolute; top: -1.15rem; left: 0; right: 0; text-align: center; font-style: normal; font-size: .7rem; color: var(--muted); }
+  .set-bars-axis { display: flex; justify-content: space-between; margin-top: .3rem; font-size: .74rem; }
+  .set-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .45rem; }
+  .set-list li { display: flex; align-items: center; gap: .55rem; font-size: .88rem; }
+  .set-list .avatar { width: 28px; height: 28px; font-size: .68rem; flex: none; }
+  .set-swatch { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+  /* Bilan de santé */
+  .set-score { display: flex; align-items: center; gap: 1.2rem; padding: .4rem 0 .6rem; }
+  .set-score p { margin: .1rem 0 0; }
+  .set-ring { --p: 0; width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: radial-gradient(closest-side, var(--white) 76%, transparent 77%), conic-gradient(#1f9d55 calc(var(--p) * 1%), var(--rose-pale) 0); }
+  .set-ring strong { font: 400 1.35rem/1 var(--serif); color: var(--violet); }
+  .set-checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+  .set-checks > li { display: flex; align-items: flex-start; gap: .8rem; padding: .7rem .9rem; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--white); }
+  .set-checks > li .grow { min-width: 0; }
+  .set-checks > li p { margin: .15rem 0 0; }
+  .set-checks details { margin-top: .3rem; }
+  .set-checks details summary { cursor: pointer; color: var(--violet-2); }
+  .set-checks details ul { margin: .3rem 0 0; padding-left: 1.2rem; color: var(--text); }
+  .set-check-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: .85rem; color: #fff; }
+  .set-checks .ok { background: var(--cream); }
+  .set-checks .ok .set-check-dot { background: #1f9d55; }
+  .set-checks .ok strong { font-weight: 500; color: var(--muted); }
+  .set-checks .bad { border-color: var(--rose); background: var(--rose-pale); }
+  .set-checks .bad .set-check-dot { background: var(--danger); }
+  .set-checks .warn { border-color: #f0dc8c; background: var(--gold-pale); }
+  .set-checks .warn .set-check-dot { background: #c9a227; }
+  .set-checks .info .set-check-dot { background: #8a8fa3; font-family: Georgia, serif; font-style: italic; }
+  /* Site & invitations */
+  .set-site { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
+  .set-url { font-size: .92rem; padding: .3rem .6rem; }
+  .set-qr { width: 170px; flex: none; display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .7rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--white); text-align: center; }
+  .set-qr svg { width: 140px; height: 140px; display: block; }
+  .set-invite summary { cursor: pointer; color: var(--violet-2); font-weight: 500; font-size: .9rem; }
+  .set-invite textarea { width: 100%; margin: .5rem 0; font-size: .84rem; border: 1px solid var(--line); border-radius: var(--r-sm); padding: .6rem; background: var(--cream); resize: vertical; }
+  /* Actions (sauvegarde, compte) */
+  .set-actions { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .set-action { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; background: var(--white); }
+  .set-action + .set-action { border-top: 1px solid var(--line); }
+  .set-action p { margin: .1rem 0 0; }
+  .set-action-ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--violet-mist); color: var(--violet); flex: none; }
+  .set-backup-state { padding: .6rem .9rem; border-radius: var(--r-sm); font-size: .88rem; }
+  .set-backup-state.ok { background: #e7f6ee; color: #17703d; }
+  .set-backup-state.warn { background: var(--gold-pale); color: #7a5f08; }
+  /* Synchronisation */
+  .set-cmds { display: flex; flex-direction: column; gap: .4rem; }
+  .set-cmd { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .45rem .6rem; border-radius: var(--r-sm); background: var(--cream); border: 1px solid var(--line); }
+  .set-cmd code { background: var(--violet); color: #fff; padding: .25rem .55rem; font-size: .8rem; }
+  /* Mon compte */
+  .set-me { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+  .set-me .avatar { width: 52px; height: 52px; font-size: 1rem; }
+  .set-me .badge { margin-left: 0; }
+  .set-me-name { font: 400 1.3rem/1.2 var(--serif); color: var(--violet); }
+  @media (max-width: 900px) {
+    .set-layout { grid-template-columns: 1fr; }
+    .set-nav { position: static; flex-direction: row; overflow-x: auto; }
+    .set-nav a { white-space: nowrap; }
+  }
 </style>
 </head>
 <body>
@@ -1901,7 +1993,7 @@ async function loadData() {
   if (S.me.is_admin) {
     const [m, d] = await Promise.all([
       sb.from("members").select("*").order("email"),
-      sb.from("documents").select("id, name, folder_id, created_at"),
+      sb.from("documents").select("id, name, folder_id, created_at, size_bytes, uploaded_by_email, storage_path"),
     ]);
     S.members = check(m) || [];
     S.allDocs = check(d) || [];
@@ -4817,41 +4909,457 @@ function gradesView() {
 }
 
 // ====================================================================
-// Onglet Paramètres : lien du site, mise en ligne, maintenance
+// Onglet Paramètres : tableau de bord, bilan de santé, site & invitations,
+// exports et sauvegarde, synchronisation, compte, maintenance
 // ====================================================================
+const SET_SECTIONS = [
+  ["set-overview", "Vue d'ensemble", "home"],
+  ["set-health", "Bilan de santé", "shield"],
+  ["set-site", "Site & invitations", "link"],
+  ["set-backup", "Exports & sauvegarde", "download"],
+  ["set-sync", "Synchronisation OneDrive", "clock"],
+  ["set-account", "Mon compte", "key"],
+  ["set-maint", "Maintenance", "gear"],
+];
+const STORAGE_QUOTA = 1024 * 1024 * 1024; // 1 Go : stockage inclus dans l'offre gratuite Supabase
+const BIG_FILE = 25 * 1024 * 1024;
+const BACKUP_KEY = "depot-documents-derniere-sauvegarde";
+
 function settingsView() {
+  const health = settingsHealth();
+  const issues = health.filter((x) => !x.ok && x.level !== "info").length;
+  const nav = h("nav", { class: "set-nav", "aria-label": "Sections des paramètres" },
+    SET_SECTIONS.map(([id, label, ic]) => h("a", { href: "#" + id, "data-target": id,
+      onclick: (e) => { e.preventDefault(); scrollToSection(id); } },
+      icon(ic), h("span", { class: "grow" }, label),
+      id === "set-health" && h("span", { class: "set-nav-count" + (issues ? "" : " ok") }, issues ? String(issues) : "✓"))));
+
+  const main = h("div", { class: "set-main" },
+    needsUpdate() && h("div", {}, migrationBanner()),
+    overviewSection(), healthSection(health), siteSection(), backupSection(), syncSection(), accountSection(),
+    h("section", { class: "set-sec", id: "set-maint" }, dbMaintenanceCard()));
+  // Surligne dans le menu la section visible
+  setTimeout(() => {
+    const links = [...nav.querySelectorAll("a")];
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.dataset.target === e.target.id));
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    main.querySelectorAll(".set-sec").forEach((s) => io.observe(s));
+  });
+  return h("main", { class: "page settings" },
+    h("div", { class: "set-head" },
+      h("h1", {}, "Paramètres"),
+      h("p", { class: "muted" }, "Le poste de pilotage de l'espace : état, vérifications, partage, sauvegardes et compte.")),
+    h("div", { class: "set-layout" }, nav, main));
+}
+function scrollToSection(id) {
+  const t = document.getElementById(id);
+  if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function setSection(id, title, sub, ...body) {
+  return h("section", { class: "set-sec card stack", id },
+    h("div", { class: "set-sec-head" }, h("h2", {}, title), sub && h("p", { class: "muted small" }, sub)), body);
+}
+
+// ----- Vue d'ensemble -----
+function overviewSection() {
+  const docs = S.allDocs;
+  const used = docs.reduce((s, d) => s + (+d.size_bytes || 0), 0);
+  const pct = Math.min(100, used / STORAGE_QUOTA * 100);
+  const admins = S.members.filter((m) => m.is_admin).length;
+  const week = Date.now() - 7 * 864e5;
+  const newDocs = docs.filter((d) => new Date(d.created_at).getTime() > week).length;
+  const stat = (n, label, sub) => h("div", { class: "set-stat" }, h("strong", {}, n), h("span", {}, label), sub && h("small", { class: "muted" }, sub));
+
+  // Dépôts des 12 dernières semaines
+  const W = 12, now = new Date();
+  const weeks = Array.from({ length: W }, () => 0);
+  for (const d of docs) {
+    const k = Math.floor((now - new Date(d.created_at)) / (7 * 864e5));
+    if (k >= 0 && k < W) weeks[W - 1 - k]++;
+  }
+  const maxW = Math.max(1, ...weeks);
+
+  // Répartition par type (place occupée)
+  const byKind = {};
+  for (const d of docs) {
+    const k = fileKind(d.name);
+    const e = byKind[k.label] ??= { ...k, size: 0, n: 0 };
+    e.size += +d.size_bytes || 0; e.n++;
+  }
+  const kinds = Object.values(byKind).sort((a, b) => b.size - a.size).slice(0, 7);
+
+  // Personnes qui déposent le plus
+  const byWho = {};
+  for (const d of docs) if (d.uploaded_by_email) byWho[d.uploaded_by_email] = (byWho[d.uploaded_by_email] || 0) + 1;
+  const top = Object.entries(byWho).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  return setSection("set-overview", "Vue d'ensemble", null,
+    h("div", { class: "set-stats" },
+      stat(docs.length, docs.length > 1 ? "documents" : "document", newDocs ? "+" + newDocs + " cette semaine" : "aucun cette semaine"),
+      stat(S.folders.length, S.folders.length > 1 ? "dossiers" : "dossier"),
+      stat(S.members.length, S.members.length > 1 ? "membres" : "membre", "dont " + plural(admins, "admin")),
+      stat(S.poles.length, S.poles.length > 1 ? "pôles" : "pôle"),
+      stat(formatSize(used), "utilisés", (pct < 10 ? pct.toFixed(1) : Math.round(pct)) + " % de 1 Go")),
+    h("div", { class: "set-meter" + (pct > 80 ? " warn" : ""), role: "meter", "aria-valuemin": 0, "aria-valuemax": 100,
+      "aria-valuenow": Math.round(pct), "aria-label": "Espace de stockage utilisé" },
+      kinds.map((k) => h("span", { style: "width:" + Math.max(.4, k.size / STORAGE_QUOTA * 100) + "%;background:" + k.color,
+        title: k.label + " · " + formatSize(k.size) }))),
+    h("p", { class: "small muted" }, "Repère : 1 Go de stockage est inclus dans l'offre gratuite Supabase. Chaque fichier est limité à 50 Mo."),
+    h("div", { class: "set-grid3" },
+      h("div", { class: "set-panel" },
+        h("h3", {}, "Dépôts, 12 dernières semaines"),
+        h("div", { class: "set-bars" }, weeks.map((n, i) => h("span", { class: "set-bar",
+          title: (i === W - 1 ? "Cette semaine" : "Il y a " + plural(W - 1 - i, "semaine")) + " : " + plural(n, "document") },
+          h("span", { style: "height:" + (n / maxW * 100) + "%" }, n ? h("i", {}, n) : "")))),
+        h("div", { class: "set-bars-axis small muted" }, h("span", {}, "il y a 3 mois"), h("span", {}, "cette semaine"))),
+      h("div", { class: "set-panel" },
+        h("h3", {}, "Place par type de fichier"),
+        kinds.length ? h("ul", { class: "set-list" }, kinds.map((k) => h("li", {},
+          h("span", { class: "set-swatch", style: "background:" + k.color }),
+          h("span", { class: "grow" }, k.label + " · " + plural(k.n, "fichier")),
+          h("span", { class: "muted" }, formatSize(k.size)))))
+          : h("p", { class: "muted small" }, "Aucun document pour l'instant.")),
+      h("div", { class: "set-panel" },
+        h("h3", {}, "Contributions"),
+        top.length ? h("ul", { class: "set-list" }, top.map(([email, n]) => h("li", {},
+          avatar(email), h("span", { class: "grow" }, personName(email)), h("span", { class: "muted" }, plural(n, "dépôt")))))
+          : h("p", { class: "muted small" }, "Aucun dépôt pour l'instant."))));
+}
+
+// ----- Bilan de santé : vérifications automatiques + raccourci pour corriger -----
+function settingsHealth() {
+  const out = [];
+  const go = (view, label) => ({ label, fn: () => setView(view) });
+  const jump = (id, label) => ({ label, fn: () => scrollToSection(id) });
+  out.push(needsUpdate()
+    ? { ok: false, title: "La base doit être mise à jour", detail: "Certaines fonctions (sous-dossiers, grades, pôles) ne sont pas actives.",
+        action: jump("set-maint", "Voir la maintenance") }
+    : { ok: true, title: "Base à jour" });
+  const link = siteLink();
+  out.push(link && /^https?:/.test(link)
+    ? { ok: true, title: "Adresse du site configurée" }
+    : { ok: false, title: "Pas d'adresse de site", detail: "Les invitations ne contiendront pas de lien direct.", action: jump("set-site", "Régler") });
+
+  // Membres qui ne voient rien
+  const hasAccess = (m) => m.is_admin || S.perms.some((p) => p.email === m.email || (!!p.grade && p.grade === m.grade) ||
+    (!!p.pole_id && S.memberPoles.some((x) => x.email === m.email && x.pole_id === p.pole_id)));
+  const blind = S.members.filter((m) => !hasAccess(m));
+  out.push(blind.length
+    ? { ok: false, title: plural(blind.length, "membre") + " sans aucun accès", detail: "Ces personnes se connectent sur un espace vide.",
+        items: blind.map((m) => personName(m.email) + " · " + m.email), action: go("users", "Ouvrir Membres") }
+    : { ok: true, title: "Chaque membre a accès à au moins un élément" });
+
+  // Dossiers visibles seulement par les admins (aucun accès dessus, au-dessus ni en dessous)
+  const permFolders = new Set(S.perms.filter((p) => p.folder_id).map((p) => p.folder_id));
+  const permDocFolders = new Set(S.perms.filter((p) => p.document_id).map((p) => (S.allDocs.find((d) => d.id === p.document_id) || {}).folder_id));
+  const hidden = S.folders.filter((f) => !ancestors(f.id).some((a) => permFolders.has(a.id)) &&
+    !subtreeIds(f.id).some((id) => permFolders.has(id) || permDocFolders.has(id)));
+  const hiddenTop = hidden.filter((f) => !f.parent_id || !hidden.some((x) => x.id === f.parent_id));
+  out.push(hiddenTop.length
+    ? { ok: false, level: "warn", title: plural(hiddenTop.length, "dossier") + " visible" + (hiddenTop.length > 1 ? "s" : "") + " seulement par les admins",
+        detail: "Normal pour un dossier privé ; sinon, pensez à le partager.",
+        items: hiddenTop.map((f) => folderPath(f.id)), action: go("grades", "Ouvrir Autorisations") }
+    : { ok: true, title: "Tous les dossiers sont partagés" });
+
+  // Pôles sans membre
+  if (!S.noPoles) {
+    const emptyPoles = S.poles.filter((p) => !S.memberPoles.some((x) => x.pole_id === p.id));
+    out.push(emptyPoles.length
+      ? { ok: false, level: "warn", title: plural(emptyPoles.length, "pôle") + " sans membre", items: emptyPoles.map((p) => p.name), action: go("users", "Ouvrir Membres") }
+      : { ok: true, title: "Chaque pôle a des membres" });
+  }
+
+  // Doublons (même nom, même taille)
+  const groups = {};
+  for (const d of S.allDocs) (groups[d.name.toLowerCase() + "|" + d.size_bytes] ??= []).push(d);
+  const dups = Object.values(groups).filter((g) => g.length > 1);
+  out.push(dups.length
+    ? { ok: false, level: "info", title: plural(dups.length, "fichier") + " en double", detail: "Même nom et même taille à plusieurs endroits : de la place à libérer.",
+        items: dups.map((g) => g[0].name + " — " + g.map((d) => d.folder_id ? folderPath(d.folder_id) : "racine").join(" ; ")) }
+    : { ok: true, title: "Aucun doublon" });
+
+  // Gros fichiers
+  const big = S.allDocs.filter((d) => +d.size_bytes > BIG_FILE).sort((a, b) => b.size_bytes - a.size_bytes);
+  out.push(big.length
+    ? { ok: false, level: "info", title: plural(big.length, "fichier") + " de plus de 25 Mo", items: big.map((d) => d.name + " · " + formatSize(+d.size_bytes)) }
+    : { ok: true, title: "Pas de fichier très lourd" });
+
+  // Dossiers vides
+  const emptyF = S.folders.filter((f) => !S.folders.some((x) => x.parent_id === f.id) && !S.allDocs.some((d) => d.folder_id === f.id));
+  out.push(emptyF.length
+    ? { ok: false, level: "info", title: plural(emptyF.length, "dossier") + " vide" + (emptyF.length > 1 ? "s" : ""), items: emptyF.map((f) => folderPath(f.id)) }
+    : { ok: true, title: "Aucun dossier vide" });
+
+  // Sauvegarde récente
+  const last = lastBackup();
+  const days = last ? Math.floor((Date.now() - new Date(last)) / 864e5) : null;
+  out.push(days != null && days <= 30
+    ? { ok: true, title: "Sauvegarde de moins d'un mois" }
+    : { ok: false, level: "warn", title: days == null ? "Aucune sauvegarde depuis ce navigateur" : "Dernière sauvegarde il y a " + plural(days, "jour"),
+        action: jump("set-backup", "Sauvegarder") });
+  return out;
+}
+
+function healthSection(list) {
+  const okN = list.filter((x) => x.ok).length;
+  const score = Math.round(okN / list.length * 100);
+  const rank = (x) => x.ok ? 3 : x.level === "info" ? 2 : x.level === "warn" ? 1 : 0;
+  const sorted = [...list].sort((a, b) => rank(a) - rank(b));
+  return setSection("set-health", "Bilan de santé", "Vérifié automatiquement à chaque ouverture de cet onglet.",
+    h("div", { class: "set-score" },
+      h("div", { class: "set-ring", style: "--p:" + score }, h("strong", {}, okN + "/" + list.length)),
+      h("div", {},
+        h("strong", {}, score === 100 ? "Tout est en ordre." : score >= 70 ? "Presque parfait." : "Quelques points à regarder."),
+        h("p", { class: "muted small" }, "Rouge : à corriger. Jaune : à vérifier. Gris : simple suggestion."))),
+    h("ul", { class: "set-checks" }, sorted.map((x) => h("li", { class: x.ok ? "ok" : x.level || "bad" },
+      h("span", { class: "set-check-dot" }, x.ok ? "✓" : x.level === "info" ? "i" : "!"),
+      h("div", { class: "grow" },
+        h("strong", {}, x.title),
+        x.detail && h("p", { class: "small muted" }, x.detail),
+        x.items && x.items.length > 0 && h("details", { class: "small" }, h("summary", {}, "Voir le détail (" + x.items.length + ")"),
+          h("ul", {}, x.items.slice(0, 30).map((t) => h("li", {}, t)), x.items.length > 30 && h("li", { class: "muted" }, "…")))),
+      x.action && h("button", { class: "small", onclick: x.action.fn }, x.action.label)))));
+}
+
+// ----- Site & invitations -----
+const libQr = () => loadLib("qrcode", () => new Promise((ok, ko) => {
+  if (window.qrcode) return ok(window.qrcode);
+  const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+  sc.onload = () => ok(window.qrcode);
+  sc.onerror = () => { sc.remove(); ko(new Error("qrcode")); };
+  document.head.append(sc);
+}));
+function qrSvg(qrcode, url, cell) {
+  const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+  return qr.createSvgTag({ cellSize: cell, margin: 2, scalable: true });
+}
+function qrBox(url) {
+  const box = h("div", { class: "set-qr" }, h("span", { class: "muted small" }, "QR code…"));
+  libQr().then((qrcode) => { box.innerHTML = qrSvg(qrcode, url, 5); box.append(h("small", { class: "muted" }, "Scannez pour ouvrir le site")); })
+    .catch(() => box.replaceChildren(h("span", { class: "muted small" }, "QR code indisponible hors connexion.")));
+  return box;
+}
+function printPoster(url) {
+  libQr().then((qrcode) => {
+    const w = window.open("", "_blank");
+    if (!w) { S.error = "Autorisez les fenêtres pop-up pour imprimer l'affiche."; return updateToasts(); }
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Affiche — Espace documents</title>' +
+      '<style>body{font-family:Georgia,serif;text-align:center;color:#2D1B69;padding:3rem}h1{font-size:2.6rem;margin:.2rem}' +
+      'p{font-family:"Segoe UI",sans-serif;color:#555}svg{width:320px;height:320px;margin:1.5rem auto;display:block}</style>' +
+      "<p><em>Les</em> Curieuses</p><h1>Espace documents</h1>" + qrSvg(qrcode, url, 8) +
+      "<p>Scannez pour ouvrir l'espace, puis connectez-vous avec votre adresse.</p><p><small></small></p>");
+    w.document.querySelector("small").textContent = url;
+    w.document.close();
+    setTimeout(() => w.print(), 300);
+  }).catch((e) => { S.error = e.message || String(e); updateToasts(); });
+}
+
+function siteSection() {
   const link = siteLink();
   const linkInput = h("input", { type: "url", class: "grow", placeholder: "https://mon-depot.netlify.app", value: link || "" });
-  return h("main", { class: "page" },
-    h("h1", {}, "Paramètres"),
-    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
-    h("section", { class: "card stack" },
-      h("h2", {}, "Adresse du site"),
-      SITE_URL
-        ? [
-            h("p", { class: "muted small" }, "C'est l'adresse envoyée dans les invitations et les liens copiés. Elle est inscrite dans le fichier du site."),
-            h("div", { class: "row" }, h("code", {}, SITE_URL), h("span", { class: "spacer" }),
+  const msg = inviteMessage(null);
+  return setSection("set-site", "Site & invitations", "L'adresse envoyée dans les invitations et les liens copiés.",
+    h("div", { class: "set-site" },
+      h("div", { class: "stack grow" },
+        SITE_URL
+          ? [h("div", { class: "row" }, h("code", { class: "set-url" }, SITE_URL), h("span", { class: "spacer" }),
               h("button", { class: "small", onclick: (e) => copyText(SITE_URL, e.currentTarget) }, icon("copy"), "Copier"),
               h("a", { class: "small", href: SITE_URL, target: "_blank", rel: "noopener" }, "Ouvrir")),
-          ]
-        : [
-            h("p", { class: "muted small" },
-              "Pour que vos invités reçoivent un lien, la page doit être en ligne. " +
-              "1) Téléchargez la version à mettre en ligne (elle contient déjà votre configuration). " +
-              "2) Publiez-la gratuitement, par exemple en glissant le fichier sur app.netlify.com/drop. " +
-              "3) Collez ici l'adresse obtenue."),
-            h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); saveSiteLink(linkInput.value); } },
-              linkInput, h("button", { class: "primary" }, "Enregistrer le lien")),
-            !link && h("p", { class: "small muted" }, "Aucun lien pour l'instant : le message d'invitation demandera d'ouvrir le fichier joint."),
-          ],
-      h("div", { class: "row" },
-        h("button", { onclick: downloadPublishable }, icon("download"), "Télécharger la version à mettre en ligne"))),
-    h("section", { class: "card stack" },
-      h("h2", {}, "Mon compte"),
-      h("div", { class: "row" }, avatar(S.me.email), h("strong", {}, S.me.email), h("span", { class: "badge admin" }, "admin"),
-        h("span", { class: "spacer" }),
-        h("button", { class: "small", onclick: changePassword }, icon("key"), "Changer mon mot de passe"))),
-    dbMaintenanceCard());
+             h("p", { class: "muted small" }, "Inscrite dans le fichier du site : pour la changer, modifiez SITE_URL puis remettez le fichier en ligne.")]
+          : [h("p", { class: "muted small" },
+              "1) Téléchargez la version à mettre en ligne. 2) Publiez-la (GitHub Pages, ou app.netlify.com/drop). 3) Collez ici l'adresse obtenue."),
+             h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); saveSiteLink(linkInput.value); } },
+               linkInput, h("button", { class: "primary" }, "Enregistrer le lien"))],
+        h("div", { class: "row" },
+          h("button", { onclick: downloadPublishable }, icon("download"), "Télécharger la version à mettre en ligne"),
+          link && h("button", { onclick: () => printPoster(link) }, icon("eye"), "Imprimer une affiche avec QR code")),
+        h("details", { class: "set-invite" },
+          h("summary", {}, "Aperçu du message d'invitation groupé"),
+          h("textarea", { rows: 9, readOnly: true, value: msg }),
+          h("div", { class: "row" }, h("button", { class: "small", onclick: (e) => copyText(msg, e.currentTarget) }, icon("copy"), "Copier le message")))),
+      link && qrBox(link)));
+}
+
+// ----- Exports & sauvegarde -----
+function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+function downloadBlob(blob, name) {
+  const a = h("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function downloadCsv(rows, name) {
+  // Point-virgule + BOM : s'ouvre directement dans Excel en français
+  const text = "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n");
+  downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), name);
+}
+function stamp() { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function exportInventory() {
+  const rows = S.allDocs.map((d) => [d.folder_id ? folderPath(d.folder_id) : "(racine)", d.name, fileKind(d.name).label,
+    Math.round((+d.size_bytes || 0) / 1024), d.uploaded_by_email || "", d.created_at ? formatDate(d.created_at) : ""])
+    .sort((a, b) => (a[0] + "/" + a[1]).localeCompare(b[0] + "/" + b[1], "fr"));
+  downloadCsv([["Dossier", "Nom", "Type", "Taille (Ko)", "Déposé par", "Déposé le"], ...rows], "inventaire-documents-" + stamp() + ".csv");
+}
+function exportMembers() {
+  const target = (p) => p.folder_id ? folderPath(p.folder_id) : (S.allDocs.find((d) => d.id === p.document_id) || {}).name || "?";
+  downloadCsv([["Adresse", "Nom affiché", "Admin", "Grade", "Pôles", "Accès personnels", "Invité le"],
+    ...S.members.map((m) => [m.email, m.display_name || "", m.is_admin ? "oui" : "non", gradeLabel[m.grade] || m.grade || "",
+      polesOf(m.email).map((p) => p.name).join(", "),
+      S.perms.filter((p) => p.email === m.email).map((p) => target(p) + " (" + roleLabel[p.role] + ")").join(" | "),
+      m.invited_at ? formatDate(m.invited_at) : ""])], "membres-et-acces-" + stamp() + ".csv");
+}
+
+// ZIP sans compression (les fichiers bureautiques sont déjà compressés) : aucune bibliothèque nécessaire
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.path), data = f.data, crc = crc32(data);
+    const loc = new DataView(new ArrayBuffer(30));
+    loc.setUint32(0, 0x04034b50, true); loc.setUint16(4, 20, true); loc.setUint16(6, 0x0800, true); // noms en UTF-8
+    loc.setUint16(10, dosTime, true); loc.setUint16(12, dosDate, true); loc.setUint32(14, crc, true);
+    loc.setUint32(18, data.length, true); loc.setUint32(22, data.length, true); loc.setUint16(26, name.length, true);
+    parts.push(loc.buffer, name, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    cen.setUint16(12, dosTime, true); cen.setUint16(14, dosDate, true); cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true); cen.setUint16(28, name.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(cen.buffer, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cenSize = central.reduce((s, p) => s + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cenSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+}
+function lastBackup() { try { return localStorage.getItem(BACKUP_KEY); } catch { return null; } }
+async function backupAll() {
+  const docs = S.allDocs;
+  if (!docs.length) { S.notice = "Aucun document à sauvegarder."; return updateToasts(); }
+  const total = docs.reduce((s, d) => s + (+d.size_bytes || 0), 0);
+  const ok = await ask({ title: "Sauvegarde complète", okLabel: "Télécharger",
+    message: plural(docs.length, "document") + " (" + formatSize(total) + ") vont être rassemblés dans un fichier ZIP, rangés dans leurs dossiers. " +
+      "Gardez cette page ouverte pendant la préparation." + (total > 500 * 1024 * 1024 ? " C'est volumineux : prévoyez une bonne connexion." : "") });
+  if (!ok) return;
+  const clean = (s) => s.replace(/[\\/:*?"<>|]/g, "_").trim() || "_";
+  const used = new Set(), files = [], failed = [];
+  S.error = S.notice = null;
+  try {
+    for (let i = 0; i < docs.length; i++) {
+      const d = docs[i];
+      S.busy = "Sauvegarde : " + (i + 1) + " / " + docs.length + "…";
+      updateToasts();
+      const dir = d.folder_id ? ancestors(d.folder_id).map((f) => clean(f.name)).join("/") + "/" : "";
+      let path = dir + clean(d.name), n = 2;
+      while (used.has(path.toLowerCase())) path = dir + clean(d.name).replace(/(\.[^.]*)?$/, " (" + n++ + ")$1");
+      used.add(path.toLowerCase());
+      const r = await S.sb.storage.from("documents").download(d.storage_path);
+      if (r.error || !r.data) { failed.push(path); continue; }
+      files.push({ path, data: new Uint8Array(await r.data.arrayBuffer()) });
+    }
+    if (failed.length) files.push({ path: "_fichiers-non-sauvegardes.txt", data: new TextEncoder().encode(failed.join("\r\n")) });
+    S.busy = "Création du fichier ZIP…"; updateToasts();
+    downloadBlob(makeZip(files), "sauvegarde-espace-documents-" + stamp() + ".zip");
+    try { localStorage.setItem(BACKUP_KEY, new Date().toISOString()); } catch {}
+    S.notice = failed.length ? "Sauvegarde terminée, mais " + plural(failed.length, "fichier") + " n'a pas pu être lu (liste dans le ZIP)." : "Sauvegarde terminée.";
+  } catch (e) {
+    S.error = "Sauvegarde interrompue : " + (e.message || e);
+  }
+  S.busy = null;
+  render();
+}
+
+function actionRow(ic, title, text, btn) {
+  return h("div", { class: "set-action" },
+    h("span", { class: "set-action-ic" }, icon(ic)),
+    h("div", { class: "grow" }, h("strong", {}, title), h("p", { class: "small muted" }, text)), btn);
+}
+function backupSection() {
+  const last = lastBackup();
+  const days = last ? Math.floor((Date.now() - new Date(last)) / 864e5) : null;
+  return setSection("set-backup", "Exports & sauvegarde", "Une copie de l'espace hors de Supabase, et des listes à ouvrir dans Excel.",
+    h("div", { class: "set-backup-state " + (days == null || days > 30 ? "warn" : "ok") },
+      days == null ? "Aucune sauvegarde faite depuis ce navigateur. Une par mois est une bonne habitude."
+        : "Dernière sauvegarde depuis ce navigateur : " + (days === 0 ? "aujourd'hui" : "il y a " + plural(days, "jour")) + (days > 30 ? " — pensez à en refaire une." : ".")),
+    h("div", { class: "set-actions" },
+      actionRow("download", "Sauvegarde complète (ZIP)", "Tous les documents, rangés dans leurs dossiers, en un seul fichier.",
+        h("button", { class: "primary small", onclick: backupAll }, "Télécharger")),
+      actionRow("folder", "Inventaire des documents", "Tableau Excel (CSV) : dossier, nom, type, taille, qui l'a déposé et quand.",
+        h("button", { class: "small", onclick: exportInventory }, "Exporter")),
+      actionRow("users", "Membres et accès", "Tableau Excel (CSV) : chaque membre, son grade, ses pôles et ses accès personnels.",
+        h("button", { class: "small", onclick: exportMembers }, "Exporter"))));
+}
+
+// ----- Synchronisation OneDrive -----
+function syncSection() {
+  const live = (S.editing || []).filter((e) => Date.now() - new Date(e.seen_at).getTime() < EDIT_FRESH);
+  const docName = (id) => (S.allDocs.find((d) => d.id === id) || {}).name || "un document";
+  const cmd = (c, what) => h("div", { class: "set-cmd" }, h("code", {}, c), h("span", { class: "small muted grow" }, what),
+    h("button", { class: "small ghost", onclick: (e) => copyText(c, e.currentTarget) }, icon("copy"), "Copier"));
+  return setSection("set-sync", "Synchronisation OneDrive",
+    "Le programme synchro_site.py envoie sur le site chaque fichier enregistré dans le dossier « Les Curieuses », et allume la pastille verte quand un fichier est ouvert dans Word, Excel ou PowerPoint.",
+    h("div", { class: "set-panel" },
+      h("h3", {}, "En ce moment"),
+      live.length
+        ? h("ul", { class: "set-list" }, live.map((e) => h("li", {}, h("span", { class: "dot on" }),
+            h("span", { class: "grow" }, h("strong", {}, e.name || personName(e.email)), " modifie « " + docName(e.document_id) + " »"),
+            h("span", { class: "muted small" }, "depuis " + new Date(e.since).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })))))
+        : h("p", { class: "muted small" }, "Aucun document ouvert pour l'instant.")),
+    h("h3", {}, "Commandes à lancer dans un terminal, depuis le dossier du programme"),
+    h("div", { class: "set-cmds" },
+      cmd("python synchro_site.py --connexion", "se connecter une fois"),
+      cmd("python synchro_site.py --simulation", "voir ce qui serait envoyé, sans rien envoyer"),
+      cmd("python synchro_site.py --installer", "lancer automatiquement à l'ouverture de Windows"),
+      cmd("python synchro_site.py --desinstaller", "arrêter le lancement automatique")),
+    h("p", { class: "small muted" }, "La synchronisation ne supprime jamais rien sur le site. Fichiers limités à 50 Mo."));
+}
+
+// ----- Mon compte -----
+async function signOutEverywhere() {
+  const ok = await ask({ title: "Se déconnecter partout", okLabel: "Déconnecter",
+    message: "Toutes vos sessions seront fermées, sur tous vos appareils et navigateurs, y compris celui-ci." });
+  if (!ok) return;
+  try { await S.sb.auth.signOut({ scope: "global" }); } catch {}
+  signOut();
+}
+function showGuideAgain() {
+  try { localStorage.removeItem(GUIDE_KEY + ":" + S.me.email); } catch {}
+  S.guide = true;
+  S.folderId = null;
+  setView("docs");
+}
+function accountSection() {
+  const poles = polesOf(S.me.email);
+  return setSection("set-account", "Mon compte", null,
+    h("div", { class: "set-me" },
+      avatar(S.me.email),
+      h("div", { class: "grow" },
+        h("strong", { class: "set-me-name" }, S.me.display_name || prettyEmail(S.me.email)),
+        h("div", { class: "small muted" }, S.me.email)),
+      h("span", { class: "badge admin" }, "admin"),
+      poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name))),
+    h("div", { class: "set-actions" },
+      actionRow("pencil", "Nom affiché", "Visible par les autres, par exemple quand vous modifiez un document.",
+        h("button", { class: "small", onclick: renameMe }, "Modifier")),
+      actionRow("key", "Mot de passe", "8 caractères minimum.",
+        h("button", { class: "small", onclick: changePassword }, "Changer")),
+      actionRow("help", "Guide de prise en main", "Réafficher la carte d'aide sur la page Documents.",
+        h("button", { class: "small", onclick: showGuideAgain }, "Réafficher")),
+      actionRow("logout", "Se déconnecter partout", "Appareil perdu ou ordinateur partagé ? Fermez toutes vos sessions d'un coup.",
+        h("button", { class: "small danger", onclick: signOutEverywhere }, "Déconnecter"))));
 }
 
 // Icônes (tracés SVG fixes, aucune donnée utilisateur)
