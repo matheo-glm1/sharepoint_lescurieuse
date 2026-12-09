@@ -863,6 +863,64 @@
     .mem-detail { grid-template-columns: 1fr; padding-left: 1rem; }
     .mem-stat { display: none; }
   }
+  /* ---------- Onglet Autorisations ---------- */
+  .perm-head { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .perm-head h1 { margin-bottom: .3rem; }
+  .perm-head p { margin: 0; }
+  .perm-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .perm-tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: .65rem 1rem; color: var(--muted); background: transparent; }
+  .perm-tab:hover:not(:disabled) { background: transparent; color: var(--violet); }
+  .perm-tab.on { color: var(--violet); border-bottom-color: var(--gold); font-weight: 600; }
+  .perm-tab-n { min-width: 1.4rem; padding: .02rem .45rem; border-radius: 999px; background: var(--violet-pale); color: var(--violet); font-size: .72rem; font-weight: 700; }
+  .perm-tab-n.warn { background: var(--gold); }
+  .perm-legend { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-left: auto; }
+  .perm-legend .perm-pill { cursor: default; pointer-events: none; min-width: 0; }
+  .perm-grid th.pole-col { text-align: center; vertical-align: bottom; }
+  .perm-col-sub { display: block; font-weight: 400; font-size: .72rem; margin-top: .25rem; text-transform: none; letter-spacing: 0; }
+  .perm-cell { text-align: center; }
+  .perm-pill { min-width: 118px; padding: .35rem .8rem; font-size: .82rem; border: 1.5px dashed var(--line-2); color: var(--muted); background: var(--white); }
+  .perm-pill:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); background: var(--violet-mist); }
+  .perm-pill.set-viewer { border: 1.5px solid var(--violet-2); background: var(--violet-pale); color: var(--violet); font-weight: 600; }
+  .perm-pill.set-editor { border: 1.5px solid #d4ad24; background: var(--gold); color: var(--violet); font-weight: 700; }
+  .perm-pill.inh-viewer, .perm-pill.inh-editor { border-style: dotted; background: var(--violet-mist); color: var(--violet-3); font-style: italic; }
+  .perm-pill.inh-editor { background: var(--gold-pale); }
+  .perm-pill.noeffect { opacity: .7; }
+  .perm-fold { width: 26px; height: 26px; padding: 0; flex: none; }
+  .perm-fold svg { transition: transform .2s var(--ease); }
+  .perm-fold.open svg { transform: rotate(90deg); }
+  .perm-fold-sp { width: 26px; flex: none; }
+  .perm-person-head { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+  .perm-person-head .avatar { width: 52px; height: 52px; font-size: 1rem; }
+  .perm-person-name { font: 400 1.4rem/1.2 var(--serif); color: var(--violet); }
+  .perm-person-select { border: 1.5px solid var(--line-2); border-radius: 999px; padding: .45rem .9rem; background: var(--white); max-width: 380px; }
+  .perm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
+  .perm-stat { display: flex; flex-direction: column; padding: .8rem 1rem; border-radius: var(--r-sm); background: var(--violet-mist); border: 1px solid var(--line); }
+  .perm-stat strong { font: 400 1.7rem/1.1 var(--serif); color: var(--violet); }
+  .perm-stat span { font-size: .82rem; color: var(--muted); }
+  .perm-stat.edit { background: var(--gold-pale); border-color: #efdc96; }
+  .perm-stat.hidden { background: var(--rose-pale); border-color: var(--rose); }
+  .perm-tree { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .perm-tree li { display: flex; align-items: center; gap: .6rem; padding-top: .45rem; padding-bottom: .45rem; padding-right: .6rem; border-top: 1px solid var(--line); background: var(--white); }
+  .perm-tree li:first-child { border-top: 0; }
+  .perm-tree li.off { background: var(--cream); color: var(--muted); }
+  .perm-tree li.off .perm-mini { opacity: .4; }
+  .perm-tree .badge { margin-left: 0; }
+  .perm-tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .perm-mini { width: 26px; height: 26px; border-radius: 7px; font-size: .5rem; }
+  .perm-mini svg.i { width: 15px; height: 15px; }
+  .perm-via { min-width: 0; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .perm-clean { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .7rem 1rem; border-radius: var(--r-sm); background: var(--gold-pale); border: 1px solid #efdc96; font-size: .9rem; }
+  .perm-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: .8rem; }
+  .perm-person { border: 1px solid var(--line); border-radius: var(--r-sm); padding: .8rem 1rem; background: var(--white); }
+  .perm-person-top { display: flex; align-items: center; gap: .7rem; margin-bottom: .3rem; }
+  .perm-person-top .grow { min-width: 0; }
+  .perm-person .perm-list li, .perms .perm-list li { flex-wrap: wrap; }
+  .perm-person .grade-select { width: auto; }
+  .perm-list li.useless > span:first-child { color: var(--muted); }
+  .perm-useless { color: #a5850f; }
+  .perm-rules summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; color: var(--violet); }
+  .perm-rules { margin-top: 1.2rem; }
+  @media (max-width: 700px) { .perm-people { grid-template-columns: 1fr; } .perm-via { display: none; } }
 </style>
 </head>
 <body>
@@ -4814,177 +4872,318 @@ function effectiveAccess(m, kind, id, folderId) {
   return best || { role: null, via: "" };
 }
 
-function gradesView() {
-  if (S.needsMigration) {
-    return h("main", { class: "page" }, h("h1", {}, "Autorisations"), migrationBanner());
-  }
-  const q = (S.permQuery || "").trim().toLowerCase();
-  const mode = S.permDocs || "folders"; // "folders" | "all"
-  const checkM = S.permCheck ? S.members.find((m) => m.email === S.permCheck) : null;
+// ====================================================================
+// Onglet Autorisations : trois vues
+//  - Grille : dossiers × pôles, un clic fait tourner Aucun → Lecture → Modification
+//  - Par personne : ce qu'une personne voit vraiment, et pourquoi
+//  - Accès personnels : la liste des exceptions, avec les accès devenus inutiles
+// ====================================================================
+const NEXT_ROLE = { "": "viewer", viewer: "editor", editor: "" };
 
-  // ----- Données -----
-  const docsIn = {};
-  S.allDocs.forEach((d) => (docsIn[d.folder_id || ""] = docsIn[d.folder_id || ""] || []).push(d));
-  Object.values(docsIn).forEach((l) => l.sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true })));
-  const showDocs = (fid) => mode === "all" || S.permOpen.has(fid);
-
-  // Colonnes : un pôle par colonne
-  const cols = S.noPoles ? [] : S.poles.map((pl) => ({ field: "pole_id", val: pl.id, label: pl.name, kind: "pole", pole: pl }));
-  // Anciens accès par grade (les grades ont été retirés) : à supprimer
-  const oldGradePerms = S.perms.filter((p) => p.grade);
-  const directGrade = (kind, id, c) => {
-    const p = S.perms.find((x) => x[c.field] === c.val && (kind === "folder" ? x.folder_id === id : x.document_id === id));
-    return p ? p.role : "";
-  };
-  // Le plus fort des accès venant des dossiers au-dessus
-  const inheritedGrade = (chainIds, c) => bestRole(chainIds.map((fid) => directGrade("folder", fid, c)).filter(Boolean));
-  const peopleOn = (kind, id) => S.perms.filter((p) => p.email && (kind === "folder" ? p.folder_id === id : p.document_id === id)).length;
-
-  // ----- Lignes du tableau -----
-  const rows = [];
-  if (q) {
-    S.folders.filter((f) => f.name.toLowerCase().includes(q)).forEach((f) => rows.push({ kind: "folder", item: f, depth: 0, path: folderPath(f.parent_id) }));
-    S.allDocs.filter((d) => d.name.toLowerCase().includes(q)).forEach((d) => rows.push({ kind: "document", item: d, depth: 0, path: d.folder_id ? folderPath(d.folder_id) : "Accueil" }));
-  } else {
-    const walk = (parentId, depth) => childrenOf(parentId).forEach((f) => {
-      rows.push({ kind: "folder", item: f, depth });
-      walk(f.id, depth + 1);
-      if (showDocs(f.id)) (docsIn[f.id] || []).forEach((d) => rows.push({ kind: "document", item: d, depth: depth + 1 }));
-    });
-    walk(null, 0);
-    if ((docsIn[""] || []).length) {
-      rows.push({ kind: "group", label: "Documents à l'accueil (hors dossier)" });
-      docsIn[""].forEach((d) => rows.push({ kind: "document", item: d, depth: 0 }));
+// L'accès p est-il déjà couvert, au même niveau ou plus, par autre chose ?
+function permCoveredBy(p) {
+  const kind = p.folder_id ? "folder" : "document";
+  const id = p.folder_id || p.document_id;
+  const doc = kind === "document" ? S.allDocs.find((d) => d.id === id) : null;
+  const chain = (kind === "folder" ? ancestors(id).slice(0, -1) : doc && doc.folder_id ? ancestors(doc.folder_id) : []).map((f) => f.id);
+  const holderPoles = p.email ? S.memberPoles.filter((x) => x.email === p.email).map((x) => x.pole_id) : [];
+  for (const o of S.perms) {
+    if (o.id === p.id || RANK[o.role] < RANK[p.role]) continue;
+    const same = p.email ? o.email === p.email || (!!o.pole_id && holderPoles.includes(o.pole_id)) : !!p.pole_id && o.pole_id === p.pole_id;
+    if (!same) continue;
+    const onItem = kind === "folder" ? o.folder_id === id : o.document_id === id;
+    const above = o.folder_id && chain.includes(o.folder_id);
+    if (onItem || above) {
+      const who = o.pole_id ? "pôle " + ((poleById(o.pole_id) || {}).name || "") : "accès personnel";
+      return who + (above ? " sur « " + (folderById(o.folder_id) || {}).name + " »" : "");
     }
   }
+  // Un admin a déjà tout
+  if (p.email && (S.members.find((m) => m.email === p.email) || {}).is_admin) return "administrateur";
+  return null;
+}
+function permTargetLabel(p) {
+  if (p.folder_id) return { icon: "folder", name: (folderById(p.folder_id) || {}).name || "?", path: folderPath((folderById(p.folder_id) || {}).parent_id) };
+  const d = S.allDocs.find((x) => x.id === p.document_id) || {};
+  return { icon: "doc", name: d.name || "?", path: d.folder_id ? folderPath(d.folder_id) : "Accueil" };
+}
+function cleanUselessPerms(list) {
+  run("Nettoyage des accès…", async () => {
+    check(await S.sb.from("permissions").delete().in("id", list.map((p) => p.id)));
+    return plural(list.length, "accès inutile") + " supprimé" + (list.length > 1 ? "s" : "") + ".";
+  });
+}
+function setPermMode(mode) { S.permMode = mode; render(); window.scrollTo({ top: 0 }); }
 
-  const cell = (r, g) => { // g : une colonne (grade ou pôle)
-    const it = r.item;
-    const chainIds = r.kind === "folder" ? ancestors(it.id).slice(0, -1).map((f) => f.id) : ancestors(it.folder_id).map((f) => f.id);
-    const value = directGrade(r.kind, it.id, g);
-    const inh = inheritedGrade(chainIds, g);
-    const useless = value && inh && RANK[inh] >= RANK[value];
-    const sel = h("select", {
-      class: "grade-select" + (value ? " set-" + value : inh ? " inherited" : ""),
-      "aria-label": "Accès du pôle " + g.label + " sur " + it.name,
-    },
-      h("option", { value: "", selected: !value }, inh ? "↳ " + roleLabel[inh] : "Aucun"),
-      h("option", { value: "viewer", selected: value === "viewer" }, roleLabel.viewer),
-      h("option", { value: "editor", selected: value === "editor" }, roleLabel.editor));
-    sel.addEventListener("change", () => grant({ kind: r.kind, id: it.id }, { [g.field]: g.val }, sel.value || null));
-    return h("td", {}, sel,
-      useless ? h("div", { class: "inherit-note warn" }, "Déjà hérité : sans effet")
-        : !value && inh ? h("div", { class: "inherit-note" }, "hérité du dossier parent") : "");
-  };
+function gradesView() {
+  if (S.needsMigration) return h("main", { class: "page" }, h("h1", {}, "Autorisations"), migrationBanner());
+  S.permMode ??= S.permCheck ? "person" : "grid";
+  S.permCollapsed ??= new Set();
+  const personal = S.perms.filter((p) => p.email);
+  const useless = S.perms.filter((p) => (p.email || p.pole_id) && permCoveredBy(p));
+  const oldGradePerms = S.perms.filter((p) => p.grade);
 
-  const firstCell = (r) => {
-    const it = r.item;
-    const n = peopleOn(r.kind, it.id);
-    const share = () => { S.share = r.kind === "folder" ? { kind: "folder", id: it.id, name: it.name } : { kind: "document", id: it.id, name: it.name, folderId: it.folder_id }; render(); };
-    if (r.kind === "folder") {
-      const nDocs = (docsIn[it.id] || []).length;
-      return h("td", {},
-        h("div", { class: "file", style: "padding-left:" + r.depth * 22 + "px" },
+  const tab = (id, label, ic, n) => h("button", { class: "perm-tab" + (S.permMode === id ? " on" : ""), role: "tab", "aria-selected": String(S.permMode === id),
+    onclick: () => setPermMode(id) }, icon(ic), h("span", {}, label), n != null && h("span", { class: "perm-tab-n" + (id === "exceptions" && useless.length ? " warn" : "") }, n));
+
+  return h("main", { class: "page wide perms" },
+    h("div", { class: "perm-head" },
+      h("div", {}, h("h1", {}, "Autorisations"),
+        h("p", { class: "muted" }, "Qui peut ouvrir quoi. Les accès se donnent aux pôles ; les exceptions, personne par personne.")),
+      h("span", { class: "spacer" }),
+      h("button", { class: "ghost small", onclick: () => setView("users") }, icon("users"), "Gérer les pôles")),
+    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
+    oldGradePerms.length > 0 && h("p", { class: "info small" }, icon("info"),
+      h("span", {}, plural(oldGradePerms.length, "ancien accès") + " par grade (Visiteur, Intervenant, Travailleur) " +
+        (oldGradePerms.length > 1 ? "s'appliquent" : "s'applique") + " encore. Les grades ont été retirés : ",
+        h("button", { class: "link small", onclick: deleteGradePerms }, "les supprimer"))),
+    h("div", { class: "perm-tabs", role: "tablist" },
+      tab("grid", "Grille des pôles", "shield"),
+      tab("person", "Par personne", "eye"),
+      tab("exceptions", "Accès personnels", "share", personal.length)),
+    S.permMode === "person" ? personPane() : S.permMode === "exceptions" ? exceptionsPane() : gridPane(),
+    rulesCard());
+
+  // ----------------------------------------------------------- Grille
+  function gridPane() {
+    const q = (S.permQuery || "").trim().toLowerCase();
+    const mode = S.permDocs || "folders";
+    const cols = S.noPoles ? [] : S.poles;
+    const docsIn = {};
+    S.allDocs.forEach((d) => (docsIn[d.folder_id || ""] ??= []).push(d));
+    Object.values(docsIn).forEach((l) => l.sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true })));
+    const direct = (kind, id, pole) => (S.perms.find((x) => x.pole_id === pole.id && (kind === "folder" ? x.folder_id === id : x.document_id === id)) || {}).role || "";
+    const inheritedRole = (chainIds, pole) => bestRole(chainIds.map((fid) => direct("folder", fid, pole)).filter(Boolean));
+    const peopleOn = (kind, id) => S.perms.filter((p) => p.email && (kind === "folder" ? p.folder_id === id : p.document_id === id)).length;
+    const showDocs = (fid) => mode === "all" || S.permOpen.has(fid);
+
+    const rows = [];
+    if (q) {
+      S.folders.filter((f) => f.name.toLowerCase().includes(q)).forEach((f) => rows.push({ kind: "folder", item: f, depth: 0, path: folderPath(f.parent_id) || "Accueil" }));
+      S.allDocs.filter((d) => d.name.toLowerCase().includes(q)).forEach((d) => rows.push({ kind: "document", item: d, depth: 0, path: d.folder_id ? folderPath(d.folder_id) : "Accueil" }));
+    } else {
+      const walk = (parentId, depth) => childrenOf(parentId).forEach((f) => {
+        rows.push({ kind: "folder", item: f, depth });
+        if (S.permCollapsed.has(f.id)) return;
+        walk(f.id, depth + 1);
+        if (showDocs(f.id)) (docsIn[f.id] || []).forEach((d) => rows.push({ kind: "document", item: d, depth: depth + 1 }));
+      });
+      walk(null, 0);
+      if ((docsIn[""] || []).length && mode === "all") {
+        rows.push({ kind: "group", label: "Documents à l'accueil (hors dossier)" });
+        docsIn[""].forEach((d) => rows.push({ kind: "document", item: d, depth: 0 }));
+      }
+    }
+
+    const cell = (r, pole) => {
+      const it = r.item;
+      const chainIds = r.kind === "folder" ? ancestors(it.id).slice(0, -1).map((f) => f.id) : ancestors(it.folder_id).map((f) => f.id);
+      const value = direct(r.kind, it.id, pole);
+      const inh = inheritedRole(chainIds, pole);
+      const noEffect = value && inh && RANK[inh] >= RANK[value];
+      const next = NEXT_ROLE[value];
+      const shown = value || inh;
+      return h("td", { class: "perm-cell" },
+        h("button", { class: "perm-pill" + (value ? " set-" + value : inh ? " inh-" + inh : "") + (noEffect ? " noeffect" : ""),
+          title: (value ? roleLabel[value] + " (donné ici)" : inh ? roleLabel[inh] + " (hérité du dossier parent)" : "Aucun accès") +
+            " — cliquer pour passer à : " + (next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
+          "aria-label": "Pôle " + pole.name + " sur " + it.name + " : " + (shown ? roleLabel[shown] : "aucun accès") + ". Cliquer pour changer.",
+          onclick: () => grant({ kind: r.kind, id: it.id }, { pole_id: pole.id }, next || null) },
+          shown ? (value ? "" : "↳ ") + roleLabel[shown] : "—"),
+        noEffect && h("div", { class: "inherit-note warn" }, "sans effet"));
+    };
+
+    const share = (r) => { const it = r.item;
+      S.share = r.kind === "folder" ? { kind: "folder", id: it.id, name: it.name } : { kind: "document", id: it.id, name: it.name, folderId: it.folder_id }; render(); };
+    const firstCell = (r) => {
+      const it = r.item, n = peopleOn(r.kind, it.id);
+      if (r.kind === "folder") {
+        const kids = childrenOf(it.id).length, nDocs = (docsIn[it.id] || []).length;
+        const collapsed = S.permCollapsed.has(it.id);
+        return h("td", {}, h("div", { class: "file", style: "padding-left:" + r.depth * 22 + "px" },
+          !q && (kids || nDocs) ? h("button", { class: "icon perm-fold" + (collapsed ? "" : " open"), "aria-label": (collapsed ? "Déplier " : "Replier ") + it.name,
+            onclick: () => { collapsed ? S.permCollapsed.delete(it.id) : S.permCollapsed.add(it.id); render(); } }, icon("chevron")) : h("span", { class: "perm-fold-sp" }),
           h("span", { class: "file-icon folder-tile" }, icon("folder")),
           h("div", { class: "file-name" },
             h("button", { class: "link", onclick: () => openFolder(it.id) }, it.name),
-            r.path !== undefined && h("small", { class: "muted" }, r.path || "Accueil"),
+            r.path && h("small", { class: "muted" }, r.path),
             h("span", { class: "row-sub" },
-              nDocs > 0 && mode !== "all" && !q && h("button", { class: "link small", onclick: () => {
-                S.permOpen.has(it.id) ? S.permOpen.delete(it.id) : S.permOpen.add(it.id); render();
-              } }, (S.permOpen.has(it.id) ? "▾ " : "▸ ") + plural(nDocs, "document")),
-              n > 0 && h("span", { class: "small muted" }, "+ " + plural(n, "personne")))),
-          h("button", { class: "icon", title: "Partager / accès personnels", "aria-label": "Partager " + it.name, onclick: share }, icon("share"))));
-    }
-    const kind = fileKind(it.name);
-    return h("td", {},
-      h("div", { class: "file", style: "padding-left:" + r.depth * 22 + "px" },
+              nDocs > 0 && mode !== "all" && !q && !collapsed && h("button", { class: "link small", onclick: () => {
+                S.permOpen.has(it.id) ? S.permOpen.delete(it.id) : S.permOpen.add(it.id); render(); } },
+                (S.permOpen.has(it.id) ? "▾ " : "▸ ") + plural(nDocs, "document")),
+              n > 0 && h("button", { class: "link small", onclick: () => setPermMode("exceptions") }, "+ " + plural(n, "accès personnel")))),
+          h("button", { class: "icon", title: "Partager à une personne", "aria-label": "Partager " + it.name, onclick: () => share(r) }, icon("share"))));
+      }
+      const kind = fileKind(it.name);
+      return h("td", {}, h("div", { class: "file", style: "padding-left:" + (r.depth * 22 + 30) + "px" },
         h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
-        h("div", { class: "file-name" },
-          h("span", { class: "doc-name" }, it.name),
-          r.path !== undefined && h("small", { class: "muted" }, r.path),
-          n > 0 && h("span", { class: "small muted" }, "+ " + plural(n, "personne"))),
-        h("button", { class: "icon", title: "Partager / accès personnels", "aria-label": "Partager " + it.name, onclick: share }, icon("share"))));
-  };
+        h("div", { class: "file-name" }, h("span", { class: "doc-name" }, it.name),
+          r.path && h("small", { class: "muted" }, r.path),
+          n > 0 && h("span", { class: "small muted" }, "+ " + plural(n, "accès personnel"))),
+        h("button", { class: "icon", title: "Partager à une personne", "aria-label": "Partager " + it.name, onclick: () => share(r) }, icon("share"))));
+    };
 
-  const checkCell = (r) => {
-    if (!checkM) return null;
-    const a = effectiveAccess(checkM, r.kind, r.item.id, r.item.folder_id);
-    return h("td", { class: "check-col" },
-      a.role ? h("span", { class: "badge lvl-" + a.role }, levelName(a.role)) : h("span", { class: "muted small" }, "Aucun accès"),
-      a.via && h("div", { class: "inherit-note" }, a.via));
-  };
+    const search = h("input", { type: "search", id: "perm-search", placeholder: "Filtrer un dossier ou un document…", value: S.permQuery || "",
+      "aria-label": "Filtrer", oninput: (e) => {
+        S.permQuery = e.target.value; const pos = e.target.selectionStart; render();
+        const el = document.getElementById("perm-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } });
+    const seg = h("div", { class: "seg", role: "group", "aria-label": "Afficher" },
+      [["folders", "Dossiers"], ["all", "Dossiers et documents"]].map(([v, l]) =>
+        h("button", { type: "button", class: mode === v ? "on" : "", "aria-pressed": String(mode === v), onclick: () => { S.permDocs = v; render(); } }, l)));
+    const parents = S.folders.filter((f) => childrenOf(f.id).length || (docsIn[f.id] || []).length);
+    const allCollapsed = parents.length > 0 && parents.every((f) => S.permCollapsed.has(f.id));
+    const foldAll = parents.length > 0 && h("button", { class: "small ghost", onclick: () => {
+      allCollapsed ? S.permCollapsed.clear() : parents.forEach((f) => S.permCollapsed.add(f.id)); render(); } }, allCollapsed ? "Tout déplier" : "Tout replier");
 
-  // ----- Contrôles -----
-  const search = h("input", { type: "search", id: "perm-search", placeholder: "Filtrer un dossier ou un document…", value: S.permQuery || "",
-    "aria-label": "Filtrer", oninput: (e) => {
-      S.permQuery = e.target.value; const pos = e.target.selectionStart; render();
-      const el = document.getElementById("perm-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-    } });
-  const seg = h("div", { class: "seg", role: "group", "aria-label": "Afficher" },
-    [["folders", "Dossiers"], ["all", "Dossiers et documents"]].map(([v, l]) =>
-      h("button", { type: "button", class: mode === v ? "on" : "", "aria-pressed": mode === v, onclick: () => { S.permDocs = v; render(); } }, l)));
-  const checkSel = h("select", { "aria-label": "Vérifier les autorisations d'une personne" },
-    h("option", { value: "" }, "Vérifier les accès d'une personne…"),
-    S.members.map((m) => h("option", { value: m.email, selected: m.email === S.permCheck },
-      m.email + " — " + (m.is_admin ? "admin" : polesOf(m.email).map((p) => p.name).join(", ") || "aucun pôle"))));
-  checkSel.addEventListener("change", () => { S.permCheck = checkSel.value || null; render(); });
+    if (!cols.length) return h("section", { class: "card stack" },
+      h("p", {}, S.noPoles ? "Les pôles ne sont pas encore activés : lancez la mise à jour de la base (Paramètres › Maintenance)."
+        : "Aucun pôle pour l'instant. Créez vos équipes (Communication, Pédagogie…) dans l'onglet Membres, puis ouvrez-leur des dossiers ici."),
+      h("div", { class: "row" }, h("button", { class: "primary", onclick: () => setView("users") }, icon("plus"), "Créer des pôles")));
 
-  return h("main", { class: "page wide" },
-    h("h1", {}, "Autorisations"),
+    const opened = (pole) => S.perms.filter((p) => p.pole_id === pole.id).length;
+    return [
+      h("div", { class: "perm-tools" }, search, seg, foldAll,
+        h("span", { class: "perm-legend small" },
+          h("span", { class: "perm-pill set-viewer" }, "Lecture"), h("span", { class: "perm-pill set-editor" }, "Modification"),
+          h("span", { class: "perm-pill inh-viewer" }, "↳ hérité"), h("span", { class: "muted" }, "Un clic sur une case change le niveau."))),
+      rows.length === 0
+        ? h("div", { class: "empty" }, q ? "Aucun dossier ni document ne correspond à « " + S.permQuery + " »." : "Aucun dossier. Créez d'abord des dossiers dans l'onglet Documents.")
+        : h("div", { class: "table-wrap scroll" },
+            h("table", { class: "docs grades perm-grid", style: "min-width:" + (320 + cols.length * 150) + "px" },
+              h("thead", {}, h("tr", {},
+                h("th", {}, "Dossier ou document"),
+                cols.map((pl) => h("th", { class: "pole-col" },
+                  h("span", { class: "badge pole", style: poleStyle(pl, true) }, pl.name),
+                  h("small", { class: "muted perm-col-sub" }, plural(membersOf(pl.id).length, "membre") + " · " + opened(pl) + " ouvert" + (opened(pl) > 1 ? "s" : "")))))),
+              h("tbody", {}, rows.map((r) => r.kind === "group"
+                ? h("tr", { class: "group-row" }, h("td", { colSpan: 1 + cols.length }, r.label))
+                : h("tr", { class: r.kind === "document" ? "doc-row" : "" }, firstCell(r), cols.map((pl) => cell(r, pl))))))),
+    ];
+  }
 
-    // Niveaux d'autorisation
-    h("section", { class: "card stack" },
-      h("h2", {}, "Niveaux d'autorisation"),
+  // ----------------------------------------------------------- Par personne
+  function personPane() {
+    const m = S.permCheck ? S.members.find((x) => x.email === S.permCheck) : null;
+    const pick = h("select", { class: "perm-person-select", "aria-label": "Choisir une personne",
+      onchange: (e) => { S.permCheck = e.target.value || null; render(); } },
+      h("option", { value: "" }, "Choisir une personne…"),
+      [...S.members].sort((a, b) => personName(a.email).localeCompare(personName(b.email), "fr")).map((x) =>
+        h("option", { value: x.email, selected: x.email === S.permCheck }, personName(x.email) + " — " + x.email)));
+    if (!m) return h("section", { class: "card stack" },
+      h("h2", {}, "Voir l'espace avec les yeux de quelqu'un"),
+      h("p", { class: "muted small" }, "Choisissez une personne : vous verrez exactement les dossiers et documents qu'elle peut ouvrir ou modifier, et d'où vient chaque accès."),
+      pick);
+
+    const showDocs = (S.permDocs || "folders") === "all";
+    const items = [];
+    const walk = (parentId, depth) => childrenOf(parentId).forEach((f) => {
+      items.push({ kind: "folder", item: f, depth, a: effectiveAccess(m, "folder", f.id) });
+      walk(f.id, depth + 1);
+      if (showDocs) S.allDocs.filter((d) => d.folder_id === f.id).sort((a, b) => a.name.localeCompare(b.name, "fr"))
+        .forEach((d) => items.push({ kind: "document", item: d, depth: depth + 1, a: effectiveAccess(m, "document", d.id, d.folder_id) }));
+    });
+    walk(null, 0);
+    // Un document ouvert seul rend visible son dossier (sans son contenu)
+    const docAccess = S.allDocs.filter((d) => effectiveAccess(m, "document", d.id, d.folder_id).role);
+    const visibleF = items.filter((x) => x.kind === "folder" && x.a.role);
+    const editF = visibleF.filter((x) => RANK[x.a.role] >= RANK.editor);
+    const hiddenF = items.filter((x) => x.kind === "folder" && !x.a.role);
+    const poles = polesOf(m.email);
+    const stat = (n, label, cls) => h("div", { class: "perm-stat " + (cls || "") }, h("strong", {}, n), h("span", {}, label));
+
+    return h("section", { class: "card stack" },
+      h("div", { class: "perm-person-head" },
+        avatar(m.email),
+        h("div", { class: "grow" }, h("strong", { class: "perm-person-name" }, personName(m.email)), h("div", { class: "small muted" }, m.email)),
+        pick),
+      h("div", { class: "row" },
+        m.is_admin ? h("span", { class: "badge admin" }, "admin")
+          : poles.length ? poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name))
+          : h("span", { class: "badge mem-warn" }, "aucun pôle"),
+        h("span", { class: "spacer" }),
+        h("button", { class: "small ghost", onclick: () => { S.memberFilter = m.email; S.memberScope = "all"; setView("users"); } }, icon("users"), "Ouvrir sa fiche")),
+      m.is_admin
+        ? h("p", { class: "info small" }, icon("crown"), h("span", {}, "Administrateur : voit et modifie tout, sans réglage."))
+        : [
+            h("div", { class: "perm-stats" },
+              stat(visibleF.length + " / " + S.folders.length, "dossiers visibles"),
+              stat(editF.length, "dossiers modifiables", "edit"),
+              stat(docAccess.length + " / " + S.allDocs.length, "documents accessibles"),
+              stat(hiddenF.length, "dossiers invisibles", hiddenF.length ? "hidden" : "")),
+            h("div", { class: "row" },
+              h("div", { class: "seg", role: "group", "aria-label": "Afficher" },
+                [["folders", "Dossiers"], ["all", "Dossiers et documents"]].map(([v, l]) =>
+                  h("button", { type: "button", class: (S.permDocs || "folders") === v ? "on" : "", onclick: () => { S.permDocs = v; render(); } }, l))),
+              h("span", { class: "muted small" }, "Grisé : invisible pour cette personne.")),
+            items.length === 0 ? h("div", { class: "empty" }, "Aucun dossier pour l'instant.")
+              : h("ul", { class: "perm-tree" }, items.map((x) => h("li", { class: x.a.role ? "" : "off", style: "padding-left:" + (x.depth * 22 + 8) + "px" },
+                  x.kind === "folder" ? h("span", { class: "file-icon folder-tile perm-mini" }, icon("folder"))
+                    : h("span", { class: "file-icon small-tile perm-mini", style: "background:" + fileKind(x.item.name).color }, fileKind(x.item.name).label),
+                  h("span", { class: "grow perm-tree-name" }, x.item.name),
+                  x.a.role ? h("span", { class: "badge lvl-" + x.a.role }, levelName(x.a.role)) : h("span", { class: "small muted" }, "invisible"),
+                  h("span", { class: "small muted perm-via" }, x.a.via || ""),
+                  h("button", { class: "icon", title: "Partager à " + personName(m.email), "aria-label": "Partager " + x.item.name,
+                    onclick: () => { S.share = x.kind === "folder" ? { kind: "folder", id: x.item.id, name: x.item.name } : { kind: "document", id: x.item.id, name: x.item.name, folderId: x.item.folder_id };
+                      S.shareDraft = { emails: [m.email], role: S.shareDraft.role }; render(); } }, icon("share"))))),
+          ]);
+  }
+
+  // ----------------------------------------------------------- Accès personnels
+  function exceptionsPane() {
+    const byPerson = {};
+    for (const p of personal) (byPerson[p.email] ??= []).push(p);
+    const emails = Object.keys(byPerson).sort((a, b) => personName(a).localeCompare(personName(b), "fr"));
+    const uselessPoles = useless.filter((p) => p.pole_id);
+    return h("section", { class: "card stack" },
+      h("h2", {}, "Accès personnels"),
+      h("p", { class: "muted small" }, "Les accès donnés à une personne précise (bouton Partager), en plus de ses pôles. " +
+        "Un accès est « inutile » quand la personne a déjà ce niveau, ou plus, par son pôle ou par un dossier au-dessus."),
+      useless.length > 0 && h("div", { class: "perm-clean" },
+        h("span", { class: "grow" }, h("strong", {}, plural(useless.length, "accès inutile")), " (" +
+          plural(useless.length - uselessPoles.length, "personnel") + ", " + plural(uselessPoles.length, "de pôle") + ") : ils ne changent rien et compliquent la lecture."),
+        h("button", { class: "small primary", onclick: () => cleanUselessPerms(useless) }, "Tout nettoyer")),
+      emails.length === 0 ? h("div", { class: "empty" }, "Aucun accès personnel : tout passe par les pôles. C'est le plus simple à suivre.")
+        : h("div", { class: "perm-people" }, emails.map((email) => h("div", { class: "perm-person" },
+            h("div", { class: "perm-person-top" }, avatar(email),
+              h("div", { class: "grow" }, h("strong", {}, personName(email)), h("div", { class: "small muted" }, email)),
+              h("button", { class: "small ghost", onclick: () => { S.permCheck = email; setPermMode("person"); } }, icon("eye"), "Tout voir")),
+            h("ul", { class: "perm-list" }, byPerson[email].map((p) => {
+              const t = permTargetLabel(p), cover = permCoveredBy(p);
+              return h("li", { class: cover ? "useless" : "" },
+                h("span", {}, t.icon === "folder" ? "📁 " : "📄 ", h("strong", {}, t.name), t.path ? h("small", { class: "muted" }, "  " + t.path) : ""),
+                h("select", { class: "grade-select set-" + p.role, "aria-label": "Niveau sur " + t.name,
+                  onchange: (e) => grant({ kind: p.folder_id ? "folder" : "document", id: p.folder_id || p.document_id }, { email }, e.target.value) },
+                  ["viewer", "editor"].map((r) => h("option", { value: r, selected: p.role === r }, roleLabel[r]))),
+                cover && h("span", { class: "small perm-useless", title: "Déjà donné par : " + cover }, "inutile · " + cover),
+                h("button", { class: "small ghost danger", onclick: () => revoke(p.id) }, "Retirer"));
+            }))))),
+      uselessPoles.length > 0 && [
+        h("h3", {}, "Accès de pôle sans effet"),
+        h("ul", { class: "perm-list" }, uselessPoles.map((p) => {
+          const t = permTargetLabel(p), pl = poleById(p.pole_id);
+          return h("li", { class: "useless" },
+            h("span", {}, pl && h("span", { class: "badge pole", style: poleStyle(pl, true) }, pl.name), " ", t.name),
+            h("span", { class: "small perm-useless" }, roleLabel[p.role] + " · déjà hérité de " + permCoveredBy(p)),
+            h("button", { class: "small ghost danger", onclick: () => revoke(p.id) }, "Retirer"));
+        }))]);
+  }
+
+  // ----------------------------------------------------------- Mode d'emploi
+  function rulesCard() {
+    return h("details", { class: "card stack perm-rules" },
+      h("summary", {}, icon("help"), "Comment fonctionnent les autorisations"),
       h("div", { class: "levels" }, LEVELS.map((l) => h("div", { class: "level lvl-" + l.id },
         h("div", { class: "level-head" }, icon(l.icon), h("strong", {}, l.name)),
         h("p", {}, l.can), h("p", { class: "muted" }, l.cant)))),
-      h("h3", {}, "Comment les accès s'appliquent"),
       h("ol", { class: "rules" },
-        h("li", {}, h("strong", {}, "Pôles. "), "Le pôle dit l'équipe de la personne (Communication, Pédagogie…). Ouvrez les dossiers de travail d'une équipe à son pôle seulement : " +
-          "ceux qui n'y ont aucun accès ne voient même pas qu'ils existent."),
-        h("li", {}, h("strong", {}, "Héritage. "), "Un accès donné sur un dossier s'applique à tous ses sous-dossiers et à tous ses documents."),
-        h("li", {}, h("strong", {}, "Accès sur un document. "), "Vous pouvez ouvrir un seul document à un pôle sans ouvrir tout le dossier : affichez « Dossiers et documents » et réglez la ligne du document."),
-        h("li", {}, h("strong", {}, "On ajoute, on ne retire pas. "), "Un accès hérité ne peut pas être réduit sur un sous-dossier ou un document. Pour cacher un document à un pôle, rangez-le dans un dossier auquel il n'a pas accès."),
-        h("li", {}, h("strong", {}, "Le plus élevé l'emporte. "), "Une personne cumule l'accès de ses pôles et ses accès personnels (bouton Partager) : c'est le niveau le plus élevé qui compte."),
-        h("li", {}, h("strong", {}, "Administrateurs. "), "Ils ont le contrôle total sur tout, sans réglage."))),
-
-    // Anciens accès par grade encore présents dans la base
-    oldGradePerms.length > 0 && h("p", { class: "info small" }, icon("info"),
-      h("span", {}, plural(oldGradePerms.length, "ancien accès") + " par grade (Visiteur, Intervenant, Travailleur) "
-        + (oldGradePerms.length > 1 ? "s'appliquent" : "s'applique") + " encore. Les grades ont été retirés : ",
-        h("button", { class: "link small", onclick: deleteGradePerms }, "les supprimer"))),
-
-    // Pôles
-    h("div", { class: "grade-cards", "data-fill": "260" },
-      !S.noPoles && S.poles.map((pl) => h("div", { class: "grade-card" },
-        poleAvatar(pl),
-        h("span", { class: "who" }, h("strong", {}, pl.name), h("small", {}, "Pôle")),
-        h("button", { class: "link small", title: "Voir les membres de ce pôle", onclick: () => { S.memberFilter = pl.name; setView("users"); } },
-          plural(membersOf(pl.id).length, "membre")))),
-      !S.noPoles && h("button", { class: "grade-card add-pole", onclick: () => setView("users") },
-        icon("plus"), S.poles.length ? "Gérer les pôles" : "Créer des pôles (Communication, Pédagogie…)")),
-    needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
-
-    h("div", { class: "perm-tools" }, search, seg, checkSel),
-    checkM && h("p", { class: "info small" }, icon("info"),
-      h("span", {}, "Colonne de droite : ce que ", h("strong", {}, checkM.email), " peut réellement faire sur chaque élément, et d'où vient cet accès.")),
-
-    rows.length === 0
-      ? h("div", { class: "empty" }, q ? "Aucun dossier ni document ne correspond à « " + S.permQuery + " »." : "Aucun dossier. Créez d'abord des dossiers dans l'onglet Documents.")
-      : h("div", { class: "table-wrap scroll" },
-          h("table", { class: "docs grades", style: "min-width:" + (300 + cols.length * 165 + (checkM ? 220 : 0)) + "px" },
-            h("thead", {},
-              h("tr", {},
-                h("th", {}, "Élément"),
-                cols.map((c) => h("th", { class: "pole-col" }, h("span", { class: "badge pole", style: poleStyle(c.pole, true) }, c.label))),
-                checkM && h("th", { class: "check-col" }, "Accès de " + checkM.email.split("@")[0]))),
-            h("tbody", {}, rows.map((r) => r.kind === "group"
-              ? h("tr", { class: "group-row" }, h("td", { colSpan: 1 + cols.length + (checkM ? 1 : 0) }, r.label))
-              : h("tr", { class: r.kind === "document" ? "doc-row" : "" },
-                  firstCell(r), cols.map((c) => cell(r, c)), checkCell(r)))))),
-    h("p", { class: "muted small" },
-      "Pour donner un accès à une seule personne en plus de ses pôles, cliquez sur l'icône Partager d'une ligne."));
+        h("li", {}, h("strong", {}, "Pôles. "), "Ouvrez les dossiers d'une équipe à son pôle : ceux qui n'y ont aucun accès ne voient même pas qu'ils existent."),
+        h("li", {}, h("strong", {}, "Héritage. "), "Un accès sur un dossier vaut pour tous ses sous-dossiers et documents."),
+        h("li", {}, h("strong", {}, "Un seul document. "), "Affichez « Dossiers et documents » pour ouvrir un document sans ouvrir tout son dossier."),
+        h("li", {}, h("strong", {}, "On ajoute, on ne retire pas. "), "Un accès hérité ne peut pas être réduit plus bas. Pour cacher un document, rangez-le dans un dossier fermé."),
+        h("li", {}, h("strong", {}, "Le plus élevé l'emporte. "), "Une personne cumule ses pôles et ses accès personnels."),
+        h("li", {}, h("strong", {}, "Administrateurs. "), "Contrôle total sur tout, sans réglage.")));
+  }
 }
 
 // ====================================================================
@@ -5993,7 +6192,7 @@ function scrollToInvite() {
   const input = box.querySelector(".chips input");
   if (input) setTimeout(() => input.focus(), 350);
 }
-function checkAccessOf(email) { S.permCheck = email; setView("grades"); }
+function checkAccessOf(email) { S.permCheck = email; S.permMode = "person"; setView("grades"); }
 
 function usersView() {
   S.memberSel ??= new Set();
