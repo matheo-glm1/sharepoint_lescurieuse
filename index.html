@@ -1000,6 +1000,8 @@
   .snippet { font-size: .78rem; color: var(--muted); font-style: italic; max-width: 60ch; }
   button.icon.fav.on { color: var(--gold); }
   button.icon.fav.on svg.i { fill: var(--gold); }
+  .search:has(.kbd-hint) input { padding-right: 4.2rem; }
+  .search > .kbd-hint { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); margin: 0; box-shadow: none; line-height: 1.4; min-height: 0; cursor: pointer; }
   .kbd-hint { margin-left: auto; padding: .1rem .45rem; border: 1px solid var(--line-2); border-radius: 6px; font-size: .68rem; color: var(--muted); background: var(--white); white-space: nowrap; }
   .review-btn .det-n { margin-left: .3rem; }
   .hero-req { margin-top: .8rem; }
@@ -1111,8 +1113,56 @@
   @media (max-width: 760px) {
     .sel-col { display: none; }
     .kbd-hint { display: none; }
+    .search:has(.kbd-hint) input { padding-right: 1rem; }
     .pv { height: 100vh; border-radius: 0; }
     .pv-overlay { padding: 0; }
+  }
+
+  /* ---------- Tâches (backlog et sprint) ---------- */
+  .tasks .task-tools { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tasks .task-tools input { max-width: 320px; }
+  .tasks .chip-toggle { font-size: .84rem; padding: .35rem .85rem; }
+  .task-block-head { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: .8rem; }
+  .task-block-head h2 { font-size: 1.15rem; margin-bottom: .15rem; }
+  .task-block-head p { margin: 0; }
+  .task-block.sprint { border-left: 5px solid var(--gold); }
+  .task-progress { height: 6px; border-radius: 999px; background: var(--violet-mist); overflow: hidden; margin-bottom: .9rem; }
+  .task-progress span { display: block; height: 100%; background: #1f8a5b; border-radius: inherit; transition: width .3s; }
+  .task-list { list-style: none; margin: 0 0 .6rem; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+  .task-row { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; background: var(--white); border-top: 1px solid var(--line); cursor: pointer; }
+  .task-row:first-child { border-top: none; }
+  .task-row:hover { background: var(--violet-mist); }
+  .task-row.done .task-title { color: var(--muted); text-decoration: line-through; }
+  .task-key { font-size: .74rem; font-weight: 600; color: var(--muted); white-space: nowrap; min-width: 3.4rem; }
+  .task-row .task-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-status { width: auto; padding: .2rem 1.6rem .2rem .6rem; border-radius: 999px; border: none; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+  .task-status.st-a_faire { background: #ECEAF2; color: #4b4b5c; }
+  .task-status.st-en_cours { background: #DCEBFB; color: #1d4f91; }
+  .task-status.st-termine { background: #D7EFE3; color: #1f6b47; }
+  .task-av { width: 26px; height: 26px; font-size: .64rem; }
+  .task-av.none { background: var(--violet-mist); color: var(--muted); border: 1px dashed var(--line-2); }
+  .task-row .flip { display: inline-flex; transform: rotate(180deg); }
+  .task-row button.icon.small { width: 30px; height: 30px; }
+  .task-empty { color: var(--muted); font-size: .88rem; padding: .7rem .2rem; margin: 0; }
+  .task-add { display: flex; gap: .5rem; }
+  .task-add input { flex: 1; }
+  .task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+  .task-col { background: var(--violet-mist); border: 1px solid var(--line); border-radius: var(--r); padding: .8rem; min-height: 220px; }
+  .task-col h3 { color: var(--violet); font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; display: flex; align-items: center; gap: .5rem; margin-bottom: .7rem; }
+  .task-col h3 .tab-count { background: var(--white); color: var(--violet); }
+  .task-col.col-en_cours { border-top: 4px solid #6aa3e6; }
+  .task-col.col-termine { border-top: 4px solid #4fb383; }
+  .task-col.col-a_faire { border-top: 4px solid #b9b4cc; }
+  .task-card { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-sm); padding: .65rem .75rem; margin-bottom: .55rem; cursor: grab; box-shadow: var(--shadow); }
+  .task-card:hover { border-color: var(--line-2); }
+  .task-card .task-title { margin-bottom: .5rem; }
+  .task-card-foot { display: flex; align-items: center; gap: .5rem; }
+  .task-dialog { max-width: 620px; }
+  .task-dialog .task-notes { font: inherit; font-size: .95rem; background: var(--white); }
+  .task-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+  @media (max-width: 760px) {
+    .task-board, .task-fields { grid-template-columns: 1fr; }
+    .task-row .task-status { padding-right: .6rem; }
   }
 </style>
 </head>
@@ -1891,6 +1941,63 @@ end $$;
 drop trigger if exists comments_log on public.document_comments;
 create trigger comments_log after insert on public.document_comments
   for each row execute function public.log_comments();
+</script>
+<script type="text/plain" id="sql-v10">-- =====================================================================
+-- Mise à jour v10 : onglet « Tâches » (backlog et sprint, comme Jira, en simple)
+-- Peut être exécutée plusieurs fois sans risque.
+-- Tous les membres du dépôt voient et modifient les tâches.
+-- =====================================================================
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.members where email = public.my_email());
+$$;
+grant execute on function public.is_member() to authenticated;
+
+-- ---------- Tâches ----------
+create table if not exists public.tasks (
+  id             uuid primary key default gen_random_uuid(),
+  num            bigint generated by default as identity,
+  title          text not null check (length(trim(title)) between 1 and 300),
+  notes          text not null default '',
+  status         text not null default 'a_faire' check (status in ('a_faire', 'en_cours', 'termine')),
+  assignee_email text,
+  in_sprint      boolean not null default false,
+  position       double precision not null default extract(epoch from now()),
+  archived_at    timestamptz,
+  created_by     text not null default lower(auth.jwt() ->> 'email'),
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+create index if not exists tasks_open on public.tasks (in_sprint, position) where archived_at is null;
+alter table public.tasks enable row level security;
+drop policy if exists tasks_members on public.tasks;
+create policy tasks_members on public.tasks for all to authenticated
+  using (public.is_member()) with check (public.is_member());
+grant select, insert, update, delete on public.tasks to authenticated;
+
+-- ---------- Sprint en cours (une seule ligne) ----------
+create table if not exists public.task_sprint (
+  id         int primary key default 1 check (id = 1),
+  name       text,
+  end_date   date,
+  number     int not null default 0,
+  started_at timestamptz
+);
+insert into public.task_sprint (id) values (1) on conflict do nothing;
+alter table public.task_sprint enable row level security;
+drop policy if exists task_sprint_members on public.task_sprint;
+create policy task_sprint_members on public.task_sprint for all to authenticated
+  using (public.is_member()) with check (public.is_member());
+grant select, update on public.task_sprint to authenticated;
+
+-- ---------- Personnes à qui confier une tâche ----------
+create or replace function public.task_people() returns table (email text, name text)
+language sql stable security definer set search_path = public as $$
+  select m.email, coalesce(nullif(m.display_name, ''), m.email)
+  from public.members m where public.is_member() order by 2;
+$$;
+grant execute on function public.task_people() to authenticated;
 </script>
 
 <script type="text/plain" id="sql-v8">
@@ -2790,6 +2897,7 @@ async function afterLogin(user) {
 const VIEWS = [
   { id: "docs",     slug: "",              label: "Documents",     icon: "folder" },
   { id: "recent",   slug: "recents",       label: "Récents",       icon: "clock" },
+  { id: "tasks",    slug: "taches",        label: "Tâches",        icon: "check" },
   { id: "trash",    slug: "corbeille",     label: "Corbeille",     icon: "trash",  show: () => canSeeTrash() },
   { id: "activity", slug: "activite",      label: "Activité",      icon: "pulse",  admin: true, show: () => v8() },
   { id: "grades",   slug: "autorisations", label: "Autorisations", icon: "shield", admin: true },
@@ -2806,6 +2914,7 @@ function setView(id) {
   S.invites = [];
   S.animate = true;
   if (id === "trash") S.trash = null;
+  if (id === "tasks") { S.tasks = null; S.taskEdit = null; }
   if (id === "activity") S.activity = null;
   if (id === "users") { S.logins = null; setTimeout(loadLogins); }
   S.listMode = null; S.lockedFolder = null; clearDocSel();
@@ -5531,6 +5640,7 @@ function render() {
       : S.view === "grades" && S.me.is_admin ? gradesView()
       : S.view === "settings" && S.me.is_admin ? settingsView()
       : S.view === "trash" ? trashView()
+      : S.view === "tasks" ? tasksView()
       : S.view === "activity" && S.me.is_admin ? activityView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
@@ -7716,7 +7826,7 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
 function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9; }
 
@@ -8521,6 +8631,284 @@ const bootTimer = setTimeout(renderStuck, 15000);
 init()
   .catch((e) => renderMessage("Erreur", e.message || String(e), true))
   .finally(() => clearTimeout(bootTimer));
+// ====================================================================
+// Tâches : un backlog simple, inspiré de Jira
+//   - Sprint en cours : ce sur quoi l'équipe travaille maintenant
+//   - Backlog : tout ce qui reste à faire plus tard
+//   Chaque tâche a un statut (À faire / En cours / Terminé) et une personne.
+//   Deux affichages : Liste (sprint + backlog) et Tableau (colonnes du sprint).
+// ====================================================================
+
+const TASK_STATUS = [["a_faire", "À faire"], ["en_cours", "En cours"], ["termine", "Terminé"]];
+const taskStatusLabel = Object.fromEntries(TASK_STATUS);
+const TASK_MODE_KEY = "depot-documents-taches-affichage";
+const taskKey = (t) => "LC-" + t.num;
+
+// S.tasks : null = pas encore chargé ; S.noV10 : base pas encore mise à jour
+async function loadTasks() {
+  const [t, s, p] = await Promise.all([
+    S.sb.from("tasks").select("*").is("archived_at", null).order("position"),
+    S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
+    S.sb.rpc("task_people"),
+  ]);
+  S.noV10 = !!t.error;
+  S.tasks = t.error ? [] : t.data || [];
+  S.sprint = s.error ? null : s.data;
+  S.taskPeople = p.error ? [] : p.data || [];
+}
+function refreshTasks() { return loadTasks().catch((e) => { S.error = e.message; }).then(() => render()); }
+
+// Petite action sur les tâches : affichage immédiat, enregistrement, puis relecture
+async function taskAction(fn, okMsg) {
+  try {
+    await fn();
+    if (okMsg) S.notice = okMsg;
+  } catch (e) { S.error = e.message || String(e); }
+  await refreshTasks();
+}
+function patchTask(t, changes) {
+  Object.assign(t, changes); // affichage immédiat
+  render();
+  return taskAction(async () => {
+    check(await S.sb.from("tasks").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", t.id));
+  });
+}
+function addTask(title, inSprint) {
+  title = title.trim();
+  if (!title) return;
+  return taskAction(async () => {
+    check(await S.sb.from("tasks").insert({ title, in_sprint: !!inSprint, status: "a_faire" }));
+  });
+}
+async function deleteTask(t) {
+  if (!await ask({ title: "Supprimer la tâche ?", message: taskKey(t) + " · " + t.title, okLabel: "Supprimer", danger: true })) return false;
+  S.taskEdit = null;
+  await taskAction(async () => { check(await S.sb.from("tasks").delete().eq("id", t.id)); }, "Tâche supprimée.");
+  return true;
+}
+
+// ----- Sprint -----
+function sprintActive() { return !!(S.sprint && S.sprint.started_at); }
+async function startSprint() {
+  const n = ((S.sprint && S.sprint.number) || 0) + 1;
+  const name = await ask({ title: "Démarrer un sprint", message: "Un sprint est une courte période (souvent 1 à 2 semaines) pendant laquelle l'équipe s'engage sur quelques tâches.",
+    value: "Sprint " + n, okLabel: "Suivant" });
+  if (!name) return;
+  const inTwoWeeks = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+  const end = await ask({ title: "Date de fin du sprint", type: "date", value: inTwoWeeks, optional: true, okLabel: "Démarrer" });
+  if (end === null) return;
+  taskAction(async () => {
+    check(await S.sb.from("task_sprint").update({ name, end_date: end || null, number: n, started_at: new Date().toISOString() }).eq("id", 1));
+  }, "« " + name + " » démarré. Ajoutez-y des tâches depuis le backlog.");
+}
+async function finishSprint() {
+  const tasks = S.tasks.filter((t) => t.in_sprint);
+  const done = tasks.filter((t) => t.status === "termine");
+  const left = tasks.length - done.length;
+  if (!await ask({ title: "Terminer « " + S.sprint.name + " » ?",
+    message: plural(done.length, "tâche terminée") + " sera archivée" + (done.length > 1 ? "s" : "") + "." +
+      (left ? " " + plural(left, "tâche non terminée") + " retourne" + (left > 1 ? "nt" : "") + " dans le backlog." : ""),
+    okLabel: "Terminer le sprint" })) return;
+  const now = new Date().toISOString();
+  taskAction(async () => {
+    if (done.length) check(await S.sb.from("tasks").update({ archived_at: now }).in("id", done.map((t) => t.id)));
+    if (left) check(await S.sb.from("tasks").update({ in_sprint: false }).eq("in_sprint", true).is("archived_at", null));
+    check(await S.sb.from("task_sprint").update({ started_at: null, end_date: null }).eq("id", 1));
+  }, "Sprint terminé. Bravo !");
+}
+
+// ----- Glisser-déposer (changer de colonne, de liste ou d'ordre) -----
+let TASK_DRAG = null;
+function taskDrop(target) {
+  // target : { in_sprint?, status? , before? (tâche devant laquelle on dépose) }
+  return {
+    ondragover: (e) => { if (!TASK_DRAG) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add("drop-on"); },
+    ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("drop-on"); },
+    ondrop: (e) => {
+      if (!TASK_DRAG) return;
+      e.preventDefault(); e.stopPropagation();
+      const t = TASK_DRAG; TASK_DRAG = null;
+      document.querySelectorAll(".drop-on").forEach((x) => x.classList.remove("drop-on"));
+      const changes = {};
+      if (target.in_sprint !== undefined && target.in_sprint !== t.in_sprint) changes.in_sprint = target.in_sprint;
+      if (target.status && target.status !== t.status) changes.status = target.status;
+      if (target.before && target.before.id !== t.id) changes.position = target.before.position - 0.5 + Math.random() * 0.01;
+      if (Object.keys(changes).length) patchTask(t, changes);
+    },
+  };
+}
+function taskDraggable(t) {
+  return {
+    draggable: true,
+    ondragstart: (e) => { TASK_DRAG = t; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.title); },
+    ondragend: () => { TASK_DRAG = null; document.querySelectorAll(".drop-on").forEach((x) => x.classList.remove("drop-on")); },
+  };
+}
+
+// ----- Éléments communs -----
+function taskStatusSelect(t) {
+  return h("select", { class: "task-status st-" + t.status, title: "Statut", "aria-label": "Statut de " + taskKey(t),
+    onclick: (e) => e.stopPropagation(),
+    onchange: (e) => patchTask(t, { status: e.target.value }) },
+    TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: t.status === v }, l)));
+}
+function taskPersonName(email) {
+  const p = (S.taskPeople || []).find((x) => x.email === email);
+  return p ? p.name : personName(email);
+}
+function taskAssignee(t) {
+  return t.assignee_email
+    ? avatar(t.assignee_email, "task-av")
+    : h("span", { class: "av task-av none", title: "Non attribuée" }, "?");
+}
+
+// ----- Écran -----
+function tasksView() {
+  if (S.tasks == null) {
+    if (!S.tasksLoading) { S.tasksLoading = true; loadTasks().catch((e) => { S.error = e.message; S.tasks = []; }).finally(() => { S.tasksLoading = false; render(); }); }
+    return h("main", { class: "page" }, h("h1", {}, "Tâches"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  if (S.noV10) {
+    return h("main", { class: "page" }, h("h1", {}, "Tâches"),
+      h("div", { class: "card stack" },
+        h("p", {}, "Les tâches demandent une mise à jour de la base."),
+        S.me.is_admin
+          ? [h("p", { class: "small muted" }, "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). Vos documents sont conservés."),
+             h("div", {}, h("button", { class: "primary small", onclick: (e) => copyText(updateSql(), e.currentTarget) }, "Copier le script de mise à jour"))]
+          : h("p", { class: "small muted" }, "Demandez à l'administrateur du dépôt de la lancer.")));
+  }
+  if (!S.taskMode) { try { S.taskMode = localStorage.getItem(TASK_MODE_KEY) || "list"; } catch { S.taskMode = "list"; } }
+  const setMode = (m) => { S.taskMode = m; try { localStorage.setItem(TASK_MODE_KEY, m); } catch {} render(); };
+
+  const q = (S.taskFilter || "").trim().toLowerCase();
+  const mineOnly = !!S.taskMine;
+  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) &&
+    (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q)));
+  const sprintTasks = visible.filter((t) => t.in_sprint);
+  const backlogTasks = visible.filter((t) => !t.in_sprint);
+
+  return h("main", { class: "page tasks" },
+    h("div", { class: "mem-head" },
+      h("div", {}, h("h1", {}, "Tâches"),
+        h("p", { class: "muted" }, "Le sprint, c'est ce sur quoi l'équipe travaille maintenant. Le backlog, c'est tout ce qui attend son tour.")),
+      h("span", { class: "spacer" }),
+      h("div", { class: "seg", role: "group", "aria-label": "Affichage" },
+        h("button", { class: S.taskMode === "list" ? "on" : "", "aria-pressed": String(S.taskMode === "list"), onclick: () => setMode("list") }, "Liste"),
+        h("button", { class: S.taskMode === "board" ? "on" : "", "aria-pressed": String(S.taskMode === "board"), onclick: () => setMode("board") }, "Tableau"))),
+    h("div", { class: "task-tools" },
+      h("input", { type: "search", id: "task-filter", placeholder: "Chercher une tâche…", value: S.taskFilter || "",
+        oninput: (e) => { S.taskFilter = e.target.value; render(); const i = document.getElementById("task-filter"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
+      h("button", { class: "chip-toggle" + (mineOnly ? " on" : ""), "aria-pressed": String(mineOnly), onclick: () => { S.taskMine = !mineOnly; render(); } },
+        "Seulement mes tâches")),
+    S.taskMode === "board" ? taskBoard(sprintTasks) : [taskSprintSection(sprintTasks), taskBacklogSection(backlogTasks)],
+    S.taskEdit ? taskDialog() : "");
+}
+
+function taskSprintSection(tasks) {
+  const active = sprintActive();
+  const all = S.tasks.filter((t) => t.in_sprint);
+  const done = all.filter((t) => t.status === "termine").length;
+  const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+  return h("section", { class: "card task-block sprint", ...taskDrop({ in_sprint: true }) },
+    h("div", { class: "task-block-head" },
+      h("div", {},
+        h("h2", {}, active ? S.sprint.name : "Sprint en cours"),
+        h("p", { class: "small muted" }, active
+          ? (S.sprint.end_date ? "Jusqu'au " + formatDate(S.sprint.end_date) + " · " : "") + plural(done, "tâche") + " terminée" + (done > 1 ? "s" : "") + " sur " + all.length
+          : "Aucun sprint démarré. Vous pouvez quand même y placer des tâches.")),
+      h("span", { class: "spacer" }),
+      active
+        ? h("button", { class: "small", onclick: finishSprint }, "Terminer le sprint")
+        : h("button", { class: "primary small", onclick: startSprint }, "Démarrer un sprint")),
+    active && all.length > 0 && h("div", { class: "task-progress", title: pct + " % terminé" }, h("span", { style: "width:" + pct + "%" })),
+    taskList(tasks, true),
+    taskAddRow(true));
+}
+
+function taskBacklogSection(tasks) {
+  return h("section", { class: "card task-block", ...taskDrop({ in_sprint: false }) },
+    h("div", { class: "task-block-head" },
+      h("div", {}, h("h2", {}, "Backlog"),
+        h("p", { class: "small muted" }, plural(S.tasks.filter((t) => !t.in_sprint).length, "tâche") + " en attente. Glissez une tâche vers le sprint, ou utilisez la flèche."))),
+    taskList(tasks, false),
+    taskAddRow(false));
+}
+
+function taskList(tasks, inSprint) {
+  if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : "Le backlog est vide.");
+  return h("ul", { class: "task-list" }, tasks.map((t) =>
+    h("li", { class: "task-row" + (t.status === "termine" ? " done" : ""), ...taskDraggable(t), ...taskDrop({ in_sprint: inSprint, before: t }),
+      onclick: () => { S.taskEdit = { ...t }; render(); } },
+      h("span", { class: "task-key" }, taskKey(t)),
+      h("span", { class: "task-title" }, t.title),
+      taskStatusSelect(t),
+      taskAssignee(t),
+      h("button", { class: "icon small", title: inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
+        "aria-label": inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
+        onclick: (e) => { e.stopPropagation(); patchTask(t, { in_sprint: !inSprint }); } },
+        h("span", { class: inSprint ? "flip" : "" }, icon("arrow"))))));
+}
+
+function taskAddRow(inSprint) {
+  const input = h("input", { type: "text", maxLength: 300, placeholder: inSprint ? "Ajouter une tâche au sprint…" : "Ajouter une tâche au backlog…" });
+  return h("form", { class: "task-add", onsubmit: (e) => { e.preventDefault(); const v = input.value; input.value = ""; addTask(v, inSprint); } },
+    input, h("button", { class: "small" }, icon("plus"), "Ajouter"));
+}
+
+function taskBoard(tasks) {
+  const head = sprintActive()
+    ? h("p", { class: "small muted" }, S.sprint.name + (S.sprint.end_date ? " · jusqu'au " + formatDate(S.sprint.end_date) : "") +
+        " — glissez une carte d'une colonne à l'autre pour changer son statut.")
+    : h("p", { class: "small muted" }, "Le tableau montre les tâches du sprint. Glissez une carte d'une colonne à l'autre pour changer son statut.");
+  return [head, h("div", { class: "task-board" }, TASK_STATUS.map(([st, label]) => {
+    const col = tasks.filter((t) => t.status === st);
+    return h("section", { class: "task-col col-" + st, ...taskDrop({ status: st, in_sprint: true }) },
+      h("h3", {}, label, h("span", { class: "tab-count" }, col.length)),
+      col.map((t) => h("article", { class: "task-card", ...taskDraggable(t), onclick: () => { S.taskEdit = { ...t }; render(); } },
+        h("div", { class: "task-title" }, t.title),
+        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), h("span", { class: "spacer" }), taskAssignee(t)))),
+      col.length === 0 && h("p", { class: "task-empty" }, "Rien ici."));
+  }))];
+}
+
+// ----- Fenêtre de détail d'une tâche -----
+function taskDialog() {
+  const T = S.taskEdit;
+  const orig = S.tasks.find((t) => t.id === T.id);
+  const close = () => { S.taskEdit = null; render(); };
+  const title = h("input", { type: "text", value: T.title, maxLength: 300, required: true });
+  const notes = h("textarea", { class: "task-notes", rows: 5, value: T.notes || "", placeholder: "Détails, liens, étapes…" });
+  const status = h("select", {}, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
+  const people = S.taskPeople || [];
+  const who = h("select", {}, h("option", { value: "" }, "Non attribuée"),
+    people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, p.name)),
+    T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, T.assignee_email));
+  const where = h("select", {}, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
+  return h("div", { class: "overlay", onclick: close },
+    h("form", { class: "dialog task-dialog stack", role: "dialog", "aria-modal": "true", onclick: (e) => e.stopPropagation(),
+      onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } },
+      onsubmit: (e) => {
+        e.preventDefault();
+        if (!orig) return close();
+        S.taskEdit = null;
+        patchTask(orig, { title: title.value.trim() || orig.title, notes: notes.value, status: status.value,
+          assignee_email: who.value || null, in_sprint: !!where.value });
+      } },
+      h("div", { class: "row" }, h("span", { class: "task-key" }, taskKey(T)), h("span", { class: "spacer" }),
+        h("button", { type: "button", class: "icon", "aria-label": "Fermer", onclick: close }, "✕")),
+      h("label", {}, "Titre"), title,
+      h("label", {}, "Description"), notes,
+      h("div", { class: "task-fields" },
+        h("div", { class: "stack" }, h("label", {}, "Statut"), status),
+        h("div", { class: "stack" }, h("label", {}, "Attribuée à"), who),
+        h("div", { class: "stack" }, h("label", {}, "Emplacement"), where)),
+      h("p", { class: "small muted" }, "Créée par " + personName(T.created_by) + " le " + formatDate(T.created_at)),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "danger", onclick: () => orig && deleteTask(orig) }, icon("trash"), "Supprimer"),
+        h("span", { class: "spacer" }),
+        h("button", { type: "button", class: "ghost", onclick: close }, "Annuler"),
+        h("button", { class: "primary" }, "Enregistrer"))));
+}
 </script>
 </body>
 </html>
