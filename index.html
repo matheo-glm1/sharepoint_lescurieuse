@@ -878,7 +878,9 @@
   .perm-tab-n { min-width: 1.4rem; padding: .02rem .45rem; border-radius: 999px; background: var(--violet-pale); color: var(--violet); font-size: .72rem; font-weight: 700; }
   .perm-tab-n.warn { background: var(--gold); }
   .perm-legend { display: inline-flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-left: auto; }
-  .perm-legend .perm-pill { cursor: default; pointer-events: none; min-width: 0; }
+  .perm-legend .perm-pill { display: inline-flex; align-items: center; gap: .3rem; width: auto; min-width: 0; max-width: none;
+    border-radius: 999px; padding: .22rem .7rem; font-size: .78rem; cursor: default; pointer-events: none; }
+  .perm-legend .perm-pill svg.i { width: 14px; height: 14px; }
   .perm-grid th.pole-col { text-align: center; vertical-align: bottom; }
   .perm-col-sub { display: block; font-weight: 400; font-size: .72rem; margin-top: .25rem; text-transform: none; letter-spacing: 0; }
   .perm-cell { text-align: center; }
@@ -1164,6 +1166,40 @@
     .task-board, .task-fields { grid-template-columns: 1fr; }
     .task-row .task-status { padding-right: .6rem; }
   }
+
+  /* ---------- Visite guidée ---------- */
+  .tour { position: fixed; inset: 0; z-index: 40; }
+  .tour-spot { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(26,15,61,.58), 0 0 0 3px var(--gold);
+    pointer-events: none; transition: left .3s var(--ease), top .3s var(--ease), width .3s var(--ease), height .3s var(--ease); }
+  .tour-spot.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 9999px rgba(26,15,61,.58); }
+  .tour-bubble { position: fixed; background: var(--white); border-radius: 18px; padding: 1.1rem 1.2rem 1rem; border-top: 5px solid var(--gold);
+    box-shadow: 0 30px 80px -20px rgba(26,15,61,.55); display: flex; flex-direction: column; gap: .55rem; transition: left .3s var(--ease), top .3s var(--ease); }
+  .tour-bubble h2 { font-size: 1.25rem; margin: 0; }
+  .tour-bubble p { margin: 0 0 .45rem; font-size: .92rem; }
+  .tour-body > :last-child { margin-bottom: 0; }
+  .tour-count { font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--rose-deep); }
+  .tour-dots { display: flex; gap: .3rem; margin: .1rem 0 .2rem; }
+  .tour-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); transition: background .2s, width .2s; }
+  .tour-dots span.seen { background: var(--violet-pale); }
+  .tour-dots span.on { width: 20px; border-radius: 999px; background: var(--violet); }
+  .tour-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: .1rem 0 .7rem; }
+  .tour-pill { padding: .15rem .6rem; border-radius: 999px; font-size: .76rem; font-weight: 600; background: var(--violet-mist); color: var(--violet); }
+  .tour-pill.p1 { background: var(--gold-pale); }
+  .tour-pill.p2 { background: #ECEAF2; color: #4b4b5c; }
+  .tour-pill.p3 { background: #DCEBFB; color: #1d4f91; }
+  .tour-pill.p4 { background: #D7EFE3; color: #1f6b47; }
+  .tour-arrow { color: var(--muted); font-size: .8rem; }
+  .tasks .mem-head .tour-help { align-self: flex-end; }
+  @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-bubble, .tour-dots span { transition: none; } }
+  .tasks .task-rights { margin: -.3rem 0 1rem; align-items: center; }
+  .tasks .task-rights button.link { display: inline; }
+  .task-row.locked .task-title { color: var(--violet-3); }
+  .task-status:disabled { cursor: default; opacity: 1; -webkit-appearance: none; appearance: none; padding-right: .6rem; }
+  .task-lock { width: 30px; height: 30px; display: inline-grid; place-items: center; color: var(--line-2); }
+  .task-lock svg.i { width: 16px; height: 16px; }
+  .task-guide { margin-bottom: 1rem; }
+  .task-guide .guide-head { flex-wrap: wrap; justify-content: flex-start; gap: .5rem; }
+  .tasks .tour-help.on { background: var(--violet); color: var(--white); }
 </style>
 </head>
 <body>
@@ -1999,6 +2035,74 @@ language sql stable security definer set search_path = public as $$
 $$;
 grant execute on function public.task_people() to authenticated;
 </script>
+<script type="text/plain" id="sql-v11">-- =====================================================================
+-- Mise à jour v11 : droits de modification des tâches selon le grade
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v10 (tâches).
+--   Administrateur, Travailleur : modifient toutes les tâches et gèrent le sprint.
+--   Intervenant : ajoute des tâches et modifie celles qu'il a créées ou qui lui sont attribuées.
+--   Visiteur : voit les tâches, sans rien modifier.
+-- =====================================================================
+
+-- Niveau de la personne connectée : 'tout', 'siennes', 'lecture' (ou null si non membre)
+create or replace function public.task_level() returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when m.is_admin or m.grade = 'travailleur' then 'tout'
+    when m.grade = 'intervenant' then 'siennes'
+    else 'lecture' end
+  from public.members m where m.email = public.my_email();
+$$;
+grant execute on function public.task_level() to authenticated;
+
+-- Puis-je modifier cette tâche ?
+create or replace function public.can_edit_task(p_created_by text, p_assignee text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case public.task_level()
+    when 'tout' then true
+    when 'siennes' then p_created_by = public.my_email() or coalesce(p_assignee = public.my_email(), false)
+    else false end;
+$$;
+grant execute on function public.can_edit_task(text, text) to authenticated;
+
+-- L'auteur et le numéro d'une tâche ne changent jamais
+create or replace function public.tasks_keep_author() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.created_by := old.created_by;
+  new.num := old.num;
+  new.created_at := old.created_at;
+  return new;
+end $$;
+drop trigger if exists tasks_keep_author on public.tasks;
+create trigger tasks_keep_author before update on public.tasks
+  for each row execute function public.tasks_keep_author();
+
+-- ---------- Tâches ----------
+drop policy if exists tasks_members on public.tasks;
+drop policy if exists tasks_read on public.tasks;
+drop policy if exists tasks_add on public.tasks;
+drop policy if exists tasks_edit on public.tasks;
+drop policy if exists tasks_remove on public.tasks;
+create policy tasks_read on public.tasks for select to authenticated
+  using (public.is_member());
+create policy tasks_add on public.tasks for insert to authenticated
+  with check (public.task_level() = 'tout'
+    or (public.task_level() = 'siennes' and created_by = public.my_email()));
+create policy tasks_edit on public.tasks for update to authenticated
+  using (public.can_edit_task(created_by, assignee_email))
+  with check (public.can_edit_task(created_by, assignee_email));
+create policy tasks_remove on public.tasks for delete to authenticated
+  using (public.can_edit_task(created_by, assignee_email));
+
+-- ---------- Sprint : démarrer et terminer, réservé à l'équipe permanente ----------
+drop policy if exists task_sprint_members on public.task_sprint;
+drop policy if exists task_sprint_read on public.task_sprint;
+drop policy if exists task_sprint_edit on public.task_sprint;
+create policy task_sprint_read on public.task_sprint for select to authenticated
+  using (public.is_member());
+create policy task_sprint_edit on public.task_sprint for update to authenticated
+  using (public.task_level() = 'tout') with check (public.task_level() = 'tout');
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -2480,6 +2584,9 @@ function h(tag, props, ...children) {
   if (fillMin) { el.dataset.fill = fillMin; FILL_RO.observe(el); }
   return el;
 }
+
+// Espaces insécables autour des guillemets : « et » ne restent jamais seuls en bout de ligne
+const nb = (t) => t.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
 
 function check(result) {
   if (result && result.error) throw new Error(result.error.message || String(result.error));
@@ -5663,6 +5770,7 @@ function render() {
   if (S.highlight) { clearTimeout(render.hl); render.hl = setTimeout(() => (S.highlight = null), 2500); }
   updateToasts();
   renderEditBar();
+  placeTour(); // la visite guidée suit la page reconstruite
 }
 
 function closeShare() { S.share = null; S.shareResult = null; S.shareDraft = { emails: [], role: S.shareDraft.role }; render(); }
@@ -5685,19 +5793,19 @@ function guideCard() {
   if (!S.guide || S.view !== "docs") return null;
   const canEditSomewhere = S.me.is_admin || myPerms().some((p) => p.role === "editor");
   const steps = [
-    h("li", {}, h("strong", {}, "Ouvrez un dossier"), " en cliquant sur sa carte. Le fil « Accueil / … » en haut permet de revenir en arrière."),
+    h("li", {}, h("strong", {}, "Ouvrez un dossier"), nb(" en cliquant sur sa carte. Le fil « Accueil / … » en haut permet de revenir en arrière.")),
     h("li", {}, h("strong", {}, "Cliquez sur un document"), " pour l'afficher, ou sur la flèche ↓ pour le télécharger."),
     h("li", {}, h("strong", {}, "Cherchez"), " un document par son nom avec la barre de recherche, dans tous vos dossiers."),
   ];
   if (canEditSomewhere) steps.push(h("li", {}, h("strong", {}, "Rangez"),
     " : faites glisser un dossier ou un document sur un autre dossier (cartes, colonne de gauche ou fil d'Ariane) pour l'y déplacer."));
   if (canEditSomewhere) steps.push(h("li", {}, h("strong", {}, "Déposez"),
-    " des fichiers en les glissant sur la page, ou avec le bouton « Déposer des fichiers ». Le crayon renomme, la corbeille supprime."));
+    nb(" des fichiers en les glissant sur la page, ou avec le bouton « Déposer des fichiers ». Le crayon renomme, la corbeille supprime.")));
   if (S.me.is_admin) steps.push(h("li", {}, h("strong", {}, "Partagez"),
-    " : bouton « Partager » sur un dossier ou un document, tapez une ou plusieurs adresses — les nouvelles personnes sont invitées automatiquement. " +
-    "Pour ouvrir un dossier à tout un pôle (Communication, Pédagogie…), utilisez l'onglet « Autorisations »."));
+    nb(" : bouton « Partager » sur un dossier ou un document, tapez une ou plusieurs adresses — les nouvelles personnes sont invitées automatiquement. " +
+    "Pour ouvrir un dossier à tout un pôle (Communication, Pédagogie…), utilisez l'onglet « Autorisations ».")));
   steps.push(h("li", {}, h("strong", {}, "Envoyez un lien"),
-    " : « Copier le lien » donne l'adresse directe d'un dossier ou d'un document. Seules les personnes qui y ont accès pourront l'ouvrir."));
+    nb(" : « Copier le lien » donne l'adresse directe d'un dossier ou d'un document. Seules les personnes qui y ont accès pourront l'ouvrir.")));
   return h("section", { class: "guide reveal" },
     h("div", { class: "guide-head" },
       h("h2", {}, "Prise en main"),
@@ -5918,8 +6026,11 @@ function gradesView() {
     return [
       h("div", { class: "perm-tools" }, search, seg, foldAll,
         h("span", { class: "perm-legend small" },
-          h("span", { class: "perm-pill set-viewer" }, "Lecture"), h("span", { class: "perm-pill set-editor" }, "Modification"),
-          h("span", { class: "perm-pill inh-viewer" }, "↳ hérité"), h("span", { class: "muted" }, "Un clic sur une case change le niveau."))),
+          h("span", { class: "perm-pill set-viewer" }, icon("eye"), "Lecture"),
+          h("span", { class: "perm-pill set-editor" }, icon("pencil"), "Modification"),
+          h("span", { class: "perm-pill inh-viewer" }, "↳ Hérité"),
+          h("span", { class: "perm-pill" }, "— Aucun"),
+          h("span", { class: "muted" }, "Un clic sur une case change le niveau."))),
       rows.length === 0
         ? h("div", { class: "empty" }, q ? "Aucun dossier ni document ne correspond à « " + S.permQuery + " »." : "Aucun dossier. Créez d'abord des dossiers dans l'onglet Documents.")
         : h("div", { class: "table-wrap perm-wrap" },
@@ -7826,7 +7937,7 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
 function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9; }
 
@@ -8651,6 +8762,8 @@ async function loadTasks() {
     S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
     S.sb.rpc("task_people"),
   ]);
+  const lv = await S.sb.rpc("task_level");
+  S.noV11 = !!lv.error; // base pas encore à jour : tout le monde modifie encore tout
   S.noV10 = !!t.error;
   S.tasks = t.error ? [] : t.data || [];
   S.sprint = s.error ? null : s.data;
@@ -8663,10 +8776,14 @@ async function taskAction(fn, okMsg) {
   try {
     await fn();
     if (okMsg) S.notice = okMsg;
-  } catch (e) { S.error = e.message || String(e); }
+  } catch (e) {
+    const m = e.message || String(e);
+    S.error = /row-level security|violates/i.test(m) ? "Vous n'avez pas le droit de modifier cette tâche." : m;
+  }
   await refreshTasks();
 }
 function patchTask(t, changes) {
+  if (!canEditTask(t)) { S.error = "Vous n'avez pas le droit de modifier cette tâche."; return render(); }
   Object.assign(t, changes); // affichage immédiat
   render();
   return taskAction(async () => {
@@ -8685,6 +8802,32 @@ async function deleteTask(t) {
   S.taskEdit = null;
   await taskAction(async () => { check(await S.sb.from("tasks").delete().eq("id", t.id)); }, "Tâche supprimée.");
   return true;
+}
+
+// ----- Droits (même règle que la base, script v11) -----
+//   tout : admin et Travailleur · siennes : Intervenant (créées par lui ou attribuées) · lecture : Visiteur
+function taskLevel() {
+  if (S.noV11 || S.me.is_admin || S.me.grade === "travailleur") return "tout";
+  return S.me.grade === "intervenant" ? "siennes" : "lecture";
+}
+function canEditTask(t) {
+  const lv = taskLevel();
+  return lv === "tout" || (lv === "siennes" && (t.created_by === S.me.email || t.assignee_email === S.me.email));
+}
+const canAddTask = () => taskLevel() !== "lecture";
+const canManageSprint = () => taskLevel() === "tout";
+function taskRightsNote() {
+  const lv = taskLevel();
+  const grade = gradeLabel[S.me.grade] || "Visiteur";
+  if (lv === "siennes") return h("p", { class: "info small task-rights" }, icon("pencil"),
+    h("span", {}, h("strong", {}, grade + " : "), "vous pouvez ajouter des tâches et modifier celles que vous avez créées ou qui vous sont attribuées. Les autres sont en lecture seule."));
+  if (lv === "lecture") return h("p", { class: "info small task-rights" }, icon("eye"),
+    h("span", {}, h("strong", {}, grade + " : "), "vous voyez les tâches de l'équipe, sans pouvoir les modifier. Pour participer, demandez à un administrateur de changer votre grade."));
+  if (S.noV11 && S.me.is_admin) return h("p", { class: "info small task-rights" }, icon("help"),
+    h("span", {}, "Les droits par grade (Visiteur en lecture, Intervenant sur ses tâches) demandent une mise à jour de la base. ",
+      h("button", { class: "link small", onclick: (e) => copyText(updateSql(), e.currentTarget) }, "Copier le script"),
+      " puis collez-le dans Supabase › SQL Editor."));
+  return null;
 }
 
 // ----- Sprint -----
@@ -8738,6 +8881,7 @@ function taskDrop(target) {
   };
 }
 function taskDraggable(t) {
+  if (!canEditTask(t)) return {};
   return {
     draggable: true,
     ondragstart: (e) => { TASK_DRAG = t; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.title); },
@@ -8747,7 +8891,8 @@ function taskDraggable(t) {
 
 // ----- Éléments communs -----
 function taskStatusSelect(t) {
-  return h("select", { class: "task-status st-" + t.status, title: "Statut", "aria-label": "Statut de " + taskKey(t),
+  return h("select", { class: "task-status st-" + t.status, title: canEditTask(t) ? "Statut" : "Statut (lecture seule)", "aria-label": "Statut de " + taskKey(t),
+    disabled: !canEditTask(t),
     onclick: (e) => e.stopPropagation(),
     onchange: (e) => patchTask(t, { status: e.target.value }) },
     TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: t.status === v }, l)));
@@ -8784,6 +8929,7 @@ function tasksView() {
   const mineOnly = !!S.taskMine;
   const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) &&
     (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q)));
+  taskGuideInit();
   const sprintTasks = visible.filter((t) => t.in_sprint);
   const backlogTasks = visible.filter((t) => !t.in_sprint);
 
@@ -8792,6 +8938,8 @@ function tasksView() {
       h("div", {}, h("h1", {}, "Tâches"),
         h("p", { class: "muted" }, "Le sprint, c'est ce sur quoi l'équipe travaille maintenant. Le backlog, c'est tout ce qui attend son tour.")),
       h("span", { class: "spacer" }),
+      h("button", { class: "small tour-help" + (S.taskGuide ? " on" : ""), "aria-pressed": String(!!S.taskGuide), title: "Afficher ou masquer la prise en main", onclick: () => toggleTaskGuide() },
+        icon("help"), "Comment ça marche"),
       h("div", { class: "seg", role: "group", "aria-label": "Affichage" },
         h("button", { class: S.taskMode === "list" ? "on" : "", "aria-pressed": String(S.taskMode === "list"), onclick: () => setMode("list") }, "Liste"),
         h("button", { class: S.taskMode === "board" ? "on" : "", "aria-pressed": String(S.taskMode === "board"), onclick: () => setMode("board") }, "Tableau"))),
@@ -8800,6 +8948,8 @@ function tasksView() {
         oninput: (e) => { S.taskFilter = e.target.value; render(); const i = document.getElementById("task-filter"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
       h("button", { class: "chip-toggle" + (mineOnly ? " on" : ""), "aria-pressed": String(mineOnly), onclick: () => { S.taskMine = !mineOnly; render(); } },
         "Seulement mes tâches")),
+    taskGuideCard(),
+    S.taskGuide ? null : taskRightsNote(),
     S.taskMode === "board" ? taskBoard(sprintTasks) : [taskSprintSection(sprintTasks), taskBacklogSection(backlogTasks)],
     S.taskEdit ? taskDialog() : "");
 }
@@ -8817,7 +8967,8 @@ function taskSprintSection(tasks) {
           ? (S.sprint.end_date ? "Jusqu'au " + formatDate(S.sprint.end_date) + " · " : "") + plural(done, "tâche") + " terminée" + (done > 1 ? "s" : "") + " sur " + all.length
           : "Aucun sprint démarré. Vous pouvez quand même y placer des tâches.")),
       h("span", { class: "spacer" }),
-      active
+      !canManageSprint() ? null
+        : active
         ? h("button", { class: "small", onclick: finishSprint }, "Terminer le sprint")
         : h("button", { class: "primary small", onclick: startSprint }, "Démarrer un sprint")),
     active && all.length > 0 && h("div", { class: "task-progress", title: pct + " % terminé" }, h("span", { style: "width:" + pct + "%" })),
@@ -8837,12 +8988,13 @@ function taskBacklogSection(tasks) {
 function taskList(tasks, inSprint) {
   if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : "Le backlog est vide.");
   return h("ul", { class: "task-list" }, tasks.map((t) =>
-    h("li", { class: "task-row" + (t.status === "termine" ? " done" : ""), ...taskDraggable(t), ...taskDrop({ in_sprint: inSprint, before: t }),
+    h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (canEditTask(t) ? "" : " locked"), ...taskDraggable(t), ...taskDrop({ in_sprint: inSprint, before: t }),
       onclick: () => { S.taskEdit = { ...t }; render(); } },
       h("span", { class: "task-key" }, taskKey(t)),
       h("span", { class: "task-title" }, t.title),
       taskStatusSelect(t),
       taskAssignee(t),
+      !canEditTask(t) ? h("span", { class: "task-lock", title: "Lecture seule : vous ne pouvez pas modifier cette tâche", "aria-label": "Lecture seule" }, icon("eye")) :
       h("button", { class: "icon small", title: inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
         "aria-label": inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
         onclick: (e) => { e.stopPropagation(); patchTask(t, { in_sprint: !inSprint }); } },
@@ -8850,6 +9002,7 @@ function taskList(tasks, inSprint) {
 }
 
 function taskAddRow(inSprint) {
+  if (!canAddTask()) return null;
   const input = h("input", { type: "text", maxLength: 300, placeholder: inSprint ? "Ajouter une tâche au sprint…" : "Ajouter une tâche au backlog…" });
   return h("form", { class: "task-add", onsubmit: (e) => { e.preventDefault(); const v = input.value; input.value = ""; addTask(v, inSprint); } },
     input, h("button", { class: "small" }, icon("plus"), "Ajouter"));
@@ -8876,6 +9029,7 @@ function taskDialog() {
   const T = S.taskEdit;
   const orig = S.tasks.find((t) => t.id === T.id);
   const close = () => { S.taskEdit = null; render(); };
+  const ro = !orig || !canEditTask(orig);
   const title = h("input", { type: "text", value: T.title, maxLength: 300, required: true });
   const notes = h("textarea", { class: "task-notes", rows: 5, value: T.notes || "", placeholder: "Détails, liens, étapes…" });
   const status = h("select", {}, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
@@ -8884,12 +9038,13 @@ function taskDialog() {
     people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, p.name)),
     T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, T.assignee_email));
   const where = h("select", {}, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
+  if (ro) [title, notes, status, who, where].forEach((x) => { x.disabled = true; });
   return h("div", { class: "overlay", onclick: close },
     h("form", { class: "dialog task-dialog stack", role: "dialog", "aria-modal": "true", onclick: (e) => e.stopPropagation(),
       onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } },
       onsubmit: (e) => {
         e.preventDefault();
-        if (!orig) return close();
+        if (ro) return close();
         S.taskEdit = null;
         patchTask(orig, { title: title.value.trim() || orig.title, notes: notes.value, status: status.value,
           assignee_email: who.value || null, in_sprint: !!where.value });
@@ -8903,11 +9058,220 @@ function taskDialog() {
         h("div", { class: "stack" }, h("label", {}, "Attribuée à"), who),
         h("div", { class: "stack" }, h("label", {}, "Emplacement"), where)),
       h("p", { class: "small muted" }, "Créée par " + personName(T.created_by) + " le " + formatDate(T.created_at)),
-      h("div", { class: "row" },
+      ro && h("p", { class: "info small" }, icon("eye"), "Lecture seule : seules la personne qui a créé cette tâche, celle à qui elle est attribuée, les Travailleurs et les administrateurs peuvent la modifier."),
+      ro ? h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "primary", onclick: close }, "Fermer"))
+      : h("div", { class: "row" },
         h("button", { type: "button", class: "danger", onclick: () => orig && deleteTask(orig) }, icon("trash"), "Supprimer"),
         h("span", { class: "spacer" }),
         h("button", { type: "button", class: "ghost", onclick: close }, "Annuler"),
         h("button", { class: "primary" }, "Enregistrer"))));
+}
+// ====================================================================
+// Visite guidée : met en lumière une zone de la page après l'autre,
+// avec une bulle d'explication (Précédent / Suivant / Passer).
+//   - startTour(steps, { onEnd }) : lance une visite
+//   - chaque étape : { target: sélecteur CSS (facultatif), title, body, before? }
+//     sans cible (ou cible absente), la bulle s'affiche au centre de l'écran.
+// La visite vit hors de $app : render() peut reconstruire la page sans l'effacer.
+// ====================================================================
+
+let TOUR = null;
+
+function startTour(steps, opts = {}) {
+  endTour(true);
+  const layer = h("div", { class: "tour", role: "dialog", "aria-modal": "true", "aria-label": "Visite guidée" });
+  const spot = h("div", { class: "tour-spot", "aria-hidden": "true" });
+  const bubble = h("div", { class: "tour-bubble", "aria-live": "polite" });
+  layer.append(spot, bubble);
+  document.body.append(layer);
+  TOUR = { steps, i: 0, layer, spot, bubble, onEnd: opts.onEnd, lastFocus: document.activeElement };
+  window.addEventListener("resize", placeTour);
+  window.addEventListener("scroll", placeTour, true);
+  document.addEventListener("keydown", tourKeys, true);
+  showTourStep(0);
+}
+
+function endTour(silent) {
+  if (!TOUR) return;
+  const t = TOUR;
+  TOUR = null;
+  t.layer.remove();
+  window.removeEventListener("resize", placeTour);
+  window.removeEventListener("scroll", placeTour, true);
+  document.removeEventListener("keydown", tourKeys, true);
+  if (!silent && t.onEnd) t.onEnd();
+  if (t.lastFocus && document.contains(t.lastFocus)) t.lastFocus.focus();
+}
+
+function tourKeys(e) {
+  if (!TOUR) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endTour(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); showTourStep(TOUR.i + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); showTourStep(TOUR.i - 1); }
+  else if (e.key === "Tab") { // le focus reste dans la bulle
+    const f = [...TOUR.bubble.querySelectorAll("button")];
+    if (!f.length) return;
+    const k = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+}
+
+function tourTarget() {
+  const s = TOUR && TOUR.steps[TOUR.i];
+  const el = s && s.target && document.querySelector(s.target);
+  return el && el.getClientRects().length ? el : null;
+}
+
+function showTourStep(i) {
+  if (!TOUR) return;
+  if (i >= TOUR.steps.length) return endTour();
+  if (i < 0) return;
+  TOUR.i = i;
+  const s = TOUR.steps[i];
+  if (s.before) s.before();
+  const last = i === TOUR.steps.length - 1;
+  TOUR.bubble.replaceChildren(
+    h("div", { class: "tour-count" }, "Étape " + (i + 1) + " sur " + TOUR.steps.length),
+    h("h2", {}, s.title),
+    h("div", { class: "tour-body" }, typeof s.body === "function" ? s.body() : s.body),
+    h("div", { class: "tour-dots", "aria-hidden": "true" }, TOUR.steps.map((_, k) => h("span", { class: k === i ? "on" : k < i ? "seen" : "" }))),
+    h("div", { class: "row" },
+      !last && h("button", { class: "ghost small", onclick: () => endTour() }, "Passer"),
+      h("span", { class: "spacer" }),
+      i > 0 && h("button", { class: "small", onclick: () => showTourStep(i - 1) }, "Précédent"),
+      h("button", { class: "primary small tour-next", onclick: () => showTourStep(i + 1) }, last ? "C'est parti !" : "Suivant")));
+  const el = tourTarget();
+  if (el) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > innerHeight - 40) {
+      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+    }
+  }
+  placeTour();
+  TOUR.bubble.querySelector(".tour-next").focus({ preventScroll: true });
+}
+
+// Place le halo sur la cible et la bulle à côté (dessous, sinon dessus, sinon au centre)
+function placeTour() {
+  if (!TOUR) return;
+  const { spot, bubble } = TOUR;
+  const el = tourTarget();
+  const pad = 8, gap = 14, m = 12;
+  const bw = Math.min(380, innerWidth - 2 * m);
+  bubble.style.width = bw + "px";
+  const bh = bubble.offsetHeight;
+  if (!el) {
+    spot.classList.add("none");
+    bubble.style.left = (innerWidth - bw) / 2 + "px";
+    bubble.style.top = Math.max(m, (innerHeight - bh) / 2) + "px";
+    return;
+  }
+  spot.classList.remove("none");
+  const r = el.getBoundingClientRect();
+  Object.assign(spot.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px" });
+  let top;
+  if (r.bottom + pad + gap + bh <= innerHeight - m) top = r.bottom + pad + gap;
+  else if (r.top - pad - gap - bh >= m) top = r.top - pad - gap - bh;
+  else top = Math.max(m, innerHeight - bh - m); // cible très haute : la bulle se pose en bas de l'écran
+  const left = Math.min(Math.max(m, r.left + r.width / 2 - bw / 2), innerWidth - bw - m);
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+}
+
+// ----- Visite de la page Tâches -----
+const TASK_TOUR_KEY = "depot-documents-visite-taches";
+
+function taskTourSeen() {
+  try { return !!localStorage.getItem(TASK_TOUR_KEY + ":" + S.me.email); } catch { return true; }
+}
+
+function startTaskTour() {
+  const mode = S.taskMode || "list";
+  const setMode = (m) => { if (S.taskMode !== m) { S.taskMode = m; render(); } };
+  const list = () => setMode("list");
+  const b = (t) => h("strong", {}, t);
+  const flow = h("div", { class: "tour-flow", "aria-label": "Parcours d'une tâche" },
+    ["Backlog", "Sprint", "À faire", "En cours", "Terminé"].map((x, k) => [k > 0 && h("span", { class: "tour-arrow" }, "→"), h("span", { class: "tour-pill p" + k }, x)]));
+  const steps = [
+    { before: list, title: "Bienvenue dans Tâches",
+      body: [h("p", {}, "Cette page sert à organiser le travail de l'équipe : qui fait quoi, et ce qui est prioritaire maintenant."),
+        h("p", {}, "Une tâche suit toujours le même chemin :"), flow,
+        h("p", { class: "small muted" }, "Astuce : les flèches ← → du clavier font défiler la visite, Échap la ferme.")] },
+    { before: list, target: ".task-block:not(.sprint)", title: "Le backlog, la liste d'attente",
+      body: [h("p", {}, "Tout ce qu'il faudra faire un jour arrive ici : idées, demandes, oublis. ", b("Pas besoin de trier"), " tout de suite, l'important est de ne rien perdre.")] },
+    { before: list, target: ".tasks .task-rights", when: () => taskLevel() !== "tout", title: "Vos droits",
+      body: () => [h("p", {}, taskLevel() === "siennes"
+        ? ["Vous pouvez ", h("strong", {}, "ajouter des tâches"), " et modifier celles que vous avez créées ou qui vous sont attribuées. Les autres sont marquées d'un œil : lecture seule."]
+        : ["Vous pouvez ", h("strong", {}, "tout consulter"), ", mais pas modifier. Pour participer, demandez à un administrateur de changer votre grade."])] },
+    { before: list, target: ".task-block:not(.sprint) .task-add", when: canAddTask, title: "Ajouter une tâche",
+      body: [h("p", {}, "Tapez un titre court (« Relancer l'école Jules Ferry »), puis ", b("Entrée"), " ou ", b("Ajouter"), ". Chaque tâche reçoit un numéro, par exemple LC-12.")] },
+    { before: list, target: ".task-block.sprint", title: "Le sprint, ce qu'on fait maintenant",
+      body: [h("p", {}, "Choisissez quelques tâches du backlog pour les prochains jours : ", b("glissez-les"), " dans ce cadre, ou cliquez sur la ", b("flèche"), " au bout de leur ligne."),
+        h("p", { class: "small muted" }, "Mieux vaut peu de tâches finies que beaucoup de tâches commencées.")] },
+    { before: list, target: ".task-block.sprint .task-block-head button", when: canManageSprint, title: "Démarrer et terminer un sprint",
+      body: [h("p", {}, b("Démarrer un sprint"), " lui donne un nom et une date de fin (souvent dans 2 semaines). Une barre montre alors l'avancement."),
+        h("p", {}, "À la fin, ", b("Terminer le sprint"), " range les tâches finies dans les archives et renvoie les autres dans le backlog.")] },
+    { before: list, target: ".task-row", title: "Une ligne, une tâche",
+      body: [h("p", {}, "Sur chaque ligne : le ", b("statut"), " (À faire, En cours, Terminé) se change d'un clic, et la pastille ronde montre qui s'en occupe (« ? » si personne)."),
+        h("p", {}, b("Cliquez sur la ligne"), " pour ouvrir sa fiche : description, personne responsable, emplacement, suppression.")] },
+    { before: list, target: ".tasks .seg", title: "Liste ou tableau",
+      body: [h("p", {}, "La ", b("liste"), " sert à préparer : backlog et sprint côte à côte. Le ", b("tableau"), " sert au quotidien : voyons-le.")] },
+    { before: () => setMode("board"), target: ".task-board", title: "Le tableau du sprint",
+      body: [h("p", {}, "Les tâches du sprint, rangées en trois colonnes. ", b("Glissez une carte"), " d'une colonne à l'autre pour changer son statut, par exemple quand vous commencez ou finissez une tâche.")] },
+    { before: list, target: ".tasks .task-tools", title: "Retrouver une tâche",
+      body: [h("p", {}, "Cherchez par mot ou par numéro (LC-12). ", b("Seulement mes tâches"), " n'affiche que celles qui vous sont attribuées.")] },
+    { before: list, target: ".tasks .tour-help", title: "C'est tout !",
+      body: [h("p", {}, "Ce bouton ", b("Comment ça marche"), " affiche le résumé en cartes, d'où vous pouvez relancer cette visite.")] },
+  ];
+  startTour(steps.filter((s) => !s.when || s.when()), {
+    onEnd: () => {
+      try { localStorage.setItem(TASK_TOUR_KEY + ":" + S.me.email, "1"); } catch {}
+      if (S.taskMode !== mode) { S.taskMode = mode; render(); }
+    },
+  });
+}
+
+// ----- Carte « Prise en main » de la page Tâches -----
+// Affichée à la première visite (une fois par personne), puis via le bouton « Comment ça marche ».
+
+function taskGuideInit() {
+  if (S.taskGuide === undefined) S.taskGuide = !taskTourSeen();
+}
+function toggleTaskGuide(show) {
+  S.taskGuide = show === undefined ? !S.taskGuide : show;
+  if (!S.taskGuide) { try { localStorage.setItem(TASK_TOUR_KEY + ":" + S.me.email, "1"); } catch {} }
+  render();
+  if (S.taskGuide) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function taskGuideCard() {
+  if (!S.taskGuide) return null;
+  const lv = taskLevel();
+  const item = (title, text) => h("li", {}, h("strong", {}, title), nb(text));
+  const steps = [];
+  if (canAddTask()) steps.push(item("Notez tout", " dans le backlog : tapez un titre dans le champ en bas du cadre « Backlog », puis Entrée. Chaque tâche reçoit un numéro (LC-12)."));
+  else steps.push(item("Le backlog", " regroupe tout ce qu'il faudra faire un jour : idées, demandes, oublis."));
+  steps.push(item("Choisissez le sprint", lv === "lecture"
+    ? " : c'est le petit groupe de tâches sur lequel l'équipe travaille en ce moment."
+    : " : glissez une tâche du backlog vers le cadre « Sprint en cours », ou cliquez sur la flèche au bout de sa ligne."));
+  if (canManageSprint()) steps.push(item("Démarrez le sprint", " avec le bouton « Démarrer un sprint » : un nom et une date de fin, souvent dans 2 semaines. Une barre montre l'avancement."));
+  steps.push(item("Faites avancer", lv === "lecture"
+    ? " : chaque tâche passe de « À faire » à « En cours » puis « Terminé ». Le mode « Tableau » montre ces trois colonnes."
+    : " : changez le statut sur la ligne (À faire, En cours, Terminé), ou passez en mode « Tableau » et glissez la carte d'une colonne à l'autre."));
+  steps.push(item("Ouvrez une tâche", " en cliquant dessus : description, personne responsable, emplacement" + (lv === "lecture" ? "." : ", suppression.")));
+  steps.push(item("Retrouvez", " une tâche par mot ou par numéro avec la recherche. « Seulement mes tâches » n'affiche que celles qui vous sont attribuées."));
+  if (canManageSprint()) steps.push(item("Terminez le sprint", " à la date prévue : les tâches finies sont archivées, les autres retournent dans le backlog."));
+  if (lv === "siennes") steps.push(item("Vos droits", " : en tant qu'Intervenant, vous modifiez les tâches que vous avez créées ou qui vous sont attribuées. Les autres sont marquées d'un œil."));
+  if (lv === "lecture") steps.push(item("Vos droits", " : vous consultez sans modifier. Pour participer, demandez à un administrateur de changer votre grade."));
+  return h("section", { class: "guide task-guide" },
+    h("div", { class: "guide-head" },
+      h("h2", {}, "Prise en main"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "small ghost", onclick: () => { toggleTaskGuide(false); startTaskTour(); } }, "Visite guidée pas à pas"),
+      h("button", { class: "small", onclick: () => toggleTaskGuide(false) }, "J'ai compris")),
+    h("ol", {}, steps));
 }
 </script>
 </body>
