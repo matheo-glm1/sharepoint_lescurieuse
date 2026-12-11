@@ -1407,6 +1407,28 @@ applyTheme(preferredTheme());
   .badge.inherit-cut { background: var(--rose-pale); color: var(--rose-deep); border: 1px solid var(--rose); font-size: .68rem; }
   .perm-list li.pending { background: var(--gold-pale); border-radius: 10px; padding-left: .6rem; padding-right: .6rem; }
   .perm-list li.removed > span:first-child { text-decoration: line-through; opacity: .6; }
+
+  /* ---------- Fenêtres : rien ne défile derrière ---------- */
+  html.modal-open, html.modal-open body { overflow: hidden; }
+  html { scrollbar-gutter: stable; }
+  .overlay { overscroll-behavior: contain; touch-action: none; }
+  .overlay .dialog { touch-action: auto; overscroll-behavior: contain; }
+
+  /* ---------- Fenêtre Partager v2 : plus grande, chaque colonne défile seule ---------- */
+  .dialog.share { max-width: 1320px; width: min(1320px, 97vw); height: min(900px, 94vh); }
+  .share-body { overflow: hidden; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .share-col { overflow-y: auto; overscroll-behavior: contain; }
+  .share-col .people .who strong { white-space: normal; overflow-wrap: anywhere; }
+  .dialog.share .people li { padding-top: .6rem; padding-bottom: .6rem; }
+  .dialog.share .people li.removed .who strong { text-decoration: line-through; text-decoration-color: var(--rose-deep); }
+  .share-seg button.on.set-none.set-none, .share-seg button.on.set-none.set-none:hover:not(:disabled) { background: var(--rose-deep); color: var(--white); }
+  .share-bulk { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: -.1rem 0 .4rem; }
+  .share-bulk .grow { flex: 1; min-width: 10rem; }
+  .perm-pill.set-none { border: 1.5px solid var(--rose-deep); color: var(--rose-deep); background: var(--rose-pale); }
+  @media (max-width: 820px) {
+    .share-body { overflow: auto; }
+    .share-col { overflow: visible; }
+  }
 </style>
 </head>
 <body>
@@ -2667,6 +2689,113 @@ begin
 end $$;
 grant execute on function public.set_folder_inherit(uuid, boolean, boolean) to authenticated;
 </script>
+<script type="text/plain" id="sql-v16">-- =====================================================================
+-- Mise à jour v16 : retirer un pôle (ou une personne) hérité, dossier par dossier
+-- Peut être exécutée plusieurs fois sans risque.
+-- Un accès de rôle 'none' posé sur un dossier bloque, pour ce pôle ou cette personne,
+-- les accès venus des dossiers au-dessus. Les autres pôles continuent d'hériter.
+-- Le blocage vaut pour le dossier et tout ce qu'il contient ; un accès donné plus bas le rouvre.
+-- =====================================================================
+alter table public.permissions drop constraint if exists permissions_role_check;
+alter table public.permissions add constraint permissions_role_check check (role in ('viewer', 'editor', 'none'));
+-- « Retiré » n'a de sens que sur un dossier
+alter table public.permissions drop constraint if exists permissions_none_folder;
+alter table public.permissions add constraint permissions_none_folder check (role <> 'none' or folder_id is not null);
+
+-- Accès qui valent vraiment sur le dossier f : ceux de sa chaîne d'héritage,
+-- sauf ceux qu'un « retiré » placé plus bas (entre l'accès et f, f compris) annule
+create or replace function public.folder_perms(f uuid) returns setof public.permissions
+language sql stable security definer set search_path = public as $$
+  with recursive anc as (
+    select id, parent_id, inherit, 0 as depth from public.folders where id = f
+    union all
+    select p.id, p.parent_id, p.inherit, anc.depth + 1
+    from public.folders p join anc on p.id = anc.parent_id
+    where anc.inherit and anc.depth < 50
+  )
+  select p.* from public.permissions p join anc a on a.id = p.folder_id
+  where p.role <> 'none'
+    and not exists (
+      select 1 from public.permissions b join anc ab on ab.id = b.folder_id
+      where b.role = 'none' and ab.depth < a.depth
+        and b.email is not distinct from p.email and b.grade is not distinct from p.grade
+        and b.pole_id is not distinct from p.pole_id);
+$$;
+grant execute on function public.folder_perms(uuid) to authenticated;
+
+create or replace function public.folder_role(f uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.is_admin() then 'editor'
+    else (
+      select case when bool_or(role = 'editor') then 'editor'
+                  when count(*) > 0 then 'viewer' end
+      from public.folder_perms(f)
+      where public.perm_is_mine(email, grade, pole_id)
+    )
+  end;
+$$;
+
+create or replace function public.doc_role(d uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.is_admin() then 'editor'
+    else (
+      select case when bool_or(r = 'editor') then 'editor'
+                  when count(*) > 0 then 'viewer' end
+      from (
+        select p.role as r from public.permissions p
+        where public.perm_is_mine(p.email, p.grade, p.pole_id) and p.document_id = d and p.role <> 'none'
+        union all
+        select public.folder_role(doc.folder_id) from public.documents doc
+        where doc.id = d and doc.folder_id is not null
+      ) x
+      where r is not null
+    )
+  end;
+$$;
+
+-- Un dossier apparaît dans l'arborescence si l'on y a accès ou si l'on a accès à quelque chose dedans
+create or replace function public.folder_visible(f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.folder_role(f) is not null or exists (
+    with recursive sub as (
+      select id, 0 as depth from public.folders where id = f
+      union all
+      select c.id, sub.depth + 1
+      from public.folders c join sub on c.parent_id = sub.id
+      where sub.depth < 50
+    )
+    select 1 from sub where public.folder_role(sub.id) is not null
+    union all
+    select 1
+    from public.permissions p join public.documents doc on doc.id = p.document_id
+    where p.role <> 'none' and public.perm_is_mine(p.email, p.grade, p.pole_id) and doc.folder_id in (select id from sub)
+  );
+$$;
+
+create or replace function public.document_people(d uuid)
+returns table (email text, name text)
+language sql stable security definer set search_path = public as $$
+  select m.email, coalesce(m.display_name, m.email)
+  from public.members m
+  where public.doc_role(d) is not null and (
+    m.is_admin
+    or exists (
+      select 1 from (
+        select p.email, p.grade, p.pole_id from public.permissions p where p.document_id = d and p.role <> 'none'
+        union all
+        select fp.email, fp.grade, fp.pole_id from public.documents doc, public.folder_perms(doc.folder_id) fp where doc.id = d
+      ) p
+      where p.email = m.email or (p.grade is not null and p.grade = m.grade)
+         or (p.pole_id is not null and exists (select 1 from public.member_poles mp where mp.pole_id = p.pole_id and mp.email = m.email))))
+  order by 2;
+$$;
+
+-- Le site vérifie avec cette fonction que la base sait « retirer » un accès hérité
+create or replace function public.supports_perm_none() returns boolean language sql immutable as $$ select true $$;
+grant execute on function public.supports_perm_none() to authenticated;
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -3737,6 +3866,7 @@ async function loadData() {
   if (!S.noV12) { try { await loadV14(); } catch (e) { console.warn(e); S.noV14 = true; S.approvalTemplates = []; } }
   else { S.noV14 = true; S.approvalTemplates = []; }
   try { await loadV15(); } catch (e) { console.warn(e); S.noV15 = true; }
+  try { check(await S.sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; }
   if (!S.folderId && S.view === "docs") { try { await loadHome(); } catch (e) { console.warn(e); } } else S.home = null;
   loadThumbs(S.docs).then(() => { if (S.thumbs && S.docs.some((d) => S.thumbs[d.id])) render(); }).catch(() => {});
   await loadEditing();
@@ -6416,15 +6546,15 @@ function bestRole(list) { return list.reduce((r, x) => (RANK[x] > RANK[r || ""] 
 // Accès réel d'une personne sur un élément, et d'où il vient (comme « Vérifier les autorisations » de SharePoint)
 function effectiveAccess(m, kind, id, folderId) {
   if (m.is_admin) return { role: "full", via: "administrateur" };
-  const chain = (kind === "folder" ? inheritChain(id) : inheritChain(folderId)).map((f) => f.id);
+  const fid = kind === "folder" ? id : folderId;
+  const pool = folderPerms(fid).concat(kind === "document" ? S.perms.filter((p) => p.document_id === id && p.role !== "none") : []);
   let best = null;
-  for (const p of S.perms) {
+  for (const p of pool) {
     const mine = p.email === m.email || (!!p.grade && p.grade === m.grade) ||
       (!!p.pole_id && S.memberPoles.some((x) => x.email === m.email && x.pole_id === p.pole_id));
     if (!mine) continue;
     const onItem = kind === "folder" ? p.folder_id === id : p.document_id === id;
-    const inherited = !onItem && p.folder_id && chain.includes(p.folder_id);
-    if (!onItem && !inherited) continue;
+    const inherited = !onItem;
     if (best && RANK[best.role] >= RANK[p.role]) continue;
     const who = p.grade ? "grade " + gradeLabel[p.grade] : p.pole_id ? "pôle " + ((poleById(p.pole_id) || {}).name || "") : "accès personnel";
     best = { role: p.role, via: inherited ? who + ", hérité de « " + (folderById(p.folder_id) || {}).name + " »" : who };
@@ -6442,17 +6572,20 @@ const NEXT_ROLE = { "": "viewer", viewer: "editor", editor: "" };
 
 // L'accès p est-il déjà couvert, au même niveau ou plus, par autre chose ?
 function permCoveredBy(p) {
+  // Un « retiré » est inutile quand il n'y a rien à retirer
+  if (p.role === "none") return inheritedPerms(p.folder_id).some((o) => sameWho(o, p)) ? null : "rien à retirer";
   const kind = p.folder_id ? "folder" : "document";
   const id = p.folder_id || p.document_id;
   const doc = kind === "document" ? S.allDocs.find((d) => d.id === id) : null;
   const chain = (kind === "folder" ? parentChain(id) : doc && doc.folder_id ? inheritChain(doc.folder_id) : []).map((f) => f.id);
   const holderPoles = p.email ? S.memberPoles.filter((x) => x.email === p.email).map((x) => x.pole_id) : [];
-  for (const o of S.perms) {
+  const pool = kind === "folder" ? inheritedPerms(id) : doc && doc.folder_id ? folderPerms(doc.folder_id) : [];
+  for (const o of pool.concat(S.perms.filter((x) => x.role !== "none" && (kind === "folder" ? x.folder_id === id : x.document_id === id)))) {
     if (o.id === p.id || RANK[o.role] < RANK[p.role]) continue;
     const same = p.email ? o.email === p.email || (!!o.pole_id && holderPoles.includes(o.pole_id)) : !!p.pole_id && o.pole_id === p.pole_id;
     if (!same) continue;
     const onItem = kind === "folder" ? o.folder_id === id : o.document_id === id;
-    const above = o.folder_id && chain.includes(o.folder_id);
+    const above = !onItem;
     if (onItem || above) {
       const who = o.pole_id ? "pôle " + ((poleById(o.pole_id) || {}).name || "") : "accès personnel";
       return who + (above ? " sur « " + (folderById(o.folder_id) || {}).name + " »" : "");
@@ -6515,7 +6648,12 @@ function gradesView() {
     const saved = (kind, id, pole) => (S.perms.find((x) => x.pole_id === pole.id && (kind === "folder" ? x.folder_id === id : x.document_id === id)) || {}).role || "";
     const pending = S.permPending || (S.permPending = {});
     const direct = (kind, id, pole) => { const c = pending[gridKey(kind, id, pole.id)]; return c ? c.role || "" : saved(kind, id, pole); };
-    const inheritedRole = (chainIds, pole) => bestRole(chainIds.map((fid) => direct("folder", fid, pole)).filter(Boolean));
+    // Accès avec les changements en attente appliqués, pour montrer l'héritage tel qu'il sera
+    const view = S.perms.filter((p) => !p.pole_id || !pending[gridKey(p.folder_id ? "folder" : "document", p.folder_id || p.document_id, p.pole_id)])
+      .concat(Object.values(pending).filter((c) => c.role).map((c) => ({ pole_id: c.poleId, role: c.role,
+        folder_id: c.target.kind === "folder" ? c.target.id : null, document_id: c.target.kind === "document" ? c.target.id : null })));
+    const inheritedRole = (r, pole) => bestRole((r.kind === "folder" ? inheritedPerms(r.item.id, view) : folderPerms(r.item.folder_id, view))
+      .filter((p) => p.pole_id === pole.id).map((p) => p.role));
     const peopleOn = (kind, id) => S.perms.filter((p) => p.email && (kind === "folder" ? p.folder_id === id : p.document_id === id)).length;
     const showDocs = (fid) => mode === "all" || S.permOpen.has(fid);
 
@@ -6539,17 +6677,18 @@ function gradesView() {
 
     const cell = (r, pole) => {
       const it = r.item;
-      const chainIds = r.kind === "folder" ? parentChain(it.id).map((f) => f.id) : inheritChain(it.folder_id).map((f) => f.id);
       const value = direct(r.kind, it.id, pole);
-      const inh = inheritedRole(chainIds, pole);
-      const noEffect = value && inh && RANK[inh] >= RANK[value];
-      const next = NEXT_ROLE[value];
-      const shown = value || inh;
+      const inh = inheritedRole(r, pole);
+      const removed = value === "none";
+      const noEffect = value && !removed && inh && RANK[inh] >= RANK[value];
+      // Aucun → Lecture → Modification → Retiré (si un accès est hérité, sur un dossier) → Aucun
+      const next = value === "editor" ? (inh && r.kind === "folder" && v16() ? "none" : "") : removed ? "" : NEXT_ROLE[value];
+      const shown = removed ? "" : value || inh;
       const key = gridKey(r.kind, it.id, pole.id), isPending = !!pending[key];
       return h("td", { class: "perm-cell" },
-        h("button", { class: "perm-pill" + (value ? " set-" + value : inh ? " inh-" + inh : "") + (noEffect ? " noeffect" : "") + (isPending ? " pending" : ""),
-          title: (value ? roleLabel[value] + " (donné ici)" : inh ? roleLabel[inh] + " (hérité du dossier parent)" : "Aucun accès") +
-            " — cliquer pour passer à : " + (next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
+        h("button", { class: "perm-pill" + (removed ? " set-none" : value ? " set-" + value : inh ? " inh-" + inh : "") + (noEffect ? " noeffect" : "") + (isPending ? " pending" : ""),
+          title: (removed ? "Retiré : n'hérite pas de « " + roleLabel[inh || "viewer"] + " »" : value ? roleLabel[value] + " (donné ici)" : inh ? roleLabel[inh] + " (hérité du dossier parent)" : "Aucun accès") +
+            " — cliquer pour passer à : " + (next === "none" ? "Retiré (ne plus hériter)" : next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
           "aria-label": "Pôle " + pole.name + " sur " + it.name + " : " + (shown ? roleLabel[shown] : "aucun accès") + ". Cliquer pour changer.",
           onclick: () => {
             const was = saved(r.kind, it.id, pole);
@@ -6557,7 +6696,8 @@ function gradesView() {
             else pending[key] = { target: { kind: r.kind, id: it.id }, poleId: pole.id, role: next || null };
             render();
           } },
-          shown ? [icon(shown === "editor" ? "pencil" : "eye"), h("span", { class: "pill-label" }, (value ? "" : "↳ ") + roleLabel[shown])] : "—"),
+          removed ? [icon("alert"), h("span", { class: "pill-label" }, "Retiré")]
+            : shown ? [icon(shown === "editor" ? "pencil" : "eye"), h("span", { class: "pill-label" }, (value ? "" : "↳ ") + roleLabel[shown])] : "—"),
         noEffect && h("div", { class: "inherit-note warn" }, "sans effet"));
     };
 
@@ -6735,7 +6875,7 @@ function gradesView() {
                 h("span", {}, t.icon === "folder" ? "📁 " : "📄 ", h("strong", {}, t.name), t.path ? h("small", { class: "muted" }, "  " + t.path) : ""),
                 h("select", { class: "grade-select set-" + value, "aria-label": "Niveau sur " + t.name, disabled: !!(pend[p.id] && pend[p.id].role === null),
                   onchange: (e) => { if (e.target.value === p.role) delete pend[p.id]; else pend[p.id] = { perm: p, role: e.target.value }; render(); } },
-                  ["viewer", "editor"].map((r) => h("option", { value: r, selected: value === r }, roleLabel[r]))),
+                  ["viewer", "editor"].concat(p.folder_id && v16() ? ["none"] : []).map((r) => h("option", { value: r, selected: value === r }, r === "none" ? "Retiré (n'hérite pas)" : roleLabel[r]))),
                 cover && h("span", { class: "small perm-useless", title: "Déjà donné par : " + cover }, "inutile · " + cover),
                 removeBtn(p));
             }))))),
@@ -8602,9 +8742,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -8911,8 +9051,7 @@ function docsView() {
 
 // Qui a accès à ce dossier (directement ou par un dossier parent) — résumé affiché dans le bandeau
 function accessSummary(f) {
-  const chain = inheritChain(f.id).map((a) => a.id);
-  const perms = S.perms.filter((p) => chain.includes(p.folder_id));
+  const perms = folderPerms(f.id);
   const people = [...new Set(perms.filter((p) => p.email).map((p) => p.email))];
   const poles = S.poles.filter((pl) => perms.some((p) => p.pole_id === pl.id));
   const names = poles.map((pl) => "pôle " + pl.name);
@@ -10655,6 +10794,22 @@ function parentChain(fid, over) {
   return inheritChain(f.parent_id, over);
 }
 
+// ----- « Retiré » (base v16) : un pôle ou une personne n'hérite plus à partir d'un dossier -----
+function v16() { return !S.noV16; }
+const sameWho = (a, b) => (a.email || null) === (b.email || null) && (a.grade || null) === (b.grade || null) && (a.pole_id || null) === (b.pole_id || null);
+// Accès qui valent vraiment sur le dossier fid (même règle que folder_perms côté base)
+function folderPerms(fid, perms = S.perms, over) {
+  if (!fid) return [];
+  const depth = new Map(inheritChain(fid, over).reverse().map((f, i) => [f.id, i]));
+  return perms.filter((p) => p.folder_id && depth.has(p.folder_id) && p.role !== "none" &&
+    !perms.some((b) => b.role === "none" && depth.has(b.folder_id) && depth.get(b.folder_id) < depth.get(p.folder_id) && sameWho(b, p)));
+}
+// Ce qu'un dossier reçoit de ses parents, avant ses propres réglages
+function inheritedPerms(fid, perms = S.perms, over) {
+  const f = folderById(fid);
+  return f && f.parent_id && folderInherits(f, over) ? folderPerms(f.parent_id, perms, over) : [];
+}
+
 // ----- Changements en attente -----
 const whoKey = (who) => (who.pole_id ? "pole:" + who.pole_id : "email:" + who.email);
 function sharePending(t) {
@@ -10705,14 +10860,17 @@ function shareDialog() {
   const pend = sharePending(t);
   const folder = t.kind === "folder" ? folderById(t.id) : null;
   const canCut = v15() && folder && folder.parent_id;
+  const perPole = v16() && folder && folder.parent_id; // retirer un pôle hérité, pôle par pôle
   const over = canCut && pend.inherit !== undefined ? { id: t.id, inherit: pend.inherit } : null;
   const inheritsNow = canCut ? folderInherits(folder, over) : true;
   const onTarget = S.perms.filter((p) => (t.kind === "folder" ? p.folder_id === t.id : p.document_id === t.id));
   const direct = onTarget.filter((p) => p.email);
   // En coupant avec « Recopier », les accès hérités seront recopiés ici : on les montre comme tels
   const copying = canCut && pend.inherit === false && pend.keep;
-  const chain = t.kind === "document" ? inheritChain(t.folderId) : parentChain(t.id, copying ? null : over);
-  const inherited = chain.flatMap((f) => S.perms.filter((p) => p.folder_id === f.id).map((p) => ({ ...p, from: f })));
+  // Ce que l'élément reçoit d'en haut, avant ses propres réglages
+  const inherited = (t.kind === "document" ? folderPerms(t.folderId) : inheritedPerms(t.id, S.perms, copying ? null : over))
+    .map((p) => ({ ...p, from: folderById(p.folder_id) || {} }));
+  const inhOf = (who) => inherited.filter((p) => sameWho(p, who)).reduce((acc, p) => maxRole(acc, p.role), null);
   const memberOf = (e) => S.members.find((m) => m.email === e);
   const parent = folder && folderById(folder.parent_id);
   const n = pendingCount(pend);
@@ -10761,55 +10919,79 @@ function shareDialog() {
         h("a", { class: "small", href: mailto(r.known, "« " + t.name + " » a été partagé avec vous", shareMessage(t, r.role)) }, "E-mail groupé")),
     ]);
 
-  // Choix Aucun / Lecture / Modification (boutons, plus lisibles qu'un menu)
+  // Choix par pôle ou par personne : Hérité / Retiré / Lecture / Modification
+  const short = { viewer: "lecture", editor: "modification" };
   const levelSeg = (label, value, inh, onPick) => h("div", { class: "seg share-seg", role: "radiogroup", "aria-label": label },
-    [["", inh ? (copying ? "Recopié" : "Hérité") : "Aucun"], ["viewer", "Lecture"], ["editor", "Modification"]].map(([v, l]) =>
+    [["", inh ? (copying ? "Recopié" : "Hérité") : "Aucun", inh ? (copying ? "Recopié ici : " : "Garde l'accès hérité : ") + short[inh] : "Pas d'accès donné ici"],
+     inh && perPole && !copying && ["none", "Retiré", "N'hérite plus de cet accès, ici et dans tout ce que contient ce dossier"],
+     ["viewer", "Lecture", "Voir, ouvrir et télécharger"], ["editor", "Modification", "Lecture + déposer, renommer, supprimer"]].filter(Boolean).map(([v, l, tip]) =>
       h("button", { type: "button", role: "radio", "aria-checked": String(value === v), class: value === v ? "on" + (v ? " set-" + v : "") : "",
-        title: v === "" && inh ? "Garde l'accès hérité : " + roleLong[inh].toLowerCase() : "", onclick: () => onPick(v) },
-        v ? icon(v === "editor" ? "pencil" : "eye") : "", l)));
+        title: tip, onclick: () => onPick(v) },
+        v === "none" ? icon("alert") : v ? icon(v === "editor" ? "pencil" : "eye") : "", l)));
+  const note = (value, inh, cur) => value === "none" ? h("small", { class: "danger-text" }, "n'hérite plus (" + short[inh || "viewer"] + ")")
+    : !value && cur && !inh ? h("small", { class: "danger-text" }, "accès retiré") : null;
 
-  // ----- Personnes -----
-  const personRow = (p) => {
-    const m = memberOf(p.email);
-    const pc = pend.roles[whoKey({ email: p.email })];
-    const value = pc ? pc.role || "" : p.role;
-    return h("li", { class: pc ? "changed" : "" }, avatar(p.email),
-      h("span", { class: "who" }, h("strong", {}, personName(p.email)),
-        h("small", {}, p.email + " · " + (m ? (polesOf(p.email).map((pl) => pl.name).join(", ") || "aucun pôle") : "retirée des membres"))),
-      h("div", { class: "share-person-act" },
-        levelSeg("Accès de " + p.email, value, null, (v) => setPendingRole(t, { email: p.email }, v, p.role)),
-        value === "" && h("span", { class: "small danger-text" }, "sera retiré")));
+  // ----- Personnes (accès donné ici ou hérité) -----
+  const emails = [...new Set(onTarget.filter((p) => p.email).map((p) => p.email).concat(inherited.filter((p) => p.email).map((p) => p.email)))];
+  const personRow = (email) => {
+    const m = memberOf(email);
+    const cur = (onTarget.find((x) => x.email === email) || {}).role || "";
+    const pc = pend.roles[whoKey({ email })];
+    const value = pc ? pc.role || "" : cur;
+    const inh = inhOf({ email });
+    const from = inh && inherited.find((p) => p.email === email).from.name;
+    return h("li", { class: (pc ? "changed" : "") + (value === "none" ? " removed" : "") }, avatar(email),
+      h("span", { class: "who" }, h("strong", {}, personName(email)),
+        h("small", {}, inh ? "Hérité de « " + from + " » · " + short[inh] : email + " · " + (m ? (polesOf(email).map((pl) => pl.name).join(", ") || "aucun pôle") : "retirée des membres")),
+        note(value, inh, cur)),
+      levelSeg("Accès de " + email, value, inh, (v) => setPendingRole(t, { email }, v, cur)));
   };
-  const inheritedPeople = inherited.filter((p) => p.email && !direct.some((d) => d.email === p.email));
 
   // ----- Pôles -----
   const poleRow = (pl) => {
     const cur = (onTarget.find((x) => x.pole_id === pl.id) || {}).role || "";
     const pc = pend.roles[whoKey({ pole_id: pl.id })];
     const value = pc ? pc.role || "" : cur;
-    const inh = inherited.filter((p) => p.pole_id === pl.id).reduce((acc, p) => maxRole(acc, p.role), null);
+    const inh = inhOf({ pole_id: pl.id });
     const k = membersOf(pl.id).length;
-    return h("li", { class: pc ? "changed" : "" }, poleAvatar(pl),
+    return h("li", { class: (pc ? "changed" : "") + (value === "none" ? " removed" : "") }, poleAvatar(pl),
       h("span", { class: "who" }, h("strong", {}, pl.name),
-        h("small", {}, plural(k, "membre") + (inh ? (copying ? " · recopié : " : " · hérité : ") + roleLong[inh].toLowerCase() : ""))),
+        h("small", {}, plural(k, "membre") + (inh ? (copying ? " · recopié : " : " · hérité : ") + short[inh] : "")),
+        note(value, inh, cur)),
       levelSeg("Accès du pôle " + pl.name, value, inh, (v) => setPendingRole(t, { pole_id: pl.id }, v, cur)));
   };
+  // Tout hériter / tout retirer, pour les pôles qui reçoivent un accès d'en haut
+  const inhPoles = S.poles.filter((pl) => inhOf({ pole_id: pl.id }));
+  const setAll = (v) => {
+    for (const pl of inhPoles) {
+      const cur = (onTarget.find((x) => x.pole_id === pl.id) || {}).role || "";
+      const k = whoKey({ pole_id: pl.id });
+      if (v === cur) delete pend.roles[k]; else pend.roles[k] = { who: { pole_id: pl.id }, role: v || null };
+    }
+    render();
+  };
+  const bulk = perPole && !copying && inhPoles.length > 0 && h("div", { class: "share-bulk" },
+    h("span", { class: "small muted grow" }, plural(inhPoles.length, "pôle") + " " + (inhPoles.length > 1 ? "reçoivent" : "reçoit") +
+      " un accès de « " + (parent ? parent.name : "dossier parent") + " »."),
+    h("button", { type: "button", class: "small ghost", onclick: () => setAll("") }, "Tout hériter"),
+    h("button", { type: "button", class: "small ghost danger", onclick: () => setAll("none") }, "Tout retirer"));
 
-  // ----- Héritage -----
-  const inheritBox = canCut && h("div", { class: "inherit-box" + (inheritsNow ? "" : " cut") + (pend.inherit !== undefined ? " changed" : "") },
+  // ----- Couper tout l'héritage (sans le réglage pôle par pôle, ou pour le rétablir) -----
+  const showCut = canCut && (!perPole || folder.inherit === false || pend.inherit !== undefined);
+  const inheritBox = showCut && h("div", { class: "inherit-box" + (inheritsNow ? "" : " cut") + (pend.inherit !== undefined ? " changed" : "") },
     h("label", { class: "check" },
       h("input", { type: "checkbox", checked: !inheritsNow, onchange: (e) => {
         const want = !e.target.checked;
         pend.inherit = want === (folder.inherit !== false) ? undefined : want;
         render();
       } }),
-      h("span", {}, h("strong", {}, "Ne pas hériter des accès de « " + (parent ? parent.name : "dossier parent") + " »"),
+      h("span", {}, h("strong", {}, "Ne rien hériter de « " + (parent ? parent.name : "dossier parent") + " »"),
         h("small", {}, inheritsNow
-          ? "Aujourd'hui, tous les accès donnés plus haut valent aussi ici."
-          : "Seuls les accès donnés sur ce dossier comptent (les administrateurs gardent tout)."))),
+          ? "Aujourd'hui, les accès donnés plus haut valent aussi ici."
+          : "Seuls les accès donnés sur ce dossier comptent. Décochez pour hériter de nouveau."))),
     pend.inherit === false && h("label", { class: "check sub" },
       h("input", { type: "checkbox", checked: pend.keep, onchange: (e) => { pend.keep = e.target.checked; render(); } }),
-      h("span", {}, "Recopier ici les accès hérités, pour les ajuster ensuite (sinon, seuls les pôles cochés ici garderont l'accès)")));
+      h("span", {}, "Recopier ici les accès hérités, pour les ajuster ensuite")));
 
   const close = () => closeShareSafely();
   const where = t.kind === "folder" ? (folder && folder.parent_id ? folderPath(folder.parent_id) : "Accueil") : (t.folderId ? folderPath(t.folderId) : "Accueil");
@@ -10825,20 +11007,19 @@ function shareDialog() {
           h("h3", {}, "Inviter des personnes"),
           shareForm, hint, notify,
           h("h3", {}, "Personnes ayant accès"),
-          direct.length === 0 && inheritedPeople.length === 0
+          emails.length === 0
             ? h("p", { class: "muted small" }, "Aucune personne en particulier : l'accès passe par les pôles.")
-            : h("ul", { class: "people" },
-                direct.map(personRow),
-                inheritedPeople.map((p) => h("li", {}, avatar(p.email),
-                  h("span", { class: "who" }, h("strong", {}, personName(p.email)), h("small", {}, "Hérité de « " + p.from.name + " »")),
-                  h("span", { class: "small muted" }, roleLong[p.role])))),
+            : h("ul", { class: "people" }, emails.map(personRow)),
           h("p", { class: "muted small share-rule" }, "Les administrateurs ont accès à tout. " +
-            (t.kind === "folder" ? (inheritsNow ? "Un accès sur ce dossier vaut pour tous ses documents et sous-dossiers." : "Ce dossier ne reçoit plus les accès de ses parents.")
+            (t.kind === "folder" ? (!inheritsNow ? "Ce dossier ne reçoit plus les accès de ses parents."
+              : perPole ? "« Hérité » : le pôle garde l'accès donné plus haut. « Retiré » : il le perd ici et dans tout ce que contient ce dossier."
+              : "Un accès sur ce dossier vaut pour tous ses documents et sous-dossiers.")
               : "Un accès sur ce document s'ajoute à ceux de son dossier."))),
         h("section", { class: "share-col" },
           inheritBox,
           !S.noPoles && [
             h("h3", {}, "Accès par pôle"),
+            bulk,
             S.poles.length
               ? h("ul", { class: "people poles" }, S.poles.map(poleRow))
               : h("p", { class: "muted small" }, "Aucun pôle pour l'instant. ",
@@ -10888,6 +11069,12 @@ function exPendingBar() {
       await savePermChanges(changes, null);
     } }, icon("check"), "Enregistrer"));
 }
+
+// ----- Fenêtres : la page derrière ne défile pas tant qu'une fenêtre est ouverte -----
+new MutationObserver(() => {
+  const open = !!document.querySelector(".overlay");
+  if (document.documentElement.classList.contains("modal-open") !== open) document.documentElement.classList.toggle("modal-open", open);
+}).observe(document.body, { childList: true, subtree: true });
 </script>
 </body>
 </html>
