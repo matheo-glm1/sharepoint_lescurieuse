@@ -989,6 +989,13 @@ applyTheme(preferredTheme());
   .trash-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
   /* ---------- Historique d'un document ---------- */
   .dialog.hist { max-width: 640px; }
+  .dialog.pc-compare { max-width: 760px; }
+  .dialog.pc-compare h3 { margin-top: 1.1rem; }
+  .pc-list { list-style: none; padding: 0; margin: .4rem 0 0; max-height: 38vh; overflow: auto; }
+  .pc-list li { display: flex; align-items: center; gap: .8rem; padding: .55rem .4rem .55rem .2rem; border-top: 1px solid var(--line); }
+  .pc-name { flex: 1; min-width: 0; }
+  .pc-name strong, .pc-name small { display: block; overflow-wrap: anywhere; }
+  .pc-foot { margin-top: 1.1rem; }
   .dialog.hist h3 { margin-top: 1.1rem; }
   .hist-list { list-style: none; margin: 0; padding: 0 0 0 .4rem; border-left: 2px solid var(--line-2); }
   .hist-list li { position: relative; display: flex; align-items: center; gap: .7rem; padding: .5rem 0 .5rem .9rem; }
@@ -3493,6 +3500,7 @@ const S = {
   error: null,
   notice: null,
   share: null,         // { kind: "folder"|"document", id, name, folderId }
+  pcCompare: null,     // résultat de « Comparer avec mon PC » (admins)
   search: "",          // recherche en cours
   results: null,       // documents trouvés (toute l'arborescence visible)
   sort: "name",        // "name" | "date" | "size"
@@ -6460,6 +6468,7 @@ function render() {
       : S.view === "activity" && S.me.is_admin ? activityView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
+    S.pcCompare && S.me.is_admin ? pcCompareDialog() : "",
     S.history ? historyDialog() : "",
     S.preview ? previewDialog() : "",
     S.details ? detailsDialog() : "",
@@ -8858,6 +8867,8 @@ function docsView() {
       cur && favButton("folder", cur),
       cur && h("button", { title: "Copier l'adresse directe de ce dossier", onclick: (e) => copyText(itemLink(cur.id), e.currentTarget) },
         icon("link"), "Copier le lien"),
+      S.me.is_admin && !recentMode && h("button", { class: "pc-btn", title: "Voir quels fichiers d'un dossier de votre PC ne sont pas sur le site (rien n'est envoyé)", onclick: pickPcFolder },
+        icon("search"), "Comparer avec mon PC"),
       canNewFolder && h("button", { onclick: newFolder }, icon("folderPlus"), "Nouveau dossier"),
       canUpload && !S.needsMigration && h("button", { onclick: () => dirInput.click() }, icon("folderUp"), "Déposer un dossier"),
       canUpload && h("button", { onclick: openNewDoc }, icon("plus"), "Nouveau document"),
@@ -11075,6 +11086,108 @@ new MutationObserver(() => {
   const open = !!document.querySelector(".overlay");
   if (document.documentElement.classList.contains("modal-open") !== open) document.documentElement.classList.toggle("modal-open", open);
 }).observe(document.body, { childList: true, subtree: true });
+// ====================================================================
+// Comparer avec mon PC (admins) : quels fichiers d'un dossier local ne sont pas sur le site ?
+// Tout se passe dans le navigateur : seuls les noms et les tailles sont lus, rien n'est envoyé.
+// ====================================================================
+
+const PC_SKIP_DIRS = new Set(["node_modules", "__pycache__"]);
+// Fichiers système, verrous Office (~$…) et dossiers cachés (.git…) : jamais signalés
+function pcIgnored(path) {
+  const parts = path.split("/"), name = parts.pop();
+  return IGNORED_FILES.test(name) || /^(~\$|\.)/.test(name) || parts.some((d) => d.startsWith(".") || PC_SKIP_DIRS.has(d));
+}
+const pcKey = (name) => name.normalize("NFC").toLowerCase();
+
+// local : [{ path, size }] ; docs : documents du site.
+// Le rangement peut différer entre le PC et le site : on compare les noms, puis les tailles.
+function comparePc(local, docs) {
+  const byName = new Map();
+  for (const d of docs) {
+    const k = pcKey(d.name);
+    if (!byName.has(k)) byName.set(k, []);
+    byName.get(k).push(d);
+  }
+  const out = { total: 0, same: 0, missing: [], differ: [] };
+  for (const f of local) {
+    if (pcIgnored(f.path)) continue;
+    out.total++;
+    const found = byName.get(pcKey(f.path.split("/").pop()));
+    if (!found) out.missing.push(f);
+    else if (found.some((d) => d.size_bytes == null || +d.size_bytes === f.size)) out.same++;
+    else out.differ.push({ ...f, docs: found });
+  }
+  const byPath = (a, b) => a.path.localeCompare(b.path, "fr", { numeric: true });
+  out.missing.sort(byPath);
+  out.differ.sort(byPath);
+  return out;
+}
+
+// Liste à jour et complète : la base renvoie au plus 1 000 lignes par demande, on lit donc page par page
+async function allSiteDocs() {
+  const docs = [];
+  for (;;) {
+    const page = check(await S.sb.from("documents").select("id, name, folder_id, size_bytes").order("id").range(docs.length, docs.length + 999)) || [];
+    if (!page.length) return docs;
+    docs.push(...page);
+  }
+}
+
+function pickPcFolder() {
+  if (!S.me.is_admin) return;
+  const input = h("input", { type: "file", multiple: true, webkitdirectory: true, onchange: () => analysePc(input.files) });
+  input.click();
+}
+
+async function analysePc(fileList) {
+  const local = Array.from(fileList || []).map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size }));
+  if (!S.me.is_admin) return;
+  S.error = S.notice = null;
+  if (!local.length) { S.notice = "Ce dossier ne contient aucun fichier."; return updateToasts(); }
+  S.busy = "Comparaison avec le site…";
+  updateToasts();
+  try {
+    S.pcCompare = { root: local[0].path.split("/")[0], ...comparePc(local, await allSiteDocs()) };
+  } catch (e) {
+    S.error = "Comparaison impossible : " + (e.message || e);
+  }
+  S.busy = null;
+  render();
+}
+
+function closePcCompare() { S.pcCompare = null; render(); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && S.pcCompare && !$modal.firstChild) closePcCompare();
+});
+
+function pcCompareDialog() {
+  const r = S.pcCompare;
+  const where = (path) => path.split("/").slice(0, -1).join(" / ");
+  const row = (f, detail) => {
+    const name = f.path.split("/").pop(), kind = fileKind(name);
+    return h("li", {},
+      h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
+      h("div", { class: "pc-name" }, h("strong", {}, name), h("small", { class: "muted" }, detail)),
+      h("span", { class: "small muted" }, formatSize(f.size)));
+  };
+  const onSite = (d) => (d.folder_id ? folderPath(d.folder_id) || "?" : "Accueil") + " (" + formatSize(+d.size_bytes) + ")";
+  return h("div", { class: "overlay", onclick: closePcCompare },
+    h("div", { class: "dialog pc-compare", role: "dialog", "aria-modal": "true", "aria-label": "Comparaison avec mon PC", onclick: (e) => e.stopPropagation() },
+      h("div", { class: "row" }, h("h2", { class: "grow" }, "Comparaison avec mon PC"),
+        h("button", { class: "icon", "aria-label": "Fermer", onclick: closePcCompare }, "✕")),
+      h("p", { class: "muted small" }, nb("Dossier « " + r.root + " » : " + plural(r.total, "fichier") + " analysé" + (r.total > 1 ? "s" : "") +
+        ", dont " + r.same + " déjà sur le site. Rien n'a été envoyé.")),
+      h("h3", {}, "Absents du site (" + r.missing.length + ")"),
+      r.missing.length ? h("ul", { class: "pc-list" }, r.missing.map((f) => row(f, where(f.path))))
+        : h("p", { class: "muted small" }, "Aucun fichier de ce dossier ne manque sur le site."),
+      r.differ.length > 0 && [
+        h("h3", {}, "Même nom, taille différente (" + r.differ.length + ")"),
+        h("p", { class: "muted small" }, "Sans doute une autre version, ou un autre fichier qui porte le même nom."),
+        h("ul", { class: "pc-list" }, r.differ.map((f) => row(f, where(f.path) + " · sur le site : " + f.docs.map(onSite).join(", "))))],
+      h("div", { class: "row pc-foot" }, h("span", { class: "grow" }),
+        h("button", { class: "ghost", onclick: pickPcFolder }, "Analyser un autre dossier"),
+        h("button", { class: "primary", onclick: closePcCompare }, "Fermer"))));
+}
 </script>
 </body>
 </html>
