@@ -134,7 +134,7 @@ applyTheme(preferredTheme());
 
   /* Logotype « Les Curieuses » */
   .logo { display: inline-flex; flex-direction: column; align-items: center; flex-shrink: 0; font-family: var(--serif); font-weight: 400; color: var(--white); line-height: .95; }
-  .logo em { font-style: italic; color: var(--rose); font-size: .62em; }
+  .logo em { font-style: italic; color: #F2C4CE; font-size: .62em; }
   .logo b { font-weight: 400; font-size: 1em; letter-spacing: -.01em; }
   .logo::after { content: ""; width: 34%; height: .14em; min-height: 3px; border-radius: 999px; background: var(--gold); margin-top: .22em; }
   .brand .logo { font-size: 1.45rem; }
@@ -143,15 +143,26 @@ applyTheme(preferredTheme());
 
   /* ---------- Barre du haut ---------- */
   .masthead { position: sticky; top: 0; z-index: 6; }
-  .topbar { display: flex; align-items: center; gap: 1.5rem; padding: .7rem 1.5rem; background: var(--brand); color: var(--white); flex-wrap: wrap; }
+  .topbar { display: flex; align-items: center; gap: 1.5rem; padding: .7rem 1.5rem; background: var(--brand); color: var(--white); }
   .brand { display: flex; align-items: center; gap: .9rem; }
-  .tabs { display: flex; gap: .25rem; }
-  .tabs button { border: none; color: rgba(255,255,255,.78); padding: .45rem 1rem; font-size: .88rem; }
+  .tabs { display: flex; gap: .15rem; flex: 1; min-width: 0; }
+  .tabs button { border: none; color: rgba(255,255,255,.78); padding: .45rem .85rem; font-size: .88rem; }
   .tabs button:hover:not(:disabled) { background: rgba(255,255,255,.1); color: var(--white); }
-  .tabs button.active, .tabs button.active:hover:not(:disabled) { background: var(--violet-pale); color: var(--violet); }
+  .tabs button.active, .tabs button.active:hover:not(:disabled) { background: rgba(255,255,255,.16); color: var(--white); font-weight: 600; }
   .me { margin-left: auto; display: flex; align-items: center; gap: .65rem; }
-  .me-email { color: rgba(255,255,255,.65); font-size: .82rem; }
-  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--rose); color: var(--violet); display: grid; place-items: center; font-weight: 700; font-size: .78rem; text-transform: uppercase; }
+  .me-btn { border: none; padding: .2rem .5rem .2rem .2rem; gap: .35rem; color: rgba(255,255,255,.78); }
+  .me-btn:hover:not(:disabled) { background: rgba(255,255,255,.12); }
+  .tab-admin svg.i:last-child, .me-btn svg.i { width: 14px !important; height: 14px !important; transform: rotate(90deg); transition: transform .15s; }
+  .tab-admin[aria-expanded="true"] svg.i:last-child, .me-btn[aria-expanded="true"] svg.i { transform: rotate(-90deg); }
+  .head-menu { position: fixed; inset: auto; margin: 0; width: 260px; padding: .4rem; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-up); }
+  .head-menu > button { width: 100%; justify-content: flex-start; gap: .7rem; border: none; border-radius: 9px; padding: .55rem .7rem; color: var(--text); font-size: .9rem; }
+  .head-menu > button:hover:not(:disabled), .head-menu > button.active { background: var(--violet-pale); color: var(--violet); }
+  .head-menu > button .tab-count { margin-left: auto; background: var(--violet-pale); color: var(--violet); text-align: center; }
+  .head-menu-who { display: flex; flex-direction: column; align-items: flex-start; padding: .5rem .7rem .7rem; margin-bottom: .3rem; border-bottom: 1px solid var(--line); }
+  .head-menu-who strong { color: var(--violet); }
+  .head-menu-who small { color: var(--muted); overflow-wrap: anywhere; }
+  .head-menu-who .badge { margin: .4rem 0 0; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--rose); color: #2D1B69; display: grid; place-items: center; font-weight: 700; font-size: .78rem; text-transform: uppercase; }
   .topbar button.icon { color: rgba(255,255,255,.7); }
   .topbar button.icon:hover:not(:disabled) { background: rgba(255,255,255,.12); color: var(--white); }
 
@@ -540,7 +551,7 @@ applyTheme(preferredTheme());
   .suggest li { display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem; border-radius: 8px; cursor: pointer; font-size: .9rem; }
   .suggest li.on, .suggest li:hover { background: var(--violet-mist); }
   .suggest li .muted { margin-left: auto; font-size: .76rem; }
-  .av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; font-size: .7rem; font-weight: 700; text-transform: uppercase; color: var(--violet); }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; flex-shrink: 0; font-size: .7rem; font-weight: 700; text-transform: uppercase; color: #2D1B69; }
   .chip .av { width: 22px; height: 22px; font-size: .6rem; }
   .av.grade { color: var(--violet); }
   .share-form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-start; }
@@ -602,7 +613,6 @@ applyTheme(preferredTheme());
   .tabs button { white-space: nowrap; }
   .tabs button svg.i { width: 16px; height: 16px; opacity: .85; }
   .tab-count { min-width: 1.35rem; padding: 0 .4rem; border-radius: 999px; background: rgba(255,255,255,.16); font-size: .72rem; font-weight: 700; line-height: 1.35rem; }
-  .tabs button.active .tab-count { background: var(--brand); color: var(--white); }
   .tabs-sep { width: 1px; height: 22px; background: rgba(255,255,255,.22); margin: 0 .35rem; }
 
   /* ---------- Autorisations ---------- */
@@ -684,14 +694,19 @@ applyTheme(preferredTheme());
   table.grades tr.col-groups th + th { border-left: 2px solid var(--line); }
 
   /* ---------- Écrans moyens et petits ---------- */
+  @media (max-width: 1280px) {
+    .topbar { gap: 1rem; }
+    .brand-sep, .brand-label, .tabs button:not(.tab-admin) > svg.i { display: none; }
+    .tabs button { padding: .45rem .7rem; }
+  }
   @media (max-width: 1150px) {
     .hide-md { display: none; }
     .file-meta { display: block; }
   }
   @media (max-width: 760px) {
     .topbar { gap: .6rem; padding: .6rem 16px; }
-    .me-email { display: none; }
-    .topbar .tabs { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .topbar { flex-wrap: wrap; }
+    .topbar .tabs { order: 3; flex: 1 0 100%; width: 100%; overflow-x: auto; scrollbar-width: none; }
     .tabs button { white-space: nowrap; padding: .4rem .8rem; }
     .layout { flex-direction: column; }
     .sidebar { display: none; }
@@ -954,6 +969,9 @@ applyTheme(preferredTheme());
   table.grades.perm-grid { min-width: 0; table-layout: fixed; }
   table.grades.perm-grid th:first-child, table.grades.perm-grid td:first-child { min-width: 0; width: 34%; }
   table.grades.perm-grid th:not(:first-child), table.grades.perm-grid td:not(:first-child) { width: auto; padding-left: .35rem; padding-right: .35rem; }
+  table.grades.perm-grid tbody td { vertical-align: middle; }
+  table.grades.perm-grid td.perm-cell { text-align: center; }
+  .perm-grid .perm-pill { height: 32px; padding-top: 0; padding-bottom: 0; vertical-align: middle; }
   table.grades.perm-grid .file-name { overflow: hidden; }
   table.grades.perm-grid .file-name button.link, table.grades.perm-grid .doc-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
   table.grades.perm-grid .badge.pole { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
@@ -1157,6 +1175,13 @@ applyTheme(preferredTheme());
   .task-block-head h2 { font-size: 1.15rem; margin-bottom: .15rem; }
   .task-block-head p { margin: 0; }
   .task-block.sprint { border-left: 5px solid var(--gold); }
+  .task-explain { font-size: .92rem; }
+  .task-explain h2 { font-size: 1.15rem; margin-bottom: .8rem; }
+  .task-explain h3 { font-size: .95rem; margin: 0 0 .25rem; }
+  .task-explain p { margin: 0; }
+  .task-explain-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem 2rem; margin-bottom: 1.1rem; }
+  .task-explain ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+  .task-explain li { margin-bottom: .25rem; }
   .task-progress { height: 6px; border-radius: 999px; background: var(--violet-mist); overflow: hidden; margin-bottom: .9rem; }
   .task-progress span { display: block; height: 100%; background: #1f8a5b; border-radius: inherit; transition: width .3s; }
   .task-list { list-style: none; margin: 0 0 .6rem; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
@@ -1344,11 +1369,48 @@ applyTheme(preferredTheme());
 
   /* ---------- Ma semaine ---------- */
   .perm-stat.warn strong { color: var(--danger); }
-  .week-agenda h2 { margin-bottom: .2rem; }
-  .week-day { display: flex; align-items: center; gap: .4rem; margin: 1.1rem 0 .4rem; }
-  .week-day.late { color: var(--danger); }
-  .week-day.today { color: var(--violet); }
-  .week-list { display: grid; gap: .4rem; }
+  /* La semaine d'un coup d'œil : sept colonnes dans un seul cadre, aujourd'hui en plein */
+  .wk-strip { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .wk-day { min-height: 10rem; padding: .9rem .7rem; display: flex; flex-direction: column; gap: .3rem; border-left: 1px solid var(--line); min-width: 0; }
+  .wk-day:first-child { border-left: 0; }
+  .wk-date { display: flex; flex-direction: column; padding: 0 .3rem .5rem; }
+  .wk-date span { font-size: .84rem; color: var(--muted); }
+  .wk-date span::first-letter { text-transform: uppercase; }
+  .wk-date strong { font: 400 1.9rem/1.15 var(--serif); color: var(--violet); }
+  .wk-day.past .wk-date strong { color: var(--muted); }
+  .wk-day.today { background: var(--brand); border-color: var(--brand); }
+  .wk-day.today .wk-date span { color: #E8C547; font-weight: 600; }
+  .wk-day.today .wk-date strong { color: #fff; }
+  .wk-item { justify-content: flex-start; align-items: flex-start; text-align: left; gap: .45rem; width: 100%; border: 0; border-radius: 8px; padding: .3rem; font-size: .84rem; line-height: 1.35; color: var(--text); }
+  .wk-item > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; }
+  .wk-item:hover:not(:disabled) { background: var(--violet-pale); color: var(--violet); }
+  .wk-day.today .wk-item { color: #fff; }
+  .wk-day.today .wk-item:hover { background: rgba(255,255,255,.14); color: #fff; }
+  .wk-day.today .wk-dot { box-shadow: 0 0 0 1.5px rgba(255,255,255,.7); }
+  .wk-item.late { color: var(--danger); }
+  .wk-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: .36em; }
+  .wk-free { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; flex-wrap: wrap; }
+  .wk-free p { margin: 0; max-width: 62ch; }
+  .wk-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 3rem; align-items: start; }
+  .wk-cols.two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .wk-block { margin-bottom: 2rem; }
+  .wk-block h2 { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .6rem; }
+  .wk-block.late h2 { color: var(--danger); }
+  .wk-n { font: 500 .9rem/1 var(--sans); color: var(--muted); }
+  @media (max-width: 900px) {
+    .wk-cols.two { grid-template-columns: minmax(0, 1fr); }
+    .wk-strip { grid-template-columns: 1fr; }
+    .wk-day { min-height: 0; border-left: 0; border-top: 1px solid var(--line); padding: .6rem .7rem; }
+    .wk-day:first-child { border-top: 0; }
+    .wk-day.no-item:not(.today) { display: none; }
+    .wk-date { flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: .5rem; padding-bottom: .1rem; }
+    .wk-date strong { font-size: 1.4rem; }
+  }
+  .week-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+  .week-list .home-doc { justify-content: flex-start; }
+  .week-list .home-doc:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); }
+  .week-item .badge { flex: none; }
   .week-item { display: flex; align-items: center; gap: .7rem; width: 100%; justify-content: flex-start; text-align: left; border: 1px solid var(--line);
     background: var(--surface); color: var(--text); border-radius: var(--r-sm); padding: .55rem .75rem; font-weight: 400; }
   .week-item:hover:not(:disabled) { background: var(--violet-mist); color: var(--text); border-color: var(--line-2); }
@@ -1357,9 +1419,6 @@ applyTheme(preferredTheme());
   .week-item.late { border-left: 3px solid var(--danger); }
   .week-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; }
   .week-ic.task { background: var(--violet-pale); color: var(--violet-2); }
-  .week-card h3 { margin-top: 0; }
-  .week-layout { grid-template-columns: minmax(0, 1fr) 340px; }
-  @media (max-width: 1000px) { .week-layout { grid-template-columns: 1fr; } }
 
   /* ---------- Fenêtre Partager (large, deux colonnes, haut et bas fixes) ---------- */
   .dialog.share { max-width: 1040px; width: min(1040px, 96vw); height: min(780px, 92vh); max-height: none; padding: 0; overflow: hidden;
@@ -3308,7 +3367,7 @@ const GRADES = [["visiteur", "Visiteur"], ["intervenant", "Intervenant"], ["trav
 const gradeLabel = Object.fromEntries(GRADES);
 // Libellé de "qui" reçoit un accès : une personne ou un grade
 function whoLabel(p) {
-  if (p.email) return p.email;
+  if (p.email) return personName(p.email);
   if (p.pole_id) return "Pôle " + ((poleById(p.pole_id) || {}).name || "?");
   return "Grade " + (gradeLabel[p.grade] || p.grade);
 }
@@ -3369,12 +3428,12 @@ function parseEmails(text) {
 // Pastille ronde avec initiales, couleur stable par adresse
 const AV_COLORS = ["#F2C4CE", "#EDE8FF", "#FBF3D6", "#D7EFE3", "#DCEBFB", "#FBE3D2"];
 function avatar(email, extraClass) {
-  const name = String(email || "?").split("@")[0];
-  const parts = name.split(/[._\-+]/).filter(Boolean);
+  const name = email ? personName(email) : "?";
+  const parts = name.split(/[\s._\-+]+/).filter(Boolean);
   const ini = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
   let n = 0;
   for (const c of String(email)) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  return h("span", { class: "av" + (extraClass ? " " + extraClass : ""), title: email, style: "background:" + AV_COLORS[n % AV_COLORS.length] }, ini);
+  return h("span", { class: "av" + (extraClass ? " " + extraClass : ""), title: name, style: "background:" + AV_COLORS[n % AV_COLORS.length] }, ini);
 }
 function gradeAvatar(g) {
   const bg = { visiteur: "var(--violet-pale)", intervenant: "var(--rose)", travailleur: "var(--gold)" }[g] || "var(--violet-pale)";
@@ -3835,6 +3894,10 @@ async function loadData() {
     const r = await sb.from("documents").select("*").order("created_at", { ascending: false }).limit(6);
     S.recent = r.error ? [] : (r.data || []).filter((d) => d.folder_id);
   }
+  // Noms de toute l'équipe, pour que personne ne voie une adresse à la place d'un nom
+  const names = await sb.rpc("task_people");
+  if (!names.error) S.names = Object.fromEntries((names.data || []).map((x) => [x.email, x.name]));
+
   // Onglet Récents : les 50 derniers documents accessibles
   if (S.view === "recent") {
     const r = await sb.from("documents").select("*").order("created_at", { ascending: false }).limit(50);
@@ -4041,7 +4104,7 @@ async function startLocalEdit(d) {
   const other = editingOf(d.id);
   if (other && other.email !== S.me.email) {
     const go = await ask({ title: "Déjà en cours de modification",
-      message: (other.name || personName(other.email)) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
+      message: personName(other.email, other.name) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
         "c'est le dernier enregistrement qui sera gardé. Continuer quand même ?", okLabel: "Modifier quand même" });
     if (!go) return;
   }
@@ -4201,7 +4264,7 @@ async function openSimpleEditor(d, kind) {
   const other = editingOf(d.id);
   if (other && other.email !== S.me.email) {
     const go = await ask({ title: "Déjà en cours de modification",
-      message: (other.name || personName(other.email)) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
+      message: personName(other.email, other.name) + " modifie déjà « " + d.name + " ». Si vous enregistrez tous les deux, " +
         "le site vous préviendra avant de remplacer la version de l'autre. Continuer ?", okLabel: "Modifier quand même" });
     if (!go) return;
   }
@@ -5961,8 +6024,8 @@ function inviteMembers(emails, isAdmin, grade = "visiteur") {
     S.invites = fresh;
     S.inviteDraft = [];
     const mailed = await autoInvite(fresh);
-    return (fresh.length > 1 ? fresh.length + " personnes invitées." : fresh[0] + " est invité(e).") +
-      (already.length ? " Déjà invitée(s) : " + already.join(", ") + "." : "") +
+    return (fresh.length > 1 ? fresh.length + " personnes invitées." : personName(fresh[0]) + " est invité(e).") +
+      (already.length ? " Déjà invitée(s) : " + already.map((e) => personName(e)).join(", ") + "." : "") +
       (mailed ? " Un e-mail d'invitation leur a été envoyé automatiquement." : " Envoyez-leur le message affiché.");
   });
 }
@@ -5987,7 +6050,7 @@ function shareWith(target, emails, role) {
     S.shareDraft = { emails: [], role };
     if (fresh.length) await autoInvite(fresh);
     S.shareResult = { target: { ...target }, fresh, known: list.filter((e) => known.has(e)), role };
-    return "« " + target.name + " » partagé avec " + (list.length > 1 ? list.length + " personnes" : list[0]) + ".";
+    return "« " + target.name + " » partagé avec " + (list.length > 1 ? list.length + " personnes" : personName(list[0])) + ".";
   });
 }
 
@@ -6033,7 +6096,7 @@ function togglePole(email, p, on) {
   run(null, async () => {
     if (on) check(await S.sb.from("member_poles").insert({ email, pole_id: p.id }));
     else check(await S.sb.from("member_poles").delete().eq("email", email).eq("pole_id", p.id));
-    return on ? email + " ajouté(e) au pôle " + p.name + "." : email + " retiré(e) du pôle " + p.name + ".";
+    return on ? personName(email) + " ajouté(e) au pôle " + p.name + "." : personName(email) + " retiré(e) du pôle " + p.name + ".";
   });
 }
 
@@ -6063,14 +6126,16 @@ function prettyEmail(e) {
   return (e || "").split("@")[0].split(/[._-]+/).filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || e || "";
 }
-function personName(email) {
+// saved : nom enregistré avec l'élément (commentaire…), utile si la personne a quitté l'espace
+function personName(email, saved) {
   if (!email) return "—";
   if (S.me && email === S.me.email && S.me.display_name) return S.me.display_name;
   const m = (S.members || []).find((x) => x.email === email);
-  return (m && m.display_name) || prettyEmail(email);
+  const real = (n) => (n && !n.includes("@") ? n : ""); // la base renvoie l'adresse quand le nom manque
+  return (m && m.display_name) || real((S.names || {})[email]) || real(saved) || prettyEmail(email);
 }
 async function renameMember(m) {
-  const name = await ask({ title: "Nom affiché", message: "Nom affiché sur le site pour " + m.email + ".",
+  const name = await ask({ title: "Nom affiché", message: "Nom affiché sur le site pour " + personName(m.email) + ".",
     value: m.display_name || prettyEmail(m.email), okLabel: "Enregistrer" });
   if (!name) return;
   run(null, async () => {
@@ -6106,12 +6171,12 @@ function editingOf(docId) {
 }
 function fillEditCell(td, docId) {
   const e = editingOf(docId);
-  td.title = e ? "En cours de modification par " + (e.name || personName(e.email)) + " depuis " +
+  td.title = e ? "En cours de modification par " + personName(e.email, e.name) + " depuis " +
       new Date(e.since).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
     : "Personne ne modifie ce document en ce moment";
   td.replaceChildren(
     h("span", { class: "dot " + (e ? "on" : "off"), "aria-hidden": "true" }),
-    h("span", { class: "edit-name" + (e ? "" : " muted") }, e ? (e.name || personName(e.email)) : "Libre"));
+    h("span", { class: "edit-name" + (e ? "" : " muted") }, e ? personName(e.email, e.name) : "Libre"));
   return td;
 }
 function editCell(d) { return fillEditCell(h("td", { class: "edit-cell", "data-doc": d.id }), d.id); }
@@ -6130,7 +6195,7 @@ function setMemberAdmin(m, isAdmin) {
 
 async function removeMember(m) {
   if (m.email === S.me.email) return;
-  if (!await ask({ title: "Retirer l'accès ?", message: m.email + " ne pourra plus se connecter et tous ses droits seront supprimés.",
+  if (!await ask({ title: "Retirer l'accès ?", message: personName(m.email) + " ne pourra plus se connecter et tous ses droits seront supprimés.",
     okLabel: "Retirer l'accès", danger: true })) return;
   run("Retrait de l'accès…", async () => {
     check(await S.sb.from("members").delete().eq("email", m.email));
@@ -6214,9 +6279,9 @@ function chipInput(list, opts) {
     box.querySelectorAll(".chip").forEach((c) => c.remove());
     list.forEach((e, i) => {
       const cls = !EMAIL_RE.test(e) ? " bad" : opts.markNew && !known.has(e) ? " new" : "";
-      box.insertBefore(h("span", { class: "chip" + cls, title: cls === " new" ? "Nouvelle personne : elle sera invitée" : e },
-        avatar(e), h("span", {}, e),
-        h("button", { type: "button", "aria-label": "Retirer " + e, onclick: (ev) => { ev.stopPropagation(); list.splice(i, 1); draw(); } }, "✕")), input);
+      box.insertBefore(h("span", { class: "chip" + cls, title: cls === " new" ? "Nouvelle personne : elle sera invitée" : known.has(e) ? personName(e) : e },
+        avatar(e), h("span", {}, known.has(e) ? personName(e) : e),
+        h("button", { type: "button", "aria-label": "Retirer " + (known.has(e) ? personName(e) : e), onclick: (ev) => { ev.stopPropagation(); list.splice(i, 1); draw(); } }, "✕")), input);
     });
     input.placeholder = list.length ? "" : (opts.placeholder || "Ajoutez des adresses e-mail…");
     if (opts.onChange) opts.onChange(list);
@@ -6235,15 +6300,16 @@ function chipInput(list, opts) {
   const showSug = () => {
     const q = input.value.trim().toLowerCase();
     const pool = (opts.suggestions || []).filter((m) => !list.includes(m.email));
-    picks = q ? pool.filter((m) => m.email.includes(q)).slice(0, 6) : [];
+    picks = q ? pool.filter((m) => m.email.includes(q) || personName(m.email).toLowerCase().includes(q)).slice(0, 6) : [];
     cur = 0;
     sug.replaceChildren(...picks.map((m, i) => h("li", { class: i === cur ? "on" : "", role: "option",
       onmousedown: (e) => { e.preventDefault(); add(m.email); input.focus(); } },
-      avatar(m.email), h("span", {}, m.email), h("span", { class: "muted" }, m.is_admin ? "admin" : polesOf(m.email).map((p) => p.name).join(", ")))));
+      avatar(m.email), h("span", {}, personName(m.email)), h("span", { class: "muted" }, m.is_admin ? "admin" : polesOf(m.email).map((p) => p.name).join(", ")))));
     sug.hidden = !picks.length;
   };
   input.addEventListener("input", () => {
-    if (/[,;\s]/.test(input.value)) add(input.value); else showSug();
+    // L'espace valide une adresse, mais pas un nom en cours de frappe (« Marie Du… »)
+    if (/[,;]|@.*\s/.test(input.value)) add(input.value); else showSug();
   });
   input.addEventListener("paste", (e) => {
     const t = (e.clipboardData || window.clipboardData).getData("text");
@@ -6791,7 +6857,7 @@ function gradesView() {
       onchange: (e) => { S.permCheck = e.target.value || null; render(); } },
       h("option", { value: "" }, "Choisir une personne…"),
       [...S.members].sort((a, b) => personName(a.email).localeCompare(personName(b.email), "fr")).map((x) =>
-        h("option", { value: x.email, selected: x.email === S.permCheck }, personName(x.email) + " — " + x.email)));
+        h("option", { value: x.email, selected: x.email === S.permCheck }, personName(x.email))));
     if (!m) return h("section", { class: "card stack" },
       h("h2", {}, "Voir l'espace avec les yeux de quelqu'un"),
       h("p", { class: "muted small" }, "Choisissez une personne : vous verrez exactement les dossiers et documents qu'elle peut ouvrir ou modifier, et d'où vient chaque accès."),
@@ -6817,7 +6883,7 @@ function gradesView() {
     return h("section", { class: "card stack" },
       h("div", { class: "perm-person-head" },
         avatar(m.email),
-        h("div", { class: "grow" }, h("strong", { class: "perm-person-name" }, personName(m.email)), h("div", { class: "small muted" }, m.email)),
+        h("div", { class: "grow" }, h("strong", { class: "perm-person-name" }, personName(m.email))),
         pick),
       h("div", { class: "row" },
         m.is_admin ? h("span", { class: "badge admin" }, "admin")
@@ -6875,7 +6941,7 @@ function gradesView() {
       emails.length === 0 ? h("div", { class: "empty" }, "Aucun accès personnel : tout passe par les pôles. C'est le plus simple à suivre.")
         : h("div", { class: "perm-people" }, emails.map((email) => h("div", { class: "perm-person" },
             h("div", { class: "perm-person-top" }, avatar(email),
-              h("div", { class: "grow" }, h("strong", {}, personName(email)), h("div", { class: "small muted" }, email)),
+              h("div", { class: "grow" }, h("strong", {}, personName(email))),
               h("button", { class: "small ghost", onclick: () => { S.permCheck = email; setPermMode("person"); } }, icon("eye"), "Tout voir")),
             h("ul", { class: "perm-list" }, byPerson[email].map((p) => {
               const t = permTargetLabel(p), cover = permCoveredBy(p);
@@ -7055,7 +7121,7 @@ function settingsHealth() {
   const blind = S.members.filter((m) => !memberHasAccess(m));
   out.push(blind.length
     ? { ok: false, title: plural(blind.length, "membre") + " sans aucun accès", detail: "Ces personnes se connectent sur un espace vide.",
-        items: blind.map((m) => personName(m.email) + " · " + m.email), action: go("users", "Ouvrir Membres") }
+        items: blind.map((m) => personName(m.email)), action: go("users", "Ouvrir Membres") }
     : { ok: true, title: "Chaque membre a accès à au moins un élément" });
 
   // Dossiers visibles seulement par les admins (aucun accès dessus, au-dessus ni en dessous)
@@ -7322,7 +7388,7 @@ function syncSection() {
       h("h3", {}, "En ce moment"),
       live.length
         ? h("ul", { class: "set-list" }, live.map((e) => h("li", {}, h("span", { class: "dot on" }),
-            h("span", { class: "grow" }, h("strong", {}, e.name || personName(e.email)), " modifie « " + docName(e.document_id) + " »"),
+            h("span", { class: "grow" }, h("strong", {}, personName(e.email, e.name)), " modifie « " + docName(e.document_id) + " »"),
             h("span", { class: "muted small" }, "depuis " + new Date(e.since).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })))))
         : h("p", { class: "muted small" }, "Aucun document ouvert pour l'instant.")),
     h("h3", {}, "Commandes à lancer dans un terminal, depuis le dossier du programme"),
@@ -7354,8 +7420,8 @@ function accountSection() {
     h("div", { class: "set-me" },
       avatar(S.me.email),
       h("div", { class: "grow" },
-        h("strong", { class: "set-me-name" }, S.me.display_name || prettyEmail(S.me.email)),
-        h("div", { class: "small muted" }, S.me.email)),
+        h("strong", { class: "set-me-name" }, personName(S.me.email)),
+        h("div", { class: "small muted" }, "Adresse de connexion : " + S.me.email)),
       h("span", { class: "badge admin" }, "admin"),
       poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name))),
     h("div", { class: "set-actions" },
@@ -7631,6 +7697,7 @@ function actIcon(e) {
     validation_demandee: "stamp", approuve: "check", refuse: "alert", lien_cree: "link", lien_supprime: "link", lien_telecharge: "download" }[e.action] || "info";
 }
 function actSentence(e) {
+  const who = (t) => h("strong", {}, !t ? "?" : t.includes("@") ? personName(t) : t); // une personne ou un pôle
   const q = (t) => h("strong", {}, "« " + (t || "?") + " »");
   const d = e.details || {};
   const folderName = (id) => id ? (folderById(id) ? folderPath(id) : "un dossier") : "l'accueil";
@@ -7645,9 +7712,9 @@ function actSentence(e) {
     case "restaure": return ["a restauré ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
     case "supprime": return ["a supprimé définitivement ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
     case "cree": return ["a créé le dossier ", q(e.target_name), " dans ", folderName(e.folder_id)];
-    case "acces_donne": return ["a ouvert ", isDoc ? "" : "le dossier ", q(e.target_name), " à ", h("strong", {}, d.qui || "?"), " en ", lvl(d.role)];
-    case "acces_change": return ["a passé ", h("strong", {}, d.qui || "?"), " de ", lvl(d.avant), " à ", lvl(d.role), " sur ", q(e.target_name)];
-    case "acces_retire": return ["a retiré l'accès de ", h("strong", {}, d.qui || "?"), " à ", q(e.target_name)];
+    case "acces_donne": return ["a ouvert ", isDoc ? "" : "le dossier ", q(e.target_name), " à ", who(d.qui), " en ", lvl(d.role)];
+    case "acces_change": return ["a passé ", who(d.qui), " de ", lvl(d.avant), " à ", lvl(d.role), " sur ", q(e.target_name)];
+    case "acces_retire": return ["a retiré l'accès de ", who(d.qui), " à ", q(e.target_name)];
     case "invite": return ["a invité ", h("strong", {}, personName(e.target_name)), d.admin ? " comme administrateur" : ""];
     case "retire": return ["a retiré l'accès de ", h("strong", {}, personName(e.target_name)), " à l'espace"];
     case "admin_on": return ["a rendu ", h("strong", {}, personName(e.target_name)), " administrateur"];
@@ -7809,7 +7876,7 @@ function paletteItems() {
     PAL.docs.slice(0, 12).forEach((d) => out.push({ group: "Documents", label: d.name, sub: (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil") + (d.snippet ? " · …" + d.snippet.trim().slice(0, 80) + "…" : ""),
       doc: d, run: () => openPreview(d, PAL.docs) }));
     if (S.me.is_admin) S.members.filter((m) => m.email.includes(q) || personName(m.email).toLowerCase().includes(q)).slice(0, 6).forEach((m) =>
-      out.push({ group: "Personnes", label: personName(m.email), sub: m.email, ic: "users", run: () => { S.memberFilter = m.email; S.memberScope = "all"; setView("users"); } }));
+      out.push({ group: "Personnes", label: personName(m.email), sub: m.is_admin ? "Administrateur" : polesOf(m.email).map((p) => p.name).join(", "), ic: "users", run: () => { S.memberFilter = m.email; S.memberScope = "all"; setView("users"); } }));
   }
   return out;
 }
@@ -7960,7 +8027,7 @@ function homePanel() {
     h("h3", {}, icon("comment"), "On vous a mentionné"),
     h("div", { class: "home-list" }, mentions.map((c) => h("button", { class: "home-doc", onclick: () => openDetailsById(c.document_id, "comments") },
       avatar(c.author_email),
-      h("span", { class: "home-doc-text" }, h("strong", {}, c.author_name || personName(c.author_email)), h("small", {}, "« " + c.body.slice(0, 90) + (c.body.length > 90 ? "…" : "") + " »")))))));
+      h("span", { class: "home-doc-text" }, h("strong", {}, personName(c.author_email, c.author_name)), h("small", {}, "« " + c.body.slice(0, 90) + (c.body.length > 90 ? "…" : "") + " »")))))));
   if (!blocks.length) return null;
   return [h("div", { class: "section-label" }, h("span", {}, "— Mon espace"),
       S.installPrompt ? h("button", { class: "link small", onclick: installApp }, "Installer l'application sur cet appareil") : h("span", {})),
@@ -8298,7 +8365,7 @@ async function postComment() {
   if (r.error) { S.error = "Commentaire non envoyé : " + r.error.message; return updateToasts(); }
   D.comments.push(r.data);
   D.draft = ""; D.mentions = new Set();
-  if (r.data.mentions.length) S.notice = "Commentaire envoyé : " + r.data.mentions.map(personName).join(", ") + " le verra dans « Mon espace ».";
+  if (r.data.mentions.length) S.notice = "Commentaire envoyé : " + r.data.mentions.map((e) => personName(e)).join(", ") + " le verra dans « Mon espace ».";
   render();
 }
 async function deleteComment(c) {
@@ -8349,15 +8416,15 @@ function detailsDialog() {
         : h("ol", { class: "comments" }, D.comments.map((c) => h("li", { class: "comment" + (c.mentions.includes(S.me.email) ? " for-me" : "") },
             avatar(c.author_email),
             h("div", { class: "grow" },
-              h("div", { class: "comment-head" }, h("strong", {}, c.author_name || personName(c.author_email)),
+              h("div", { class: "comment-head" }, h("strong", {}, personName(c.author_email, c.author_name)),
                 h("small", { class: "muted" }, formatDate(c.created_at) + " à " + new Date(c.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })),
                 (c.author_email === S.me.email || S.me.is_admin) && h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer le commentaire", onclick: () => deleteComment(c) }, icon("trash"))),
               h("p", { class: "comment-body" }, c.body),
-              c.mentions.length > 0 && h("div", { class: "small muted" }, "Mentionné : " + c.mentions.map(personName).join(", ")))))),
+              c.mentions.length > 0 && h("div", { class: "small muted" }, "Mentionné : " + c.mentions.map((e) => personName(e)).join(", ")))))),
       h("div", { class: "comment-form" }, ta,
         D.people && D.people.length > 0 && h("div", { class: "mention-row" }, h("span", { class: "small muted" }, "Prévenir :"),
           D.people.slice(0, 30).map((p) => h("button", { type: "button", class: "chip-toggle" + (D.mentions.has(p.email) ? " on" : ""), "aria-pressed": String(D.mentions.has(p.email)),
-            onclick: () => { D.draft = ta.value; D.mentions.has(p.email) ? D.mentions.delete(p.email) : D.mentions.add(p.email); render(); } }, "@" + (p.name.includes("@") ? prettyEmail(p.name) : p.name)))),
+            onclick: () => { D.draft = ta.value; D.mentions.has(p.email) ? D.mentions.delete(p.email) : D.mentions.add(p.email); render(); } }, "@" + personName(p.email, p.name)))),
         h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { class: "primary small", onclick: () => { D.draft = ta.value; postComment(); } }, "Envoyer"))));
   } else if (D.tab === "validation") {
     pane = approvalPane(d, canEdit);
@@ -8366,7 +8433,7 @@ function detailsDialog() {
   } else {
     const reviewerSel = h("select", { "aria-label": "Relecteur ou relectrice", disabled: !canEdit },
       h("option", { value: "" }, "Choisir qui relit…"),
-      (D.people || []).map((p) => h("option", { value: p.email, selected: d.reviewer_email === p.email }, p.name.includes("@") ? prettyEmail(p.name) : p.name)));
+      (D.people || []).map((p) => h("option", { value: p.email, selected: d.reviewer_email === p.email }, personName(p.email, p.name))));
     const tagInput = h("input", { type: "text", placeholder: "Nouvelle étiquette (ex. 2026, rentrée, financement)", disabled: !canEdit,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(e.target.value); } } });
     tagInput.setAttribute("list", "tag-list");
@@ -8720,6 +8787,26 @@ if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListen
   if (!chosen) { applyTheme(preferredTheme()); if (S.me) render(); }
 });
 
+// Menu déroulant du bandeau : le navigateur gère l'ouverture, Échap et le clic à côté.
+function headMenu(label, ...items) {
+  const menu = h("div", { class: "head-menu", "aria-label": label, onclick: (e) => { if (e.target.closest("button")) menu.hidePopover(); } }, ...items);
+  menu.setAttribute("popover", "auto");
+  return menu;
+}
+// align : "left" ou "right", le bord du bouton sur lequel le menu se cale
+function headMenuButton(menu, align, props, ...children) {
+  const btn = h("button", { ...props, type: "button", "aria-haspopup": "true", "aria-expanded": "false" }, ...children);
+  btn.popoverTargetElement = menu;
+  menu.addEventListener("beforetoggle", (e) => {
+    btn.setAttribute("aria-expanded", String(e.newState === "open"));
+    const r = btn.getBoundingClientRect(), width = document.documentElement.clientWidth;
+    menu.style.top = r.bottom + 8 + "px";
+    if (align === "right") menu.style.right = Math.max(8, width - r.right) + "px";
+    else menu.style.left = Math.max(8, Math.min(r.left, width - 268)) + "px";
+  });
+  return btn;
+}
+
 function header() {
   // Petits compteurs à côté de certains onglets
   const counts = { users: S.me.is_admin ? S.members.length : 0, week: (S.toApprove || []).length };
@@ -8729,24 +8816,30 @@ function header() {
     onclick: () => (v.id === "docs" ? openFolder(S.view === "docs" ? null : S.folderId) : setView(v.id)),
   }, icon(v.icon), h("span", {}, v.label), counts[v.id] ? h("span", { class: "tab-count" }, counts[v.id]) : "");
   const mine = VIEWS.filter((v) => !v.admin && (!v.show || v.show()));
-  const admin = VIEWS.filter((v) => v.admin && (!v.show || v.show()));
+  const admin = S.me.is_admin ? VIEWS.filter((v) => v.admin && (!v.show || v.show())) : [];
+  const inAdmin = admin.some((v) => v.id === S.view);
+  const adminMenu = admin.length > 0 && headMenu("Administration", admin.map(tab));
+  const item = (ic, label, onclick) => h("button", { onclick }, icon(ic), h("span", {}, label));
+  const meMenu = headMenu("Mon compte",
+    h("div", { class: "head-menu-who" }, h("strong", {}, personName(S.me.email)),
+      S.me.is_admin && h("span", { class: "badge admin" }, "admin")),
+    item("pencil", "Changer mon nom affiché", renameMe),
+    item("key", "Changer mon mot de passe", changePassword),
+    item("help", "Aide", () => { S.view = "docs"; S.guide = !S.guide; render(); window.scrollTo({ top: 0 }); }),
+    item("logout", "Se déconnecter", signOut));
   return h("div", { class: "masthead" },
     h("header", { class: "topbar" },
       h("span", { class: "brand" }, logo(), h("span", { class: "brand-sep" }),
         h("span", { class: "brand-label" }, "Espace", h("br"), "documents")),
       h("nav", { class: "tabs", "aria-label": "Sections" },
         mine.map(tab),
-        S.me.is_admin && [h("span", { class: "tabs-sep", "aria-hidden": "true" }), admin.map(tab)]),
+        adminMenu && headMenuButton(adminMenu, "left", { class: "tab-admin" + (inAdmin ? " active" : "") },
+          icon("shield"), h("span", {}, "Administration"), icon("chevron"))),
       h("div", { class: "me" },
         themeButton(),
-        h("button", { class: "icon", title: "Aide", "aria-label": "Aide", onclick: () => {
-          S.view = "docs"; S.guide = !S.guide; render(); window.scrollTo({ top: 0 });
-        } }, icon("help")),
-        h("button", { class: "me-email", title: S.me.email + " — changer mon nom affiché", onclick: renameMe }, personName(S.me.email)),
-        S.me.is_admin && h("span", { class: "badge admin" }, "admin"),
-        h("button", { class: "icon", title: "Changer mon mot de passe", "aria-label": "Changer mon mot de passe", onclick: changePassword }, icon("key")),
-        avatar(S.me.email, "avatar"),
-        h("button", { class: "icon", title: "Déconnexion", "aria-label": "Déconnexion", onclick: signOut }, icon("logout")))));
+        headMenuButton(meMenu, "right", { class: "me-btn", title: personName(S.me.email), "aria-label": "Mon compte : " + personName(S.me.email) },
+          avatar(S.me.email, "avatar"), icon("chevron")))),
+    adminMenu, meMenu);
 }
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
@@ -8947,7 +9040,7 @@ function docsView() {
       editCell(d),
       h("td", { class: "hide-sm hide-md muted" }, formatSize(d.size_bytes)),
       h("td", { class: "hide-sm muted" }, formatDate(d.created_at)),
-      h("td", { class: "hide-sm hide-md muted", title: d.uploaded_by_email || "" }, personName(d.uploaded_by_email)),
+      h("td", { class: "hide-sm hide-md muted", title: personName(d.uploaded_by_email) }, personName(d.uploaded_by_email)),
       h("td", { class: "row-actions" },
         role === "editor" && editorKind(d) && (EDIT_SESSIONS.has(d.id)
           ? h("button", { class: "small primary edit-btn", title: "Envoyer la dernière version et libérer le document", onclick: () => stopEdit(d.id) }, "J'ai fini")
@@ -9132,7 +9225,7 @@ async function bulkRemove(emails) {
   const list = emails.filter((e) => e !== S.me.email);
   if (!list.length) return;
   if (!await ask({ title: "Retirer l'accès à " + plural(list.length, "personne") + " ?", danger: true, okLabel: "Retirer l'accès",
-    message: list.join(", ") + " ne pourront plus se connecter, et tous leurs droits seront supprimés." })) return;
+    message: list.map((e) => personName(e)).join(", ") + " ne pourront plus se connecter, et tous leurs droits seront supprimés." })) return;
   run("Retrait des accès…", async () => {
     check(await S.sb.from("members").delete().in("email", list));
     S.memberSel.clear();
@@ -9264,13 +9357,12 @@ function usersView() {
     const toggleOpen = () => { open ? S.memberOpen.delete(m.email) : S.memberOpen.add(m.email); render(); };
     return h("li", { class: "mem-row" + (open ? " open" : "") + (S.memberSel.has(m.email) ? " sel" : "") },
       h("div", { class: "mem-line" },
-        h("input", { type: "checkbox", checked: S.memberSel.has(m.email), "aria-label": "Sélectionner " + m.email,
+        h("input", { type: "checkbox", checked: S.memberSel.has(m.email), "aria-label": "Sélectionner " + personName(m.email),
           onchange: () => { S.memberSel.has(m.email) ? S.memberSel.delete(m.email) : S.memberSel.add(m.email); render(); } }),
         h("button", { class: "mem-open", "aria-expanded": String(open), onclick: toggleOpen },
           avatar(m.email),
           h("span", { class: "mem-who" },
-            h("strong", {}, personName(m.email), isMe && h("span", { class: "muted" }, " (vous)")),
-            h("small", {}, m.email)),
+            h("strong", {}, personName(m.email), isMe && h("span", { class: "muted" }, " (vous)"))),
           h("span", { class: "mem-tags" },
             m.is_admin && h("span", { class: "badge admin" }, "admin"),
             !m.is_admin && poles.map((p) => h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name)),
@@ -9364,10 +9456,10 @@ function usersView() {
           h("span", { class: "spacer" }),
           h("button", { class: "primary" }, "Inviter"))),
       invites.length > 0 && h("div", { class: "invite-box" },
-        h("strong", { class: "small" }, invites.length > 1 ? "Un message par personne, adresse déjà remplie :" : "Message à envoyer à " + invites[0] + " :"),
+        h("strong", { class: "small" }, invites.length > 1 ? "Un message par personne, adresse déjà remplie :" : "Message à envoyer à " + personName(invites[0]) + " :"),
         invites.length === 1
           ? h("pre", {}, inviteMessage(invites[0]))
-          : invites.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, e),
+          : invites.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, personName(e)),
               h("button", { class: "small", onclick: (ev) => copyText(inviteMessage(e), ev.currentTarget) }, icon("copy"), "Copier"),
               h("a", { class: "small", href: inviteMailto(e) }, "E-mail"))),
         h("div", { class: "row" },
@@ -9611,7 +9703,7 @@ function taskStatusSelect(t) {
 }
 function taskPersonName(email) {
   const p = (S.taskPeople || []).find((x) => x.email === email);
-  return p ? p.name : personName(email);
+  return personName(email, p && p.name);
 }
 function taskAssignee(t) {
   return t.assignee_email
@@ -9662,7 +9754,7 @@ function tasksView() {
         "Seulement mes tâches")),
     taskGuideCard(),
     S.taskGuide ? null : taskRightsNote(),
-    S.taskMode === "board" ? taskBoard(sprintTasks) : [taskSprintSection(sprintTasks), taskBacklogSection(backlogTasks)],
+    S.taskMode === "board" ? taskBoard(sprintTasks) : [taskSprintSection(sprintTasks), taskBacklogSection(backlogTasks), taskExplainSection()],
     S.taskEdit ? taskDialog() : "");
 }
 
@@ -9695,6 +9787,24 @@ function taskBacklogSection(tasks) {
         h("p", { class: "small muted" }, plural(S.tasks.filter((t) => !t.in_sprint).length, "tâche") + " en attente. Glissez une tâche vers le sprint, ou utilisez la flèche."))),
     taskList(tasks, false),
     taskAddRow(false));
+}
+
+// Rappel affiché sous les deux cadres : à quoi servent le sprint et le backlog
+function taskExplainSection() {
+  return h("section", { class: "card task-explain" },
+    h("h2", {}, "Sprint ou backlog : quelle différence ?"),
+    h("div", { class: "task-explain-cols" },
+      h("div", {}, h("h3", {}, "Le backlog"),
+        h("p", {}, "La réserve : toutes les tâches à faire un jour, sans date ni engagement. On y note tout ce qui vient en tête.")),
+      h("div", {}, h("h3", {}, "Le sprint en cours"),
+        h("p", {}, "Ce que l'équipe s'engage à faire maintenant, sur une période courte et fixe, souvent 1 à 2 semaines."))),
+    h("h3", {}, "En pratique"),
+    h("ol", {},
+      h("li", {}, "On note toutes les idées et les tâches dans le backlog."),
+      h("li", {}, "Au début d'une période, on passe les plus prioritaires dans le sprint, en les glissant ou avec la flèche."),
+      h("li", {}, "On démarre le sprint et on se concentre sur ces tâches-là."),
+      h("li", {}, "À la fin, on fait le point : les tâches finies sont archivées, les autres retournent dans le backlog.")),
+    h("p", { class: "muted" }, "Le statut (À faire, En cours, Terminé) indique l'avancement d'une tâche. Le sprint et le backlog indiquent quand on s'en occupe."));
 }
 
 function taskList(tasks, inSprint) {
@@ -9748,8 +9858,8 @@ function taskDialog() {
   const status = h("select", {}, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
   const people = S.taskPeople || [];
   const who = h("select", {}, h("option", { value: "" }, "Non attribuée"),
-    people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, p.name)),
-    T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, T.assignee_email));
+    people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, taskPersonName(p.email))),
+    T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, taskPersonName(T.assignee_email)));
   const where = h("select", {}, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
   const due = !S.noV12 && h("input", { type: "date", value: T.due_date || "", "aria-label": "Échéance" });
   if (ro) [title, notes, status, who, where, due].forEach((x) => { if (x) x.disabled = true; });
@@ -10112,7 +10222,7 @@ function requestApprovals() {
   if (!emails.length) { S.error = "Choisissez au moins une personne."; return updateToasts(); }
   D.approvalDraft = new Set();
   approvalCall(S.sb.from("document_approvals").insert(emails.map((e) => ({ document_id: D.doc.id, approver_email: e }))),
-    "Validation demandée à " + emails.map(personName).join(", ") + ". Le document passe « À relire ».");
+    "Validation demandée à " + emails.map((e) => personName(e)).join(", ") + ". Le document passe « À relire ».");
 }
 function decideApproval(a, decision) {
   const D = S.details;
@@ -10186,7 +10296,7 @@ function approvalPane(d, canEdit) {
         : h("div", { class: "mention-row" }, candidates.slice(0, 40).map((p) => h("button", { type: "button", class: "chip-toggle" + (D.approvalDraft.has(p.email) ? " on" : ""),
             "aria-pressed": String(D.approvalDraft.has(p.email)),
             onclick: () => { D.approvalDraft.has(p.email) ? D.approvalDraft.delete(p.email) : D.approvalDraft.add(p.email); render(); } },
-            p.name.includes("@") ? prettyEmail(p.name) : p.name))),
+            personName(p.email, p.name)))),
       candidates.length > 0 && h("div", { class: "row" }, h("span", { class: "spacer" }),
         h("button", { class: "small primary", disabled: !D.approvalDraft.size, onclick: requestApprovals }, icon("stamp"),
           D.approvalDraft.size ? "Demander à " + plural(D.approvalDraft.size, "personne") : "Demander la validation"))],
@@ -10543,14 +10653,14 @@ function applyTemplate(tpl, candidates, asked) {
   const ok = tpl.emails.filter((e) => candidates.some((c) => c.email === e));
   const blind = tpl.emails.filter((e) => !ok.includes(e) && !asked.has(e) && e !== S.me.email);
   ok.forEach((e) => D.approvalDraft.add(e));
-  if (blind.length) S.notice = blind.map(personName).join(", ") + (blind.length > 1 ? " ne voient" : " ne voit") +
+  if (blind.length) S.notice = blind.map((e) => personName(e)).join(", ") + (blind.length > 1 ? " ne voient" : " ne voit") +
     " pas ce document : partagez-le d'abord pour " + (blind.length > 1 ? "les" : "la") + " solliciter.";
   else if (!ok.length) S.notice = "Toutes les personnes de « " + tpl.name + " » sont déjà sollicitées.";
   render();
 }
 async function saveTemplate() {
   const D = S.details, emails = [...D.approvalDraft];
-  const name = await ask({ title: "Enregistrer comme modèle", message: "Ce groupe (" + emails.map(personName).join(", ") +
+  const name = await ask({ title: "Enregistrer comme modèle", message: "Ce groupe (" + emails.map((e) => personName(e)).join(", ") +
     ") sera proposé en un clic pour les prochaines demandes de validation.", value: "", placeholder: "Ex. : Devis — Trésorerie + Direction", okLabel: "Enregistrer" });
   if (!name || !name.trim()) return;
   const r = await S.sb.from("approval_templates").insert({ name: name.trim().slice(0, 80), emails }).select("*").single();
@@ -10572,7 +10682,7 @@ function templateRow(candidates, asked) {
   return h("div", { class: "tpl-row" },
     list.length > 0 && h("div", { class: "mention-row" }, h("span", { class: "small muted" }, "Modèles :"),
       list.map((t) => h("span", { class: "tpl-chip" },
-        h("button", { type: "button", class: "chip-toggle", title: t.emails.map(personName).join(", "), onclick: () => applyTemplate(t, candidates, asked) }, icon("users"), t.name),
+        h("button", { type: "button", class: "chip-toggle", title: t.emails.map((e) => personName(e)).join(", "), onclick: () => applyTemplate(t, candidates, asked) }, icon("users"), t.name),
         (t.created_by === S.me.email || S.me.is_admin) && h("button", { type: "button", class: "tag-x", "aria-label": "Supprimer le modèle " + t.name, onclick: () => deleteTemplate(t) }, "✕")))),
     D.approvalDraft && D.approvalDraft.size > 0 && h("button", { type: "button", class: "link small", onclick: saveTemplate }, "Enregistrer cette sélection comme modèle"));
 }
@@ -10724,56 +10834,66 @@ function weekView() {
     return h("main", { class: "page" }, h("h1", {}, "Ma semaine"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
   }
   const W = S.week, now = new Date();
-  // Agenda : tâches et documents datés, regroupés par jour ; tâches sans date à la fin
+  const toApprove = S.toApprove || [], mentions = S.mentions || [];
   const items = [...W.tasks.map((t) => ({ kind: "task", item: t, date: t.due_date || null })), ...W.due.map((d) => ({ kind: "doc", item: d, date: d.due_date }))];
-  const groups = [];
-  const push = (label, list, cls) => list.length && groups.push([label, list, cls]);
   const dated = items.filter((x) => x.date).sort((a, b) => a.date.localeCompare(b.date));
-  push("En retard", dated.filter((x) => daysUntil(x.date) < 0), "late");
-  for (let i = 0; i <= 7; i++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-    const label = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-    push(label.charAt(0).toUpperCase() + label.slice(1), dated.filter((x) => x.date === ymd(day)), i === 0 ? "today" : "");
-  }
-  push("Plus tard", dated.filter((x) => daysUntil(x.date) > 7), "");
-  push("Sans date", items.filter((x) => !x.date).sort((a, b) => (b.item.in_sprint ? 1 : 0) - (a.item.in_sprint ? 1 : 0)), "");
+  const days = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + i));
+  const lastDay = ymd(days[6]), today = ymd(now);
+  const late = dated.filter((x) => daysUntil(x.date) < 0);
 
-  const mentions = S.mentions || [];
-  const stat = (n, label, cls) => h("div", { class: "perm-stat" + (cls && n ? " " + cls : "") }, h("strong", {}, n), h("span", {}, label));
-  const late = dated.filter((x) => daysUntil(x.date) < 0).length;
-  const sideCard = (ic, title, list, empty, row) => h("section", { class: "card stack week-card" },
-    h("h3", { class: "cal-side-title" }, icon(ic), title, h("span", { class: "tab-count" }, list.length)),
-    list.length ? h("div", { class: "home-list" }, list.map(row)) : h("p", { class: "small muted" }, empty));
-  const first = new Date(now); first.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  const lastDay = new Date(first); lastDay.setDate(first.getDate() + 6);
-  const fmt = (d) => d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  // Une phrase résume la semaine ; ce qui est à zéro n'est pas cité
+  const first = days[0], end = days[6];
+  const range = "Du " + first.toLocaleDateString("fr-FR", first.getMonth() === end.getMonth() ? { day: "numeric" } : { day: "numeric", month: "long" }) +
+    " au " + end.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  const facts = [
+    W.tasks.length && plural(W.tasks.length, "tâche") + (W.tasks.length > 1 ? " ouvertes" : " ouverte"),
+    late.length && late.length + " en retard",
+    toApprove.length && plural(toApprove.length, "document") + " à valider",
+    W.review.length && plural(W.review.length, "document") + " à relire"].filter(Boolean);
+
+  // La semaine, jour par jour
+  const dayCell = (day) => {
+    const key = ymd(day), list = dated.filter((x) => x.date === key), isToday = key === today;
+    return h("li", { class: "wk-day" + (isToday ? " today" : key < today ? " past" : "") + (list.length ? "" : " no-item"), "aria-current": isToday ? "date" : null },
+      h("div", { class: "wk-date" }, h("span", {}, isToday ? "Aujourd'hui" : day.toLocaleDateString("fr-FR", { weekday: "long" })), h("strong", {}, day.getDate())),
+      list.map((x) => {
+        const isTask = x.kind === "task", name = isTask ? x.item.title : x.item.name;
+        return h("button", { class: "wk-item" + (key < today ? " late" : ""), title: name,
+          onclick: () => (isTask ? openCalItem({ kind: "task", item: x.item }) : openDetails(x.item, "meta")) },
+          h("span", { class: "wk-dot", style: "background:" + (isTask ? "var(--violet-2)" : fileKind(x.item.name).color) }), h("span", {}, name));
+      }));
+  };
+
+  // Les listes : seules celles qui contiennent quelque chose sont affichées
+  const block = (title, list, row, cls) => list.length > 0 && h("section", { class: "wk-block" + (cls ? " " + cls : "") },
+    h("h2", {}, title, h("span", { class: "wk-n" }, list.length)), h("div", { class: "week-list" }, list.map(row)));
+  const left = [
+    block("En retard", late, weekItem, "late"),
+    block("Après cette semaine", dated.filter((x) => x.date > lastDay), weekItem),
+    block("Sans date", items.filter((x) => !x.date).sort((a, b) => (b.item.in_sprint ? 1 : 0) - (a.item.in_sprint ? 1 : 0)), weekItem)].filter(Boolean);
+  const right = [
+    block("À valider par vous", toApprove, (d) => docChip(d, d.due_date ? "Pour le " + formatDate(d.due_date) : "Validation demandée", () => openDetails(d, "validation"))),
+    block("À relire par vous", W.review, (d) => docChip(d, "Relecture demandée", () => openDetails(d, "meta"))),
+    block("On vous a mentionné", mentions, (c) => h("button", { class: "home-doc", onclick: () => openDetailsById(c.document_id, "comments") }, avatar(c.author_email),
+      h("span", { class: "home-doc-text" }, h("strong", {}, personName(c.author_email, c.author_name)), h("small", {}, "« " + c.body.slice(0, 80) + (c.body.length > 80 ? "…" : "") + " »")))),
+    block("En attente chez les autres", v12() ? W.waiting : [],
+      (w) => docChip(w.doc, "Attend : " + w.who.map((e) => personName(e)).join(", "), () => openDetails(w.doc, "validation")))].filter(Boolean);
+  const nothing = !items.length && !right.length;
 
   return h("main", { class: "page week" },
     h("div", { class: "mem-head" },
-      h("div", {}, h("h1", {}, "Ma semaine"),
-        h("p", { class: "muted" }, "Du " + fmt(first) + " au " + fmt(lastDay) + " : vos tâches, vos échéances, ce que l'on attend de vous et ce que vous attendez des autres.")),
+      h("div", {}, h("h1", {}, "Ma semaine"), h("p", { class: "muted" }, range + (facts.length ? " : " + facts.join(", ") : "") + ".")),
       h("span", { class: "spacer" }),
-      h("button", { class: "ghost small", onclick: () => { S.week = null; reload(); } }, "Actualiser")),
-    h("div", { class: "perm-stats" },
-      stat(W.tasks.length, W.tasks.length > 1 ? "tâches ouvertes" : "tâche ouverte"),
-      stat(late, "en retard", "warn"),
-      stat((S.toApprove || []).length, "à valider"),
-      stat(W.review.length, "à relire"),
-      stat(mentions.length, mentions.length > 1 ? "mentions" : "mention")),
-    h("div", { class: "cal-layout week-layout" },
-      h("section", { class: "card week-agenda" },
-        h("h2", {}, "À faire"),
-        groups.length === 0 ? h("p", { class: "muted" }, "Rien de prévu pour vous. Profitez-en !")
-          : groups.map(([label, list, cls]) => [h("h3", { class: "week-day " + cls }, label), h("div", { class: "week-list" }, list.map(weekItem))])),
-      h("aside", { class: "cal-side stack" },
-        sideCard("stamp", "À valider par vous", S.toApprove || [], "Aucune validation en attente.",
-          (d) => docChip(d, d.due_date ? "Pour le " + formatDate(d.due_date) : "Validation demandée", () => openDetails(d, "validation"))),
-        sideCard("eye", "À relire par vous", W.review, "Rien à relire.", (d) => docChip(d, "Relecture demandée", () => openDetails(d, "meta"))),
-        sideCard("comment", "On vous a mentionné", mentions, "Aucune mention ces 30 derniers jours.",
-          (c) => h("button", { class: "home-doc", onclick: () => openDetailsById(c.document_id, "comments") }, avatar(c.author_email),
-            h("span", { class: "home-doc-text" }, h("strong", {}, c.author_name || personName(c.author_email)), h("small", {}, "« " + c.body.slice(0, 80) + (c.body.length > 80 ? "…" : "") + " »")))),
-        v12() && sideCard("clock", "En attente chez les autres", W.waiting, "Vous n'attendez aucune validation.",
-          (w) => docChip(w.doc, "Attend : " + w.who.map(personName).join(", "), () => openDetails(w.doc, "validation"))))));
+      h("button", { class: "ghost small", onclick: () => { S.week = null; reload(); } }, icon("restore"), "Actualiser")),
+    h("ol", { class: "wk-strip" }, days.map(dayCell)),
+    nothing && h("div", { class: "wk-free" },
+      h("div", {}, h("h2", {}, "Rien ne vous attend cette semaine"),
+        h("p", { class: "muted" }, "Les tâches qu'on vous confie, les documents à valider ou à relire et les mentions s'afficheront ici.")),
+      h("div", { class: "row" },
+        h("button", { class: "primary", onclick: () => setView("tasks") }, "Voir les tâches de l'équipe"),
+        v12() && h("button", { class: "ghost", onclick: () => setView("calendar") }, "Ouvrir le calendrier"))),
+    (left.length > 0 || right.length > 0) && h("div", { class: "wk-cols" + (left.length && right.length ? " two" : "") },
+      left.length > 0 && h("div", {}, left), right.length > 0 && h("div", {}, right)));
 }
 // ====================================================================
 // Héritage des accès (base v15) et fenêtre « Partager » avec validation
@@ -10919,7 +11039,7 @@ function shareDialog() {
       h("button", { class: "small ghost", onclick: () => { S.shareResult = null; render(); } }, "Fermer")),
     r.fresh.length > 0 && [
       h("span", { class: "small" }, "Nouveaux comptes : chaque message contient un lien pour créer le mot de passe, puis ouvre directement « " + t.name + " »."),
-      r.fresh.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, e),
+      r.fresh.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, personName(e)),
         h("button", { class: "small", onclick: (ev) => copyText(inviteMessage(e, t), ev.currentTarget) }, icon("copy"), "Copier"),
         h("a", { class: "small", href: inviteMailto(e, t) }, "E-mail"))),
     ],
@@ -10953,9 +11073,9 @@ function shareDialog() {
     const from = inh && inherited.find((p) => p.email === email).from.name;
     return h("li", { class: (pc ? "changed" : "") + (value === "none" ? " removed" : "") }, avatar(email),
       h("span", { class: "who" }, h("strong", {}, personName(email)),
-        h("small", {}, inh ? "Hérité de « " + from + " » · " + short[inh] : email + " · " + (m ? (polesOf(email).map((pl) => pl.name).join(", ") || "aucun pôle") : "retirée des membres")),
+        h("small", {}, inh ? "Hérité de « " + from + " » · " + short[inh] : (m ? (polesOf(email).map((pl) => pl.name).join(", ") || "aucun pôle") : "retirée des membres")),
         note(value, inh, cur)),
-      levelSeg("Accès de " + email, value, inh, (v) => setPendingRole(t, { email }, v, cur)));
+      levelSeg("Accès de " + personName(email), value, inh, (v) => setPendingRole(t, { email }, v, cur)));
   };
 
   // ----- Pôles -----
