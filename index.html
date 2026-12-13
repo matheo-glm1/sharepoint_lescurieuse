@@ -1283,6 +1283,11 @@ applyTheme(preferredTheme());
   .appr { display: flex; align-items: flex-start; gap: .6rem; padding: .6rem .2rem; border-bottom: 1px solid var(--line); }
   .appr .badge { margin-left: 0; }
 
+  /* ---------- Planning : sous-onglets Ma semaine / Calendrier ---------- */
+  .plan-title { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .35rem; }
+  .plan-title h1 { margin: 0; }
+  .plan-n { min-width: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: var(--gold); color: var(--on-gold); font-size: .7rem; font-weight: 700; text-align: center; }
+
   /* ---------- Calendrier ---------- */
   .cal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
   .cal-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
@@ -1308,10 +1313,12 @@ applyTheme(preferredTheme());
   .cal-more { padding-left: .4rem; }
   .cal-side-title { display: flex; align-items: center; gap: .4rem; margin-top: .2rem; }
   .cal-side-title.late { color: var(--danger); }
-  .cal-side-list { display: grid; gap: .3rem; }
+  .cal-side-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .3rem; }
   .cal-side-list .cal-chip { font-size: .82rem; padding: .35rem .5rem; }
+  .cal-side-list .cal-label { white-space: normal; overflow-wrap: anywhere; }
+  .cal-side-list .cal-chip small { flex: none; white-space: nowrap; }
   .set-subtitle { margin-top: 1.6rem; }
-  @media (max-width: 1000px) { .cal-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .cal-layout { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 640px) {
     .cal-day { min-height: 3.6rem; }
     .cal-day .cal-label { display: none; }
@@ -3764,12 +3771,13 @@ async function afterLogin(user) {
 }
 
 // Onglets : identifiant interne → adresse (#vue=…), libellé, icône, réservé à l'admin ?
+// « plan » : sous-onglet de l'onglet Planning, qui n'a qu'une entrée dans la barre
 const VIEWS = [
   { id: "docs",     slug: "",              label: "Documents",     icon: "folder" },
-  { id: "week",     slug: "ma-semaine",    label: "Ma semaine",    icon: "inbox" },
+  { id: "week",     slug: "ma-semaine",    label: "Ma semaine",    icon: "inbox", plan: true },
   { id: "recent",   slug: "recents",       label: "Récents",       icon: "clock" },
   { id: "tasks",    slug: "taches",        label: "Tâches",        icon: "check" },
-  { id: "calendar", slug: "calendrier",    label: "Calendrier",    icon: "calendar", show: () => v12() },
+  { id: "calendar", slug: "calendrier",    label: "Calendrier",    icon: "calendar", plan: true, show: () => v12() },
   { id: "trash",    slug: "corbeille",     label: "Corbeille",     icon: "trash",  show: () => canSeeTrash() },
   { id: "activity", slug: "activite",      label: "Activité",      icon: "pulse",  admin: true, show: () => v8() },
   { id: "grades",   slug: "autorisations", label: "Autorisations", icon: "shield", admin: true },
@@ -3780,8 +3788,17 @@ function viewFromSlug(slug) {
   const v = VIEWS.find((x) => x.slug && x.slug === slug);
   return v && (!v.admin || (S.me && S.me.is_admin)) && (!v.show || !S.me || v.show()) ? v.id : "docs";
 }
+// Planning : sous-onglets disponibles, et le dernier ouvert sur cet appareil
+const PLAN_KEY = "depot-documents-planning";
+function planViews() { return VIEWS.filter((v) => v.plan && (!v.show || v.show())); }
+function lastPlanView() {
+  let id = null;
+  try { id = localStorage.getItem(PLAN_KEY); } catch {}
+  return planViews().some((v) => v.id === id) ? id : "week";
+}
 function setView(id) {
   S.view = id;
+  if (planViews().some((v) => v.id === id)) { try { localStorage.setItem(PLAN_KEY, id); } catch {} }
   S.error = S.notice = null;
   S.invites = [];
   S.animate = true;
@@ -7863,7 +7880,7 @@ function paletteItems() {
   const match = (t) => !q || t.toLowerCase().includes(q);
   const items = [];
   const nav = (label, view, ic) => ({ group: "Aller à", label, ic, run: () => (view === "docs" ? openFolder(null) : setView(view)) });
-  VIEWS.filter((v) => (!v.admin || S.me.is_admin) && (!v.show || v.show())).forEach((v) => items.push(nav(v.label, v.id, v.icon)));
+  VIEWS.filter((v) => (!v.admin || S.me.is_admin) && (!v.show || v.show())).forEach((v) => items.push(nav(v.plan ? "Planning : " + v.label : v.label, v.id, v.icon)));
   if (canCreateIn(S.folderId)) items.push({ group: "Actions", label: "Nouveau dossier", ic: "folderPlus", run: () => { S.view = "docs"; newFolder(); } });
   if (folderRole(S.folderId) === "editor") items.push({ group: "Actions", label: "Nouveau document depuis un modèle", ic: "plus", run: () => openNewDoc() });
   if (S.me.is_admin) items.push({ group: "Actions", label: "Inviter des personnes", ic: "mail", run: () => { setView("users"); setTimeout(scrollToInvite, 300); } });
@@ -8845,13 +8862,18 @@ function headMenuButton(menu, align, props, ...children) {
 
 function header() {
   // Petits compteurs à côté de certains onglets
-  const counts = { users: S.me.is_admin ? S.members.length : 0, week: (S.toApprove || []).length };
+  const counts = { users: S.me.is_admin ? S.members.length : 0, planning: (S.toApprove || []).length };
   const tab = (v) => h("button", {
     class: S.view === v.id ? "active" : "",
     "aria-current": S.view === v.id ? "page" : null,
     onclick: () => (v.id === "docs" ? openFolder(S.view === "docs" ? null : S.folderId) : setView(v.id)),
   }, icon(v.icon), h("span", {}, v.label), counts[v.id] ? h("span", { class: "tab-count" }, counts[v.id]) : "");
-  const mine = VIEWS.filter((v) => !v.admin && (!v.show || v.show()));
+  // Ma semaine et Calendrier partagent un seul onglet, qui rouvre le dernier des deux utilisé
+  const inPlan = planViews().some((v) => v.id === S.view);
+  const planTab = () => h("button", { class: inPlan ? "active" : "", "aria-current": inPlan ? "page" : null,
+    onclick: () => setView(inPlan ? S.view : lastPlanView()) },
+    icon("calendar"), h("span", {}, "Planning"), counts.planning ? h("span", { class: "tab-count" }, counts.planning) : "");
+  const mine = VIEWS.filter((v) => !v.admin && (!v.show || v.show()) && (!v.plan || v.id === "week"));
   const admin = S.me.is_admin ? VIEWS.filter((v) => v.admin && (!v.show || v.show())) : [];
   const inAdmin = admin.some((v) => v.id === S.view);
   const adminMenu = admin.length > 0 && headMenu("Administration", admin.map(tab));
@@ -8868,7 +8890,7 @@ function header() {
       h("span", { class: "brand" }, logo(), h("span", { class: "brand-sep" }),
         h("span", { class: "brand-label" }, "Espace", h("br"), "documents")),
       h("nav", { class: "tabs", "aria-label": "Sections" },
-        mine.map(tab),
+        mine.map((v) => (v.plan ? planTab() : tab(v))),
         adminMenu && headMenuButton(adminMenu, "left", { class: "tab-admin" + (inAdmin ? " active" : "") },
           icon("shield"), h("span", {}, "Administration"), icon("chevron"))),
       h("div", { class: "me" },
@@ -10383,7 +10405,7 @@ function calChip(x, withDate) {
 function calendarView() {
   if (S.cal == null) {
     if (!S.calLoading) { S.calLoading = true; loadCalendar().catch((e) => { S.error = e.message; S.cal = { docs: [], tasks: [], sprint: null }; }).finally(() => { S.calLoading = false; render(); }); }
-    return h("main", { class: "page" }, h("h1", {}, "Calendrier"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+    return h("main", { class: "page" }, planHead(), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
   }
   const now = new Date();
   S.calMonth ??= new Date(now.getFullYear(), now.getMonth(), 1);
@@ -10406,10 +10428,7 @@ function calendarView() {
   const soon = items.filter((x) => !x.done && daysUntil(x.date) >= 0 && daysUntil(x.date) <= 7).sort((a, b) => a.date.localeCompare(b.date));
 
   return h("main", { class: "page calendar" },
-    h("div", { class: "mem-head" },
-      h("div", {}, h("h1", {}, "Calendrier"),
-        h("p", { class: "muted" }, "Les échéances des documents et des tâches, et la fin du sprint. Pour dater un document : bouton Détails › Statut. Pour une tâche : ouvrez-la dans Tâches.")),
-      h("span", { class: "spacer" }),
+    planHead("Les échéances des documents et des tâches, et la fin du sprint. Pour dater un document : bouton Détails › Statut. Pour une tâche : ouvrez-la dans Tâches.",
       h("button", { class: "chip-toggle" + (S.calMine ? " on" : ""), "aria-pressed": String(!!S.calMine), onclick: () => { S.calMine = !S.calMine; render(); } }, "Seulement ce qui me concerne"),
       h("button", { class: "small", title: "Fichier .ics à ouvrir dans Outlook, Google Agenda ou Apple Calendrier", onclick: exportCalendar }, icon("download"), "Exporter (.ics)"),
       h("button", { class: "ghost small", onclick: () => { S.cal = null; render(); } }, "Actualiser")),
@@ -10864,10 +10883,22 @@ function weekItem(x) {
     h("span", { class: "grow" }, h("strong", {}, x.item.name), h("small", { class: "muted" }, x.item.folder_id && folderById(x.item.folder_id) ? folderPath(x.item.folder_id) : "Accueil")),
     dueBadge(x.date, false));
 }
+// En-tête commun aux deux sous-onglets de Planning
+function planHead(text, ...actions) {
+  const views = planViews(), toApprove = (S.toApprove || []).length;
+  return h("div", { class: "mem-head" },
+    h("div", {},
+      h("div", { class: "plan-title" }, h("h1", {}, "Planning"),
+        views.length > 1 && h("nav", { class: "seg", "aria-label": "Planning" }, views.map((v) =>
+          h("button", { class: S.view === v.id ? "on" : "", "aria-current": S.view === v.id ? "page" : null, onclick: () => S.view !== v.id && setView(v.id) },
+            v.label, v.id === "week" && toApprove > 0 && h("span", { class: "plan-n", title: plural(toApprove, "document") + " à valider" }, toApprove))))),
+      text && h("p", { class: "muted" }, text)),
+    actions.length > 0 && h("span", { class: "spacer" }), actions);
+}
 function weekView() {
   if (S.week == null) {
     if (!S.weekLoading) { S.weekLoading = true; loadWeek().catch((e) => { S.error = e.message; S.week = { tasks: [], review: [], due: [], waiting: [] }; }).finally(() => { S.weekLoading = false; render(); }); }
-    return h("main", { class: "page" }, h("h1", {}, "Ma semaine"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+    return h("main", { class: "page" }, planHead(), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
   }
   const W = S.week, now = new Date();
   const toApprove = S.toApprove || [], mentions = S.mentions || [];
@@ -10917,9 +10948,7 @@ function weekView() {
   const nothing = !items.length && !right.length;
 
   return h("main", { class: "page week" },
-    h("div", { class: "mem-head" },
-      h("div", {}, h("h1", {}, "Ma semaine"), h("p", { class: "muted" }, range + (facts.length ? " : " + facts.join(", ") : "") + ".")),
-      h("span", { class: "spacer" }),
+    planHead(range + (facts.length ? " : " + facts.join(", ") : "") + ".",
       h("button", { class: "ghost small", onclick: () => { S.week = null; reload(); } }, icon("restore"), "Actualiser")),
     h("ol", { class: "wk-strip" }, days.map(dayCell)),
     nothing && h("div", { class: "wk-free" },
