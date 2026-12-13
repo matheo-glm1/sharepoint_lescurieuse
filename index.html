@@ -4225,8 +4225,8 @@ function renderEditBar() {
     h("span", { class: "dot on", "aria-hidden": "true" }),
     h("span", { class: "grow" }, h("strong", {}, s.doc.name),
       h("small", {}, s.handle
-        ? " — envoi automatique à chaque enregistrement" + (s.sentAt ? " · dernier envoi " + new Date(s.sentAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "")
-        : " — pensez à déposer la nouvelle version")),
+        ? " · envoi automatique à chaque enregistrement" + (s.sentAt ? " · dernier envoi " + new Date(s.sentAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "")
+        : " · pensez à déposer la nouvelle version")),
     h("button", { class: "small", onclick: () => uploadNewVersion(s.doc.id) }, icon("upload"), "Déposer la nouvelle version"),
     h("button", { class: "small primary", onclick: () => stopEdit(s.doc.id) }, "J'ai fini"))));
 }
@@ -6603,7 +6603,7 @@ function guideCard() {
   if (canEditSomewhere) steps.push(h("li", {}, h("strong", {}, "Déposez"),
     nb(" des fichiers en les glissant sur la page, ou avec le bouton « Déposer des fichiers ». Le crayon renomme, la corbeille supprime.")));
   if (S.me.is_admin) steps.push(h("li", {}, h("strong", {}, "Partagez"),
-    nb(" : bouton « Partager » sur un dossier ou un document, tapez une ou plusieurs adresses — les nouvelles personnes sont invitées automatiquement. " +
+    nb(" : bouton « Partager » sur un dossier ou un document, tapez une ou plusieurs adresses. Les nouvelles personnes sont invitées automatiquement. " +
     "Pour ouvrir un dossier à tout un pôle (Communication, Pédagogie…), utilisez l'onglet « Autorisations ».")));
   steps.push(h("li", {}, h("strong", {}, "Envoyez un lien"),
     nb(" : « Copier le lien » donne l'adresse directe d'un dossier ou d'un document. Seules les personnes qui y ont accès pourront l'ouvrir.")));
@@ -6780,7 +6780,7 @@ function gradesView() {
       return h("td", { class: "perm-cell" },
         h("button", { class: "perm-pill" + (removed ? " set-none" : value ? " set-" + value : inh ? " inh-" + inh : "") + (noEffect ? " noeffect" : "") + (isPending ? " pending" : ""),
           title: (removed ? "Retiré : n'hérite pas de « " + roleLabel[inh || "viewer"] + " »" : value ? roleLabel[value] + " (donné ici)" : inh ? roleLabel[inh] + " (hérité du dossier parent)" : "Aucun accès") +
-            " — cliquer pour passer à : " + (next === "none" ? "Retiré (ne plus hériter)" : next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
+            ". Cliquer pour passer à : " + (next === "none" ? "Retiré (ne plus hériter)" : next ? roleLabel[next] : inh ? "hérité seulement" : "Aucun"),
           "aria-label": "Pôle " + pole.name + " sur " + it.name + " : " + (shown ? roleLabel[shown] : "aucun accès") + ". Cliquer pour changer.",
           onclick: () => {
             const was = saved(r.kind, it.id, pole);
@@ -7167,7 +7167,7 @@ function settingsHealth() {
   const dups = Object.values(groups).filter((g) => g.length > 1);
   out.push(dups.length
     ? { ok: false, level: "info", title: plural(dups.length, "fichier") + " en double", detail: "Même nom et même taille à plusieurs endroits : de la place à libérer.",
-        items: dups.map((g) => g[0].name + " — " + g.map((d) => d.folder_id ? folderPath(d.folder_id) : "racine").join(" ; ")) }
+        items: dups.map((g) => g[0].name + " : " + g.map((d) => d.folder_id ? folderPath(d.folder_id) : "racine").join(" ; ")) }
     : { ok: true, title: "Aucun doublon" });
 
   // Gros fichiers
@@ -7236,7 +7236,7 @@ function printPoster(url) {
   libQr().then((qrcode) => {
     const w = window.open("", "_blank");
     if (!w) { S.error = "Autorisez les fenêtres pop-up pour imprimer l'affiche."; return updateToasts(); }
-    w.document.write('<!doctype html><meta charset="utf-8"><title>Affiche — Espace documents</title>' +
+    w.document.write('<!doctype html><meta charset="utf-8"><title>Affiche : Espace documents</title>' +
       '<style>body{font-family:Georgia,serif;text-align:center;color:#2D1B69;padding:3rem}h1{font-size:2.6rem;margin:.2rem}' +
       'p{font-family:"Segoe UI",sans-serif;color:#555}svg{width:320px;height:320px;margin:1.5rem auto;display:block}</style>' +
       "<p><em>Les</em> Curieuses</p><h1>Espace documents</h1>" + qrSvg(qrcode, url, 8) +
@@ -7383,7 +7383,7 @@ function backupSection() {
   return setSection("set-backup", "Exports & sauvegarde", "Une copie de l'espace hors de Supabase, et des listes à ouvrir dans Excel.",
     h("div", { class: "set-backup-state " + (days == null || days > 30 ? "warn" : "ok") },
       days == null ? "Aucune sauvegarde faite depuis ce navigateur. Une par mois est une bonne habitude."
-        : "Dernière sauvegarde depuis ce navigateur : " + (days === 0 ? "aujourd'hui" : "il y a " + plural(days, "jour")) + (days > 30 ? " — pensez à en refaire une." : ".")),
+        : "Dernière sauvegarde depuis ce navigateur : " + (days === 0 ? "aujourd'hui" : "il y a " + plural(days, "jour")) + (days > 30 ? ". Pensez à en refaire une." : ".")),
     h("div", { class: "set-actions" },
       actionRow("download", "Sauvegarde complète (ZIP)", "Tous les documents, rangés dans leurs dossiers, en un seul fichier.",
         h("button", { class: "primary small", onclick: backupAll }, "Télécharger")),
@@ -7742,7 +7742,7 @@ function actSentence(e) {
       ? ["a demandé à ", h("strong", {}, personName(d.relecteur)), " de relire ", q(e.target_name)]
       : ["a passé ", q(e.target_name), " en ", h("em", {}, d.statut ? (STATUSES[d.statut] || [d.statut])[0] : "sans statut")];
     case "etiquettes": return ["a changé les étiquettes de ", q(e.target_name), (d.tags || []).length ? " : " + d.tags.map((t) => "#" + t).join(" ") : ""];
-    case "commente": return ["a commenté ", q(e.target_name), d.extrait ? h("span", { class: "muted" }, " — « " + d.extrait + " »") : ""];
+    case "commente": return ["a commenté ", q(e.target_name), d.extrait ? h("span", { class: "muted" }, " : « " + d.extrait + " »") : ""];
     case "lien_cree": return ["a créé un lien externe pour ", q(e.target_name), d.pour ? " (pour " + d.pour + ")" : "", d.jusqu_au ? ", valable jusqu'au " + formatDate(d.jusqu_au) : ""];
     case "lien_supprime": return ["a désactivé le lien externe de ", q(e.target_name), d.pour ? " (pour " + d.pour + ")" : ""];
     case "lien_telecharge": return ["téléchargement de ", q(e.target_name), " par une personne extérieure", d.pour ? " (lien pour " + d.pour + ")" : ""];
@@ -7750,8 +7750,8 @@ function actSentence(e) {
     case "desepingle": return ["a désépinglé ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
     case "echeance": return d.date ? ["a fixé l'échéance de ", q(e.target_name), " au ", h("strong", {}, formatDate(d.date))] : ["a retiré l'échéance de ", q(e.target_name)];
     case "validation_demandee": return ["a demandé à ", h("strong", {}, personName(d.qui)), " de valider ", q(e.target_name)];
-    case "approuve": return ["a approuvé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " — « " + d.commentaire + " »") : ""];
-    case "refuse": return ["a refusé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " — « " + d.commentaire + " »") : ""];
+    case "approuve": return ["a approuvé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " : « " + d.commentaire + " »") : ""];
+    case "refuse": return ["a refusé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " : « " + d.commentaire + " »") : ""];
     default: return [e.action + " ", q(e.target_name)];
   }
 }
@@ -8046,7 +8046,7 @@ function homePanel() {
       avatar(c.author_email),
       h("span", { class: "home-doc-text" }, h("strong", {}, personName(c.author_email, c.author_name)), h("small", {}, "« " + c.body.slice(0, 90) + (c.body.length > 90 ? "…" : "") + " »")))))));
   if (!blocks.length) return null;
-  return [h("div", { class: "section-label" }, h("span", {}, "— Mon espace"),
+  return [h("div", { class: "section-label" }, h("span", {}, "Mon espace"),
       S.installPrompt ? h("button", { class: "link small", onclick: installApp }, "Installer l'application sur cet appareil") : h("span", {})),
     h("div", { class: "home-grid" }, blocks)];
 }
@@ -8277,7 +8277,7 @@ const TEMPLATES = [
       "<table><tr><th>Durée</th><th>Activité</th><th>Matériel</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>" +
       "<h2>Bilan</h2><p><strong>Ce qui a bien marché :</strong> </p><p><strong>À améliorer :</strong> </p><p><strong>Retours du public :</strong> </p>" },
   { id: "budget", label: "Budget prévisionnel", ext: "xlsx", ic: "info", hint: "Dépenses, recettes, écarts et totaux calculés",
-    rows: () => [["Budget prévisionnel — " + todayFr()], [], ["Poste", "Description", "Montant prévu (€)", "Montant réel (€)", "Écart (€)"],
+    rows: () => [["Budget prévisionnel du " + todayFr()], [], ["Poste", "Description", "Montant prévu (€)", "Montant réel (€)", "Écart (€)"],
       ...Array.from({ length: 10 }, (_, i) => ["", "", "", "", { f: "D" + (i + 4) + "-C" + (i + 4) }]),
       ["Total", "", { f: "SUM(C4:C13)" }, { f: "SUM(D4:D13)" }, { f: "D14-C14" }]], cols: [24, 40, 18, 18, 14], sheet: "Budget" },
   { id: "taches", label: "Suivi des tâches", ext: "xlsx", ic: "shield", hint: "Tâche, pôle, responsable, échéance, statut",
@@ -8998,7 +8998,7 @@ function docsView() {
     h("h1", { class: "display" }, cur ? cur.name : "Accueil"),
     h("p", { class: "hero-summary" },
       h("strong", {}, plural(subfolders.length, "dossier") + " · " + plural(S.docs.length, "document")),
-      S.docs.length ? " (" + formatSize(totalSize) + ")" : "", " — Ici, " + canDo),
+      S.docs.length ? " (" + formatSize(totalSize) + ")" : "", ". Ici, " + canDo),
     S.me.is_admin && cur && accessSummary(cur),
     !S.me.is_admin && cur && roleHere === "viewer" && v9() && h("div", { class: "row hero-req" },
       reqPending(cur.id) ? h("span", { class: "badge" }, "Demande de modification envoyée")
@@ -9029,7 +9029,7 @@ function docsView() {
 
   // ----- Sous-dossiers : grille de cartes -----
   const folderGrid = subfolders.length > 0 && [
-    h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "— Dossiers"), h("span", {}, pad2(subfolders.length))),
+    h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "Dossiers"), h("span", {}, pad2(subfolders.length))),
     h("div", { class: "folder-grid" }, subfolders.map((f, i) => {
       const n = childrenOf(f.id).length;
       return h("div", {
@@ -9123,7 +9123,7 @@ function docsView() {
 
   const docsBlock = S.docs.length > 0
     ? [
-        h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "— Documents"), h("span", {}, pad2(S.docs.length))),
+        h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "Documents"), h("span", {}, pad2(S.docs.length))),
         docTable(S.docs, false),
       ]
     : subfolders.length === 0 && (canUpload
@@ -9139,7 +9139,7 @@ function docsView() {
   const sq = S.search.trim().toLowerCase();
   const foundFolders = searching ? S.folders.filter((f) => f.name.toLowerCase().includes(sq)) : [];
   const searchBlock = searching && [
-    h("div", { class: "section-label" }, h("span", {}, "— Résultats pour « " + S.search.trim() + " »"),
+    h("div", { class: "section-label" }, h("span", {}, "Résultats pour « " + S.search.trim() + " »"),
       h("button", { class: "link small", onclick: () => setSearch("") }, "Effacer la recherche ✕")),
     foundFolders.length > 0 && h("div", { class: "folder-grid", style: "margin-top:0" }, foundFolders.slice(0, 12).map((f) =>
       h("div", { class: "fcard", tabIndex: 0, role: "button", onclick: () => openFolder(f.id),
@@ -9181,7 +9181,7 @@ function docsView() {
     toolbar,
     docBulkBar(),
     S.listMode ? [
-      h("div", { class: "section-label" }, h("span", {}, "— " + S.listMode.title), h("button", { class: "link small", onclick: () => { S.listMode = null; render(); } }, "Fermer ✕")),
+      h("div", { class: "section-label" }, h("span", {}, S.listMode.title), h("button", { class: "link small", onclick: () => { S.listMode = null; render(); } }, "Fermer ✕")),
       S.listMode.docs.length ? docTable(S.listMode.docs, true, true) : h("div", { class: "empty" }, S.listMode.empty || "Rien à relire pour l'instant."),
     ] : searching ? searchBlock : recentMode ? (
       (S.recentAll || []).length === 0
@@ -9194,7 +9194,7 @@ function docsView() {
       !cur && homePanel(),
       folderGrid,
       !cur && S.recent.length > 0 && [
-        h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "— Ajouts récents"),
+        h("div", { class: "section-label reveal", style: rv() }, h("span", {}, "Ajouts récents"),
           h("button", { class: "link small", onclick: () => setView("recent") }, "Tout voir →")),
         h("div", { class: "recent" }, S.recent.map((d) => {
           const kind = fileKind(d.name);
@@ -9892,7 +9892,7 @@ function taskAddRow(inSprint) {
 function taskBoard(tasks) {
   const head = sprintActive()
     ? h("p", { class: "small muted" }, S.sprint.name + (S.sprint.end_date ? " · jusqu'au " + formatDate(S.sprint.end_date) : "") +
-        " — glissez une carte d'une colonne à l'autre pour changer son statut.")
+        ". Glissez une carte d'une colonne à l'autre pour changer son statut.")
     : h("p", { class: "small muted" }, "Le tableau montre les tâches du sprint. Glissez une carte d'une colonne à l'autre pour changer son statut.");
   return [head, h("div", { class: "task-board" }, TASK_STATUS.map(([st, label]) => {
     const col = tasks.filter((t) => t.status === st);
@@ -10395,7 +10395,7 @@ function openCalItem(x) {
 }
 function calChip(x, withDate) {
   const late = !x.done && x.kind !== "sprint" && daysUntil(x.date) < 0;
-  return h("button", { class: "cal-chip cal-" + x.kind + (x.done ? " done" : "") + (late ? " late" : ""), title: x.label + " — " + formatDate(x.date),
+  return h("button", { class: "cal-chip cal-" + x.kind + (x.done ? " done" : "") + (late ? " late" : ""), title: x.label + " · " + formatDate(x.date),
     onclick: () => openCalItem(x) },
     x.kind === "doc" ? h("span", { class: "cal-dot", style: "background:" + fileKind(x.item.name).color })
       : h("span", { class: "cal-ic" }, icon(x.kind === "task" ? "check" : "clock")),
@@ -10610,7 +10610,7 @@ function makePdf(blocks, footer) {
     }
   }
   pages.forEach((p, i) => {
-    p.push("BT 0.478 0.478 0.478 rg /F1 8 Tf " + M + " 34 Td " + pdfStr(footer + " — page " + (i + 1) + "/" + pages.length) + " Tj ET");
+    p.push("BT 0.478 0.478 0.478 rg /F1 8 Tf " + M + " 34 Td " + pdfStr(footer + " · page " + (i + 1) + "/" + pages.length) + " Tj ET");
   });
   // Assemblage : catalogue, pages, polices, puis une page et un contenu par page
   const objs = [];
@@ -10629,7 +10629,7 @@ function makePdf(blocks, footer) {
   for (let i = 1; i < objs.length; i++) { offs[i] = out.length; out += i + " 0 obj\n" + objs[i] + "\nendobj\n"; }
   const xref = out.length;
   out += "xref\n0 " + objs.length + "\n0000000000 65535 f \n" + offs.slice(1).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("");
-  out += "trailer\n<< /Size " + objs.length + " /Root 1 0 R /Info << /Producer (Les Curieuses - Espace documents) >> >>\nstartxref\n" + xref + "\n%%EOF\n";
+  out += "trailer\n<< /Size " + objs.length + " /Root 1 0 R /Info << /Producer (Les Curieuses, Espace documents) >> >>\nstartxref\n" + xref + "\n%%EOF\n";
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
   return bytes;
@@ -10640,7 +10640,7 @@ function whenFr(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 }
-function attestationName(d) { return "Attestation de validation - " + d.name.replace(/\.[^.]+$/, "") + ".pdf"; }
+function attestationName(d) { return "Attestation de validation (" + d.name.replace(/\.[^.]+$/, "") + ").pdf"; }
 function buildAttestation(d, approvals) {
   const violet = [0.176, 0.106, 0.412], rose = [0.831, 0.463, 0.541], muted = [0.478, 0.478, 0.478], green = [0.118, 0.420, 0.243], red = [0.761, 0.255, 0.310];
   const all = approvals.length > 0 && approvals.every((a) => a.decision === "approuve");
@@ -10659,7 +10659,7 @@ function buildAttestation(d, approvals) {
   ];
   for (const a of approvals) {
     const st = a.decision === "approuve" ? "Approuvé" : a.decision === "refuse" ? "Refusé" : "En attente";
-    items.push({ text: personName(a.approver_email) + "  —  " + st + (a.decided_at ? " le " + whenFr(a.decided_at) : ""), bold: true,
+    items.push({ text: personName(a.approver_email) + " : " + st + (a.decided_at ? " le " + whenFr(a.decided_at) : ""), bold: true,
       color: a.decision === "approuve" ? violet : a.decision === "refuse" ? red : muted, gap: 8 });
     items.push({ text: a.approver_email + " · demandé par " + personName(a.requested_by) + " le " + whenFr(a.created_at), size: 9, color: muted, indent: 14 });
     if (a.comment) items.push({ text: "« " + a.comment + " »", size: 10, indent: 14 });
@@ -10716,7 +10716,7 @@ function applyTemplate(tpl, candidates, asked) {
 async function saveTemplate() {
   const D = S.details, emails = [...D.approvalDraft];
   const name = await ask({ title: "Enregistrer comme modèle", message: "Ce groupe (" + emails.map((e) => personName(e)).join(", ") +
-    ") sera proposé en un clic pour les prochaines demandes de validation.", value: "", placeholder: "Ex. : Devis — Trésorerie + Direction", okLabel: "Enregistrer" });
+    ") sera proposé en un clic pour les prochaines demandes de validation.", value: "", placeholder: "Ex. : Devis : Trésorerie + Direction", okLabel: "Enregistrer" });
   if (!name || !name.trim()) return;
   const r = await S.sb.from("approval_templates").insert({ name: name.trim().slice(0, 80), emails }).select("*").single();
   if (r.error) { S.error = "Modèle non enregistré : " + r.error.message; return updateToasts(); }
