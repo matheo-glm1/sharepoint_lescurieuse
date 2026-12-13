@@ -697,6 +697,7 @@ applyTheme(preferredTheme());
   .av.pole { border-radius: 9px; font-size: .68rem; text-transform: none; }
   .pole-toggle { padding: .2rem .7rem; font-size: .8rem; font-weight: 500; border: 1.5px dashed currentColor; background: transparent; }
   .pole-toggle:hover:not(:disabled) { background: var(--violet-mist); color: inherit; }
+  :root[data-theme="dark"] .pole-toggle:not(.on) { color: color-mix(in srgb, var(--pole) 45%, white) !important; }
   .pole-toggle.on { border-style: solid; font-weight: 600; }
   .pole-toggle.on:hover:not(:disabled) { filter: brightness(.96); }
   .pole-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .55rem 0 0 calc(30px + .7rem); }
@@ -3449,7 +3450,7 @@ function poleColorPicker(p) {
     onchange: () => setPoleColor(p, input.value) });
   return h("label", { class: "pole-color", title: "Choisir la couleur du pôle" }, h("span", { class: "swatch", style: "background:" + cur }), input);
 }
-function poleStyle(p, on) { const [bg, fg] = poleColor(p); return on ? "background:" + bg + ";color:" + fg + ";border-color:" + bg : "color:" + fg; }
+function poleStyle(p, on) { const [bg, fg] = poleColor(p); return on ? "background:" + bg + ";color:" + fg + ";border-color:" + bg : "color:" + fg + ";--pole:" + fg; }
 function poleAvatar(p) {
   const [bg, fg] = poleColor(p);
   return h("span", { class: "av pole", title: "Pôle " + p.name, style: "background:" + bg + ";color:" + fg }, p.name.slice(0, 2));
@@ -3610,6 +3611,7 @@ const S = {
   shareResult: null,   // { target, fresh: [...], known: [...] } après un partage : personnes à prévenir
   invites: [],         // adresses venant d'être invitées (onglet Membres)
   inviteDraft: [],     // adresses en cours de saisie (onglet Membres)
+  inviteOpen: false,   // fenêtre « Inviter » ouverte
   inviteNames: {},     // adresse → nom affiché choisi pour une nouvelle personne
   tempPw: {},          // adresse → mot de passe provisoire à transmettre soi-même (jamais enregistré)
   memberFilter: "",    // recherche dans la liste des membres
@@ -3840,6 +3842,7 @@ function setView(id) {
   S.view = id;
   if (planViews().some((v) => v.id === id)) { try { localStorage.setItem(PLAN_KEY, id); } catch {} }
   S.error = S.notice = null;
+  S.inviteOpen = false;
   if (!Object.keys(S.tempPw).length) S.invites = []; // un mot de passe non transmis serait perdu
   S.animate = true;
   if (id === "trash") S.trash = null;
@@ -3927,7 +3930,7 @@ async function changePassword() {
 async function signOut() {
   await S.sb.auth.signOut();
   S.me = null;
-  S.tempPw = {}; S.invites = []; S.inviteNames = {};
+  S.tempPw = {}; S.inviteOpen = false; S.inviteDraft = []; S.invites = []; S.inviteNames = {};
   S.view = "docs";
   S.folderId = null;
   S.search = ""; S.results = null;
@@ -6224,8 +6227,9 @@ function inviteMembers(emails, isAdmin, grade = "visiteur") {
     S.members.push(...rows); // pour afficher tout de suite les noms choisis
     const poles = S.noPoles ? [] : S.invitePoles.filter((id) => poleById(id));
     if (poles.length) check(await S.sb.from("member_poles").insert(fresh.flatMap((email) => poles.map((pole_id) => ({ email, pole_id })))));
-    S.inviteDraft = [];
+    S.inviteDraft = []; S.invitePoles = []; S.inviteAdmin = false;
     const w = await welcome(fresh);
+    S.inviteOpen = S.invites.length > 0; // tout est parti : la fenêtre se ferme
     fresh.forEach((e) => delete S.inviteNames[e]);
     return (fresh.length > 1 ? fresh.length + " personnes ajoutées." : personName(fresh[0]) + " est ajouté(e).") +
       (already.length ? " Déjà invitée(s) : " + already.map((e) => personName(e)).join(", ") + "." : "") + welcomeNotice(w);
@@ -6234,11 +6238,12 @@ function inviteMembers(emails, isAdmin, grade = "visiteur") {
 // Nouvel envoi : nouveau mot de passe si la personne n'a pas encore choisi le sien, sinon simple rappel du lien
 function resendInvite(m) {
   return run("Envoi…", async () => {
-    if (S.tempPw[m.email]) { if (!S.invites.includes(m.email)) S.invites.push(m.email); return "Envoyez le message affiché."; }
+    if (S.tempPw[m.email]) { if (!S.invites.includes(m.email)) S.invites.push(m.email); S.inviteOpen = true; return "Envoyez le message affiché."; }
     const w = await welcome([m.email]);
+    S.inviteOpen = S.invites.length > 0;
     if (w.existing.length && !w.manual.length) return personName(m.email) + " a déjà choisi son mot de passe : un e-mail avec le lien du site lui a été envoyé.";
     return welcomeNotice(w).trim();
-  }).then(scrollToInvite);
+  });
 }
 
 // Partage moderne : des adresses (connues ou nouvelles) + un rôle, en une seule étape.
@@ -6763,6 +6768,7 @@ function render() {
       : S.view === "activity" && S.me.is_admin ? activityView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
+    S.inviteOpen && S.me.is_admin ? inviteDialog() : "",
     S.pcCompare && S.me.is_admin ? pcCompareDialog() : "",
     S.history ? historyDialog() : "",
     S.preview ? previewDialog() : "",
@@ -6774,8 +6780,8 @@ function render() {
     if (input) { input.focus(); input.setSelectionRange(keepSearch[0], keepSearch[1]); }
   }
   // À l'ouverture de « Partager », le curseur est directement dans le champ d'adresses
-  if (S.share && (!active || active === document.body || !document.contains(active))) {
-    const field = document.querySelector(".dialog.share .chips input");
+  if ((S.share || S.inviteOpen) && (!active || active === document.body || !document.contains(active))) {
+    const field = document.querySelector(".dialog.share .chips input, .invite-dialog .chips input");
     if (field) field.focus();
   }
   syncHash(false);
@@ -8094,7 +8100,7 @@ function paletteItems() {
   VIEWS.filter((v) => (!v.admin || S.me.is_admin) && (!v.show || v.show())).forEach((v) => items.push(nav(v.plan ? "Planning : " + v.label : v.label, v.id, v.icon)));
   if (canCreateIn(S.folderId)) items.push({ group: "Actions", label: "Nouveau dossier", ic: "folderPlus", run: () => { S.view = "docs"; newFolder(); } });
   if (folderRole(S.folderId) === "editor") items.push({ group: "Actions", label: "Nouveau document depuis un modèle", ic: "plus", run: () => openNewDoc() });
-  if (S.me.is_admin) items.push({ group: "Actions", label: "Inviter des personnes", ic: "mail", run: () => { setView("users"); setTimeout(scrollToInvite, 300); } });
+  if (S.me.is_admin) items.push({ group: "Actions", label: "Inviter des personnes", ic: "mail", run: () => { setView("users"); openInvite(); } });
   items.push({ group: "Actions", label: "Changer mon mot de passe", ic: "key", run: changePassword });
   items.push({ group: "Actions", label: "Changer mon nom affiché", ic: "pencil", run: renameMe });
   const out = items.filter((x) => match(x.label));
@@ -9510,12 +9516,63 @@ async function bulkRemove(emails) {
     return plural(list.length, "accès retiré") + ".";
   });
 }
-function scrollToInvite() {
-  const box = document.getElementById("mem-invite");
-  if (!box) return;
-  box.scrollIntoView({ behavior: "smooth", block: "start" });
-  const input = box.querySelector(".chips input");
-  if (input) setTimeout(() => input.focus(), 350);
+// ----- Fenêtre « Inviter » -----
+function openInvite() { S.inviteOpen = true; render(); }
+async function closeInvite() {
+  if (S.invites.some((e) => S.tempPw[e]) && !await ask({ title: "Message envoyé ?",
+    message: "Le mot de passe provisoire ne pourra plus être affiché. Fermez seulement si vous avez envoyé le message.", okLabel: "Oui, fermer" })) return;
+  S.invites.forEach((e) => delete S.tempPw[e]);
+  S.invites = []; S.inviteOpen = false; render();
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && S.inviteOpen && !$modal.firstChild) closeInvite();
+});
+function inviteDialog() {
+  const invites = S.invites, polesOn = !S.noPoles && S.poles.length > 0;
+  const head = (title) => h("div", { class: "dialog-head" }, h("h2", {}, title),
+    h("button", { type: "button", class: "ghost", onclick: closeInvite, "aria-label": "Fermer" }, "✕"));
+  const frame = (...kids) => h("div", { class: "overlay", onclick: closeInvite },
+    h("div", { class: "dialog stack invite-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Inviter", onclick: (e) => e.stopPropagation() }, kids));
+
+  // Les messages qu'il faut envoyer soi-même
+  if (invites.length) return frame(head(invites.length > 1 ? "Messages à envoyer" : "Message à envoyer à " + personName(invites[0])),
+    invites.length === 1
+      ? h("div", { class: "invite-box" }, h("pre", {}, inviteMessage(invites[0])))
+      : h("div", { class: "invite-box" }, invites.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, personName(e)),
+          h("button", { class: "small", onclick: (ev) => copyText(inviteMessage(e), ev.currentTarget) }, icon("copy"), "Copier"),
+          h("a", { class: "small", href: inviteMailto(e) }, "E-mail")))),
+    invites.some((e) => S.tempPw[e]) && h("p", { class: "small muted" }, "Envoyez-le maintenant : le mot de passe ne sera plus affiché ensuite."),
+    h("div", { class: "row" },
+      invites.length === 1 && h("button", { class: "primary", onclick: (e) => copyText(inviteMessage(invites[0]), e.currentTarget) }, "Copier le message"),
+      invites.length === 1 && h("a", { class: "small", href: inviteMailto(invites[0]) }, "Ouvrir dans ma messagerie"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "ghost", onclick: closeInvite }, "Fermer")));
+
+  const names = h("div", { class: "invite-names" });
+  const chips = chipInput(S.inviteDraft, { placeholder: "Adresses e-mail (vous pouvez coller une liste)…",
+    onChange: (list) => names.replaceChildren(...inviteNameFields(list)) });
+  // Les choix changent sur place : reconstruire la page effacerait une adresse en cours de frappe
+  const poleButton = (p) => {
+    const b = h("button", { type: "button", class: "pole-toggle", onclick: () => {
+      S.invitePoles = S.invitePoles.includes(p.id) ? S.invitePoles.filter((x) => x !== p.id) : [...S.invitePoles, p.id]; draw(); } });
+    const draw = () => {
+      const on = S.invitePoles.includes(p.id);
+      b.className = "pole-toggle" + (on ? " on" : ""); b.style.cssText = poleStyle(p, on);
+      b.setAttribute("aria-pressed", String(on)); b.textContent = (on ? "✓ " : "+ ") + p.name;
+    };
+    draw();
+    return b;
+  };
+  return frame(head("Inviter"),
+    h("p", { class: "muted small" }, "Tapez l'adresse et Entrée, vérifiez le nom affiché" + (polesOn ? ", choisissez les pôles" : "") + ". La personne reçoit le lien du site et un mot de passe créé au hasard, à changer à la première connexion."),
+    h("form", { class: "stack", onsubmit: (e) => { e.preventDefault(); if (chips.flush()) return; inviteMembers(S.inviteDraft.slice(), !!S.inviteAdmin); } },
+      chips, names,
+      polesOn && h("div", { class: "row small invite-poles", role: "group", "aria-label": "Pôles" }, S.poles.map(poleButton)),
+      h("div", { class: "row" },
+        h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !!S.inviteAdmin, onchange: (e) => { S.inviteAdmin = e.target.checked; } }), "Administrateur"),
+        h("span", { class: "spacer" }),
+        h("button", { class: "primary" }, "Inviter"))),
+    h("p", { class: "muted small" }, "Astuce : pour inviter quelqu'un directement sur un dossier, utilisez « Partager » sur ce dossier."));
 }
 function checkAccessOf(email) { S.permCheck = email; S.permMode = "person"; setView("grades"); }
 
@@ -9614,8 +9671,10 @@ function usersView() {
       h("div", {}, h("h1", {}, "Membres"),
         h("p", { class: "muted" }, "Qui a accès à l'espace, dans quels pôles, et ce que chacun peut voir.")),
       h("span", { class: "spacer" }),
-      h("button", { class: "primary", onclick: scrollToInvite }, icon("plus"), "Inviter")),
+      h("button", { class: "primary", onclick: openInvite }, icon("plus"), "Inviter")),
     needsUpdate() && h("div", { style: "margin-bottom:1rem" }, migrationBanner()),
+    S.invites.length > 0 && !S.inviteOpen && h("p", { class: "info small" }, icon("mail"),
+      h("span", {}, plural(S.invites.length, "message") + " d'invitation à envoyer. ", h("button", { class: "link small", onclick: openInvite }, "Afficher"))),
     requestsCard(),
     !siteLink() && h("p", { class: "info small" }, icon("info"),
       h("span", {}, "Le site n'a pas encore d'adresse en ligne : les invitations demanderont d'ouvrir un fichier joint. ",
@@ -9623,7 +9682,7 @@ function usersView() {
     kpis,
     h("div", { class: "mem-layout" },
       directory,
-      h("aside", { class: "mem-side" }, inviteCard(), polesCard())));
+      h("aside", { class: "mem-side" }, polesCard())));
 
   // ----- Une ligne de l'annuaire (dépliable) -----
   function memberRow(m) {
@@ -9710,51 +9769,6 @@ function usersView() {
             }));
         }))),
       h("p", { class: "small muted" }, "Cliquez sur une case pour ajouter ou retirer la personne du pôle. Les administrateurs ne sont pas listés."));
-  }
-
-  // ----- Inviter -----
-  async function closeInvites() {
-    if (S.invites.some((e) => S.tempPw[e]) && !await ask({ title: "Message envoyé ?",
-      message: "Le mot de passe provisoire ne pourra plus être affiché. Fermez seulement si vous avez envoyé le message.", okLabel: "Oui, fermer" })) return;
-    S.invites.forEach((e) => delete S.tempPw[e]);
-    S.invites = []; render();
-  }
-  function inviteCard() {
-    const names = h("div", { class: "invite-names" });
-    const chips = chipInput(S.inviteDraft, { placeholder: "Adresses e-mail (vous pouvez coller une liste)…",
-      onChange: (list) => names.replaceChildren(...inviteNameFields(list)) });
-    const adminBox = h("input", { type: "checkbox" });
-    const invites = S.invites;
-    return h("section", { class: "card stack mem-card", id: "mem-invite" },
-      h("h2", {}, "Inviter"),
-      h("p", { class: "muted small" }, "Tapez l'adresse et Entrée, vérifiez le nom affiché" + (polesOn ? ", choisissez les pôles" : "") + ". La personne reçoit le lien du site et un mot de passe créé au hasard, à changer à la première connexion."),
-      h("form", { class: "stack", onsubmit: (e) => { e.preventDefault(); if (chips.flush()) return; inviteMembers(S.inviteDraft.slice(), adminBox.checked); } },
-        chips, names,
-        polesOn && S.poles.length > 0 && h("div", { class: "row small" },
-          S.poles.map((p) => {
-            const on = S.invitePoles.includes(p.id);
-            return h("button", { type: "button", class: "pole-toggle" + (on ? " on" : ""), style: poleStyle(p, on), "aria-pressed": on,
-              onclick: () => { S.invitePoles = on ? S.invitePoles.filter((x) => x !== p.id) : [...S.invitePoles, p.id]; render(); } },
-              on ? "✓ " : "+ ", p.name);
-          })),
-        h("div", { class: "row" },
-          h("label", { class: "row small" }, adminBox, "Administrateur"),
-          h("span", { class: "spacer" }),
-          h("button", { class: "primary" }, "Inviter"))),
-      invites.length > 0 && h("div", { class: "invite-box" },
-        h("strong", { class: "small" }, invites.length > 1 ? "Un message à envoyer par personne :" : "Message à envoyer à " + personName(invites[0]) + " :"),
-        invites.length === 1
-          ? h("pre", {}, inviteMessage(invites[0]))
-          : invites.map((e) => h("div", { class: "notify-row" }, avatar(e), h("span", { class: "small" }, personName(e)),
-              h("button", { class: "small", onclick: (ev) => copyText(inviteMessage(e), ev.currentTarget) }, icon("copy"), "Copier"),
-              h("a", { class: "small", href: inviteMailto(e) }, "E-mail"))),
-        h("div", { class: "row" },
-          invites.length === 1 && h("button", { class: "primary small", onclick: (e) => copyText(inviteMessage(invites[0]), e.currentTarget) }, "Copier le message"),
-          invites.length === 1 && h("a", { class: "small", href: inviteMailto(invites[0]) }, "Ouvrir dans ma messagerie"),
-          h("span", { class: "spacer" }),
-          h("button", { class: "small ghost", onclick: closeInvites }, "Fermer")),
-        invites.some((e) => S.tempPw[e]) && h("p", { class: "small muted" }, "Envoyez-le maintenant : le mot de passe ne sera plus affiché ensuite.")),
-      h("p", { class: "muted small" }, "Astuce : pour inviter quelqu'un directement sur un dossier, utilisez « Partager » sur ce dossier."));
   }
 
   // ----- Pôles -----
