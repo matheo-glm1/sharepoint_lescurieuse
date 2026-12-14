@@ -1041,13 +1041,30 @@ applyTheme(preferredTheme());
   .trash-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
   /* ---------- Historique d'un document ---------- */
   .dialog.hist { max-width: 640px; }
-  .dialog.pc-compare { max-width: 760px; }
-  .dialog.pc-compare h3 { margin-top: 1.1rem; }
-  .pc-list { list-style: none; padding: 0; margin: .4rem 0 0; max-height: 38vh; overflow: auto; }
-  .pc-list li { display: flex; align-items: center; gap: .8rem; padding: .55rem .4rem .55rem .2rem; border-top: 1px solid var(--line); }
-  .pc-name { flex: 1; min-width: 0; }
-  .pc-name strong, .pc-name small { display: block; overflow-wrap: anywhere; }
-  .pc-foot { margin-top: 1.1rem; }
+  .dialog.sync { max-width: 1180px; }
+  .sync-filter { margin: .9rem 0; }
+  .sync-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .sync-col { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; }
+  .sync-col h3 { margin: 0 0 .5rem; }
+  .sync-col > button { margin-top: auto; }
+  .sync-col input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; margin: 0; accent-color: var(--violet); cursor: pointer; }
+  .sync-all { display: flex; align-items: center; gap: .7rem; padding: .4rem; cursor: pointer; }
+  .sync-list { list-style: none; padding: 0; margin: 0 0 1rem; height: 42vh; overflow: auto; }
+  .sync-list li { border-top: 1px solid var(--line); }
+  .sync-list label { display: flex; align-items: center; gap: .7rem; padding: .5rem .4rem; font-weight: 400; cursor: pointer; }
+  .sync-list label:hover { background: var(--violet-mist); }
+  .sync-list label.off { opacity: .6; cursor: default; }
+  .sync-name { flex: 1; min-width: 0; }
+  .sync-name strong, .sync-name small { display: block; overflow-wrap: anywhere; line-height: 1.35; }
+  .sync-meta { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; line-height: 1.35; }
+  .sync-empty { margin: .4rem 0 1rem; }
+  .sync-note { margin-top: .8rem; }
+  .sync-note summary { cursor: pointer; color: var(--violet); font-weight: 500; font-size: .9rem; }
+  .sync-note ul { margin: .3rem 0 0; padding-left: 1.2rem; max-height: 20vh; overflow: auto; font-size: .86rem; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    .sync-cols { grid-template-columns: minmax(0, 1fr); }
+    .sync-list { height: auto; max-height: 34vh; }
+  }
   .dialog.hist h3 { margin-top: 1.1rem; }
   .hist-list { list-style: none; margin: 0; padding: 0 0 0 .4rem; border-left: 2px solid var(--line-2); }
   .hist-list li { position: relative; display: flex; align-items: center; gap: .7rem; padding: .5rem 0 .5rem .9rem; }
@@ -3964,7 +3981,6 @@ const S = {
   error: null,
   notice: null,
   share: null,         // { kind: "folder"|"document", id, name, folderId }
-  pcCompare: null,     // résultat de « Comparer avec mon PC » (admins)
   search: "",          // recherche en cours
   results: null,       // documents trouvés (toute l'arborescence visible)
   sort: "name",        // "name" | "date" | "size"
@@ -7197,7 +7213,6 @@ function render() {
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
     S.inviteOpen && S.me.is_admin ? inviteDialog() : "",
-    S.pcCompare && S.me.is_admin ? pcCompareDialog() : "",
     S.history ? historyDialog() : "",
     S.preview ? previewDialog() : "",
     S.meeting ? meetingDialog() : "",
@@ -9693,8 +9708,8 @@ function docsView() {
       cur && favButton("folder", cur),
       cur && h("button", { title: "Copier l'adresse directe de ce dossier", onclick: (e) => copyText(itemLink(cur.id), e.currentTarget) },
         icon("link"), "Copier le lien"),
-      S.me.is_admin && !recentMode && h("button", { class: "pc-btn", title: "Voir quels fichiers d'un dossier de votre PC ne sont pas sur le site (rien n'est envoyé)", onclick: pickPcFolder },
-        icon("search"), "Comparer avec mon PC"),
+      S.me.is_admin && !recentMode && h("button", { class: "sync-btn", title: "Comparer un dossier de votre PC avec ce dossier du site, puis choisir quoi envoyer ou télécharger", onclick: openSync },
+        icon("repeat"), "Synchroniser"),
       canNewFolder && h("button", { onclick: newFolder }, icon("folderPlus"), "Nouveau dossier"),
       canUpload && !S.needsMigration && h("button", { onclick: () => dirInput.click() }, icon("folderUp"), "Déposer un dossier"),
       canUpload && h("button", { onclick: openNewDoc }, icon("plus"), "Nouveau document"),
@@ -12110,106 +12125,309 @@ new MutationObserver(() => {
   if (document.documentElement.classList.contains("modal-open") !== open) document.documentElement.classList.toggle("modal-open", open);
 }).observe(document.body, { childList: true, subtree: true });
 // ====================================================================
-// Comparer avec mon PC (admins) : quels fichiers d'un dossier local ne sont pas sur le site ?
-// Tout se passe dans le navigateur : seuls les noms et les tailles sont lus, rien n'est envoyé.
+// Synchroniser avec mon PC (admins) : compare un dossier local et le dossier ouvert sur le site.
+// À gauche ce qui n'est que sur le PC, à droite ce qui n'est que sur le site ; on coche, puis on envoie
+// ou on télécharge. Rien n'est jamais supprimé ni remplacé, d'un côté comme de l'autre.
+// Chrome / Edge : le dossier choisi est retenu et les fichiers y sont écrits directement.
+// Autres navigateurs : dossier à choisir à chaque fois, fichiers du site récupérés dans un ZIP.
 // ====================================================================
 
-const PC_SKIP_DIRS = new Set(["node_modules", "__pycache__"]);
-// Fichiers système, verrous Office (~$…) et dossiers cachés (.git…) : jamais signalés
+const PC_SKIP_DIRS = new Set(["node_modules", "__pycache__", "site internet"]); // comme synchro_site.py
+const SYNC_MAX = 50 * 1024 * 1024; // limite du site par fichier
+let SYNC = null; // { scope, title, dir, root, diff, since, picked, busy }
+const $sync = document.body.insertBefore(document.createElement("div"), $modal); // sous les questions de ask()
+
+// Nom tel que Windows l'accepte (le site autorise « ? », « : »…)
+const pcName = (name) => name.replace(/[\\/:*?"<>|]/g, "_").replace(/[. ]+$/, "") || "_";
+const pcKey = (path) => path.split("/").map(pcName).join("/").normalize("NFC").toLowerCase();
+const pcSkipDir = (name) => name.startsWith(".") || PC_SKIP_DIRS.has(pcKey(name));
+// Fichiers système, temporaires et verrous Office (~$…) : jamais signalés
 function pcIgnored(path) {
   const parts = path.split("/"), name = parts.pop();
-  return IGNORED_FILES.test(name) || /^(~\$|\.)/.test(name) || parts.some((d) => d.startsWith(".") || PC_SKIP_DIRS.has(d));
+  return IGNORED_FILES.test(name) || /^(~\$|\.)|\.(tmp|crdownload|partial)$/i.test(name) || parts.some(pcSkipDir);
 }
-const pcKey = (name) => name.normalize("NFC").toLowerCase();
 
-// local : [{ path, size }] ; docs : documents du site.
-// Le rangement peut différer entre le PC et le site : on compare les noms, puis les tailles.
-function comparePc(local, docs) {
-  const byName = new Map();
-  for (const d of docs) {
-    const k = pcKey(d.name);
-    if (!byName.has(k)) byName.set(k, []);
-    byName.get(k).push(d);
-  }
-  const out = { total: 0, same: 0, missing: [], differ: [] };
+// local, site : [{ path, size, modified }], chemins relatifs aux deux dossiers comparés.
+// Même chemin : présent des deux côtés. Même nom et même taille ailleurs : simplement rangé autrement.
+function syncDiff(local, site) {
+  const group = (list, key) => {
+    const m = new Map();
+    for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    return m;
+  };
+  local = local.filter((f) => !pcIgnored(f.path));
+  site = site.filter((f) => !pcIgnored(f.path));
+  const onSite = group(site, (f) => pcKey(f.path)), onPc = group(local, (f) => pcKey(f.path));
+  const out = { same: 0, differ: [], moved: [], pc: [], site: site.filter((f) => !onPc.has(pcKey(f.path))) };
+  const twin = (f) => pcKey(f.path.split("/").pop()) + "/" + f.size;
+  const left = group(out.site.filter((f) => f.size > 0), twin), gone = new Set();
   for (const f of local) {
-    if (pcIgnored(f.path)) continue;
-    out.total++;
-    const found = byName.get(pcKey(f.path.split("/").pop()));
-    if (!found) out.missing.push(f);
-    else if (found.some((d) => d.size_bytes == null || +d.size_bytes === f.size)) out.same++;
-    else out.differ.push({ ...f, docs: found });
+    const found = onSite.get(pcKey(f.path));
+    if (found) {
+      if (f.size == null || found.some((d) => d.size == null || d.size === f.size)) out.same++;
+      else out.differ.push(f);
+      continue;
+    }
+    const other = (left.get(twin(f)) || []).shift();
+    if (other) { out.moved.push({ ...f, other: other.path }); gone.add(other); } else out.pc.push(f);
   }
+  out.site = out.site.filter((f) => !gone.has(f));
   const byPath = (a, b) => a.path.localeCompare(b.path, "fr", { numeric: true });
-  out.missing.sort(byPath);
-  out.differ.sort(byPath);
+  for (const k of ["differ", "moved", "pc", "site"]) out[k].sort(byPath);
   return out;
 }
 
+// Fichiers modifiés à partir du jour choisi (AAAA-MM-JJ, heure locale)
+function syncSince(list, day) {
+  if (!day) return list;
+  const from = new Date(day + "T00:00:00").getTime();
+  return list.filter((f) => f.modified >= from);
+}
+
+// ----- Lecture du site -----
 // Liste à jour et complète : la base renvoie au plus 1 000 lignes par demande, on lit donc page par page
 async function allSiteDocs() {
   const docs = [];
   for (;;) {
-    const page = check(await S.sb.from("documents").select("id, name, folder_id, size_bytes").order("id").range(docs.length, docs.length + 999)) || [];
+    const page = check(await S.sb.from("documents").select("id, name, folder_id, size_bytes, storage_path, created_at, updated_at")
+      .order("id").range(docs.length, docs.length + 999)) || [];
     if (!page.length) return docs;
     docs.push(...page);
   }
 }
-
-function pickPcFolder() {
-  if (!S.me.is_admin) return;
-  const input = h("input", { type: "file", multiple: true, webkitdirectory: true, onchange: () => analysePc(input.files) });
-  input.click();
+async function siteFiles(scope) {
+  const inScope = scope && new Set(subtreeIds(scope)), depth = scope ? ancestors(scope).length : 0;
+  return (await allSiteDocs()).filter((d) => !inScope || inScope.has(d.folder_id)).map((d) => ({
+    path: [...ancestors(d.folder_id).slice(depth).map((f) => pcName(f.name)), pcName(d.name)].join("/"),
+    size: d.size_bytes == null ? null : +d.size_bytes, modified: new Date(d.updated_at || d.created_at).getTime(), doc: d }));
 }
 
-async function analysePc(fileList) {
-  const local = Array.from(fileList || []).map((f) => ({ path: f.webkitRelativePath || f.name, size: f.size }));
+// ----- Lecture du PC -----
+async function pcFiles(dir, prefix = "", out = []) {
+  for await (const [name, entry] of dir.entries()) {
+    const path = prefix + name;
+    if (entry.kind === "directory") { if (!pcSkipDir(name)) await pcFiles(entry, path + "/", out); continue; }
+    if (pcIgnored(path)) continue;
+    try {
+      const f = await entry.getFile();
+      out.push({ path, size: f.size, modified: f.lastModified, getFile: () => entry.getFile() });
+    } catch {
+      out.push({ path, size: null, modified: Date.now(), blocked: "illisible" });
+    }
+  }
+  return out;
+}
+
+// Dossier retenu d'une fois sur l'autre, pour chaque dossier du site (IndexedDB : seul endroit qui garde cet accès)
+function syncStore(mode, fn) {
+  return new Promise((ok, ko) => {
+    const open = indexedDB.open("curieuses-synchro", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("dossiers");
+    open.onerror = () => ko(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction("dossiers", mode), req = fn(tx.objectStore("dossiers"));
+      tx.oncomplete = () => { db.close(); ok(req.result); };
+      tx.onerror = tx.onabort = () => { db.close(); ko(tx.error); };
+    };
+  }).catch((e) => { console.warn(e); return null; });
+}
+const syncKey = (scope) => scope || "accueil";
+const forgetPcDir = (scope) => syncStore("readwrite", (s) => s.delete(syncKey(scope)));
+
+// ----- Ouvrir -----
+async function openSync() {
+  if (!S.me.is_admin || (SYNC && SYNC.busy)) return;
+  const scope = S.folderId;
+  if (!window.showDirectoryPicker) return pickPcFolder(scope);
+  const dir = await syncStore("readonly", (s) => s.get(syncKey(scope)));
+  if (!dir) return pickPcFolder(scope);
+  let ok = false;
+  try { ok = (await dir.requestPermission({ mode: "read" })) === "granted"; } catch (e) { console.warn(e); }
+  if (ok) return compareWith(scope, dir.name, dir);
+  await forgetPcDir(scope);
+  S.notice = "Accès au dossier « " + dir.name + " » non autorisé. Cliquez de nouveau sur « Synchroniser » pour choisir un dossier.";
+  updateToasts();
+}
+
+async function pickPcFolder(scope) {
+  if (!window.showDirectoryPicker) {
+    const input = h("input", { type: "file", multiple: true, webkitdirectory: true, onchange: () => {
+      const files = Array.from(input.files);
+      if (!files.length) { S.notice = "Ce dossier ne contient aucun fichier."; return updateToasts(); }
+      compareWith(scope, files[0].webkitRelativePath.split("/")[0], null, files.map((f) => (
+        { path: f.webkitRelativePath.split("/").slice(1).join("/"), size: f.size, modified: f.lastModified, getFile: async () => f })));
+    } });
+    return input.click();
+  }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: "synchro", mode: "read" }); }
+  catch (e) {
+    if (e.name !== "AbortError") { S.error = "Dossier inaccessible : " + e.message; updateToasts(); }
+    return;
+  }
+  await syncStore("readwrite", (s) => s.put(dir, syncKey(scope)));
+  return compareWith(scope, dir.name, dir);
+}
+
+// dir : accès direct au dossier (Chrome / Edge) ; sinon files : liste déjà lue
+async function compareWith(scope, root, dir, files) {
   if (!S.me.is_admin) return;
-  S.error = S.notice = null;
-  if (!local.length) { S.notice = "Ce dossier ne contient aucun fichier."; return updateToasts(); }
+  S.error = null;
   S.busy = "Comparaison avec le site…";
   updateToasts();
   try {
-    S.pcCompare = { root: local[0].path.split("/")[0], ...comparePc(local, await allSiteDocs()) };
+    const local = files || await pcFiles(dir);
+    for (const f of local) if (f.size > SYNC_MAX) f.blocked = "plus de 50 Mo";
+    const diff = syncDiff(local, await siteFiles(scope));
+    SYNC = { scope, title: scope ? folderById(scope).name : "Accueil", root, dir, files, diff,
+      since: SYNC && SYNC.scope === scope ? SYNC.since : "", picked: { pc: new Set(), site: new Set() }, busy: false };
+    drawSync();
   } catch (e) {
-    S.error = "Comparaison impossible : " + (e.message || e);
+    if (e.name === "NotFoundError") {
+      await forgetPcDir(scope);
+      S.error = "Le dossier « " + root + " » a été déplacé ou supprimé. Cliquez de nouveau sur « Synchroniser » pour le choisir.";
+    } else S.error = "Comparaison impossible : " + (e.message || e);
   }
   S.busy = null;
-  render();
+  updateToasts();
 }
 
-function closePcCompare() { S.pcCompare = null; render(); }
+function closeSync() {
+  if (SYNC && SYNC.busy) return;
+  SYNC = null;
+  $sync.replaceChildren();
+}
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && S.pcCompare && !$modal.firstChild) closePcCompare();
+  if (e.key === "Escape" && SYNC && !$modal.firstChild) closeSync();
 });
 
-function pcCompareDialog() {
-  const r = S.pcCompare;
-  const where = (path) => path.split("/").slice(0, -1).join(" / ");
-  const row = (f, detail) => {
-    const name = f.path.split("/").pop(), kind = fileKind(name);
-    return h("li", {},
-      h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
-      h("div", { class: "pc-name" }, h("strong", {}, name), h("small", { class: "muted" }, detail)),
-      h("span", { class: "small muted" }, formatSize(f.size)));
+// ----- Agir -----
+const syncPicked = (side) => syncSince(SYNC.diff[side], SYNC.since).filter((f) => SYNC.picked[side].has(f));
+
+// Traite les fichiers un par un : un échec n'arrête pas les suivants. Puis compare à nouveau.
+async function syncEach(list, label, done, fn) {
+  const sy = SYNC, failed = [];
+  sy.busy = true;
+  drawSync();
+  for (const [i, f] of list.entries()) {
+    S.busy = label + " " + (i + 1) + " / " + list.length + " : " + f.path.split("/").pop();
+    updateToasts();
+    try { await fn(f); } catch (e) { console.warn(e); failed.push(f.path + " (" + (e.message || e) + ")"); }
+  }
+  sy.busy = false;
+  await reload();
+  await compareWith(sy.scope, sy.root, sy.dir, sy.files);
+  S.busy = null;
+  const ok = list.length - failed.length;
+  S.notice = ok ? plural(ok, "fichier") + " " + done + (ok > 1 ? "s" : "") + "." : null;
+  if (failed.length) S.error = plural(failed.length, "fichier") + " en échec : " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "");
+  updateToasts();
+}
+
+function syncSend() {
+  const list = syncPicked("pc"), scope = SYNC.scope;
+  if (!list.length || SYNC.busy) return;
+  return syncEach(list, "Envoi", "envoyé", async (f) => {
+    let fid = scope;
+    for (const part of f.path.split("/").slice(0, -1)) {
+      const known = childrenOf(fid).find((x) => pcKey(x.name) === pcKey(part));
+      fid = known ? known.id : await ensureFolder(fid, part);
+    }
+    await uploadOne(await f.getFile(), fid);
+  });
+}
+
+async function syncReceive() {
+  const list = syncPicked("site"), { dir, scope, title } = SYNC;
+  if (!list.length || SYNC.busy) return;
+  if (!dir) return zipDocs(list.map((f) => f.doc), scope, title);
+  // L'autorisation d'écrire n'est demandée qu'ici
+  let ok = false;
+  try { ok = (await dir.requestPermission({ mode: "readwrite" })) === "granted"; } catch (e) { console.warn(e); }
+  if (!ok) { S.error = "Sans l'autorisation de modifier le dossier « " + dir.name + " », rien ne peut y être téléchargé."; return updateToasts(); }
+  return syncEach(list, "Téléchargement", "téléchargé", async (f) => {
+    const blob = check(await S.sb.storage.from("documents").download(f.doc.storage_path));
+    const parts = f.path.split("/"), name = parts.pop();
+    let to = dir;
+    for (const part of parts) to = await to.getDirectoryHandle(part, { create: true });
+    // Jamais d'écrasement, même si le fichier est apparu depuis la comparaison
+    const exists = await to.getFileHandle(name).then(() => true, (e) => { if (e.name === "NotFoundError") return false; throw e; });
+    if (exists) throw new Error("existe déjà sur le PC");
+    const file = await to.getFileHandle(name, { create: true });
+    try {
+      const w = await file.createWritable();
+      await w.write(blob);
+      await w.close();
+    } catch (e) {
+      await to.removeEntry(name).catch(() => {}); // pas de fichier vide laissé derrière
+      throw e;
+    }
+  });
+}
+
+// ----- Fenêtre -----
+// Affichée à part du reste de la page : la saisie de la date et le défilement survivent aux mises à jour.
+function drawSync() {
+  const sy = SYNC, { diff } = sy;
+  const columns = h("div", { class: "sync-cols" });
+  const fill = () => columns.replaceChildren(
+    syncColumn("pc", "Sur mon PC, pas sur le site", "Tous les fichiers du PC sont sur le site.", "upload", "Envoyer sur le site", syncSend),
+    syncColumn("site", "Sur le site, pas sur mon PC", "Tous les fichiers du site sont sur le PC.", "download",
+      sy.dir ? "Télécharger sur mon PC" : "Télécharger en ZIP", syncReceive));
+  const since = h("input", { type: "date", id: "sync-since", value: sy.since, disabled: sy.busy,
+    onchange: () => { sy.since = since.value; clear.hidden = !sy.since; fill(); } });
+  const clear = h("button", { class: "small ghost", hidden: !sy.since, disabled: sy.busy,
+    onclick: () => { since.value = sy.since = ""; clear.hidden = true; fill(); } }, "Toutes les dates");
+  const note = (list, title, text) => list.length > 0 && h("details", { class: "sync-note" },
+    h("summary", {}, title + " (" + list.length + ")"), h("p", { class: "muted small" }, text),
+    h("ul", {}, list.map((f) => h("li", {}, f.path, f.other && h("span", { class: "muted" }, " sur le site : " + f.other)))));
+  fill();
+  $sync.replaceChildren(h("div", { class: "overlay", onclick: closeSync },
+    h("div", { class: "dialog sync", role: "dialog", "aria-modal": "true", "aria-label": "Synchroniser avec mon PC", onclick: (e) => e.stopPropagation() },
+      h("div", { class: "row nowrap" }, h("h2", { class: "grow" }, "Synchroniser avec mon PC"),
+        h("button", { class: "icon", "aria-label": "Fermer", disabled: sy.busy, onclick: closeSync }, "✕")),
+      h("p", { class: "muted small" }, nb("Dossier « " + sy.root + " » du PC comparé à « " + sy.title + " » sur le site : " +
+        plural(diff.same + diff.differ.length + diff.moved.length, "fichier") + " des deux côtés. Rien n'est supprimé ni remplacé.")),
+      h("div", { class: "row sync-filter" }, h("label", { htmlFor: "sync-since" }, "Modifiés à partir du"), since, clear,
+        h("span", { class: "grow" }),
+        h("button", { class: "small", disabled: sy.busy, onclick: () => pickPcFolder(sy.scope) }, icon("folder"), "Changer de dossier")),
+      columns,
+      note(diff.differ, "Même fichier, taille différente", "Sans doute une version plus récente d'un côté. La synchronisation n'y touche pas."),
+      note(diff.moved, "Même fichier, rangé ailleurs", "Présents des deux côtés, mais pas dans le même dossier."))));
+}
+
+function syncColumn(side, title, empty, ico, action, go) {
+  const sy = SYNC, list = syncSince(sy.diff[side], sy.since), free = list.filter((f) => !f.blocked), picked = sy.picked[side];
+  const all = h("input", { type: "checkbox", disabled: sy.busy || !free.length, onchange: () => {
+    free.forEach((f) => (all.checked ? picked.add(f) : picked.delete(f)));
+    boxes.forEach(([f, box]) => { box.checked = picked.has(f); });
+    count();
+  } });
+  const btn = h("button", { class: "primary", onclick: go });
+  const boxes = [];
+  const count = () => {
+    const n = free.filter((f) => picked.has(f)).length;
+    all.checked = n > 0 && n === free.length;
+    all.indeterminate = n > 0 && n < free.length;
+    btn.disabled = sy.busy || !n;
+    btn.replaceChildren(icon(ico), action + (n ? " (" + n + ")" : ""));
   };
-  const onSite = (d) => (d.folder_id ? folderPath(d.folder_id) || "?" : "Accueil") + " (" + formatSize(+d.size_bytes) + ")";
-  return h("div", { class: "overlay", onclick: closePcCompare },
-    h("div", { class: "dialog pc-compare", role: "dialog", "aria-modal": "true", "aria-label": "Comparaison avec mon PC", onclick: (e) => e.stopPropagation() },
-      h("div", { class: "row" }, h("h2", { class: "grow" }, "Comparaison avec mon PC"),
-        h("button", { class: "icon", "aria-label": "Fermer", onclick: closePcCompare }, "✕")),
-      h("p", { class: "muted small" }, nb("Dossier « " + r.root + " » : " + plural(r.total, "fichier") + " analysé" + (r.total > 1 ? "s" : "") +
-        ", dont " + r.same + " déjà sur le site. Rien n'a été envoyé.")),
-      h("h3", {}, "Absents du site (" + r.missing.length + ")"),
-      r.missing.length ? h("ul", { class: "pc-list" }, r.missing.map((f) => row(f, where(f.path))))
-        : h("p", { class: "muted small" }, "Aucun fichier de ce dossier ne manque sur le site."),
-      r.differ.length > 0 && [
-        h("h3", {}, "Même nom, taille différente (" + r.differ.length + ")"),
-        h("p", { class: "muted small" }, "Sans doute une autre version, ou un autre fichier qui porte le même nom."),
-        h("ul", { class: "pc-list" }, r.differ.map((f) => row(f, where(f.path) + " · sur le site : " + f.docs.map(onSite).join(", "))))],
-      h("div", { class: "row pc-foot" }, h("span", { class: "grow" }),
-        h("button", { class: "ghost", onclick: pickPcFolder }, "Analyser un autre dossier"),
-        h("button", { class: "primary", onclick: closePcCompare }, "Fermer"))));
+  const rows = list.map((f) => {
+    const parts = f.path.split("/"), name = parts.pop(), kind = fileKind(name);
+    const box = h("input", { type: "checkbox", checked: picked.has(f), disabled: sy.busy || !!f.blocked,
+      onchange: () => { if (box.checked) picked.add(f); else picked.delete(f); count(); } });
+    if (!f.blocked) boxes.push([f, box]);
+    return h("li", {}, h("label", { class: f.blocked ? "off" : "" }, box,
+      h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
+      h("span", { class: "sync-name" }, h("strong", {}, name), h("small", { class: "muted" }, parts.join(" / ") || "À la racine")),
+      h("span", { class: "sync-meta small muted" }, h("span", {}, formatDate(f.modified)), h("span", {}, f.blocked || formatSize(f.size || 0)))));
+  });
+  count();
+  return h("section", { class: "sync-col sync-" + side },
+    h("h3", {}, title + " (" + list.length + ")"),
+    list.length ? [h("label", { class: "sync-all" }, all, "Tout cocher"), h("ul", { class: "sync-list" }, rows)]
+      : h("p", { class: "muted small sync-empty" }, sy.since && sy.diff[side].length ? "Aucun fichier modifié depuis cette date." : empty),
+    btn);
 }
 // ====================================================================
 // Base v17 : éléments communs (chargement, choix d'un document) et « Lu et compris »
