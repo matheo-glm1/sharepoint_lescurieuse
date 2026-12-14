@@ -1536,6 +1536,90 @@ applyTheme(preferredTheme());
     .share-body { overflow: auto; }
     .share-col { overflow: visible; }
   }
+
+  /* ---------- Base v17 : éléments communs ---------- */
+  .row.nowrap { flex-wrap: nowrap; }
+  .fill { flex: 1; min-width: 0; }
+  textarea.plain { font: inherit; font-size: .95rem; background: var(--surface); }
+  .pick { display: grid; gap: .35rem; }
+  .pick-list { display: grid; gap: .1rem; }
+  .pick-list .home-doc, .row > .fill > .home-doc { justify-content: flex-start; color: var(--text); }
+  .pick-list .home-doc:hover:not(:disabled), .row > .fill > .home-doc:hover:not(:disabled) { background: var(--violet-mist); color: var(--violet); }
+  input[type=date], input[type=time], input[type=tel] { font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--line-2); border-radius: var(--r-sm); padding: .55rem .7rem; min-width: 0; }
+  .mt-dialog :is(input, textarea, select):disabled, .sc-drawer :is(input, textarea, select):disabled { opacity: .75; }
+
+  /* ---------- Tâches enrichies ---------- */
+  .task-mark { display: inline-flex; align-items: center; gap: .2rem; flex: none; font-size: .76rem; color: var(--muted); }
+  .task-mark svg.i { width: 14px; height: 14px; }
+  .task-steps ul { list-style: none; margin: 0; padding: 0; }
+  .task-steps li { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--line); }
+  .task-steps li label { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: .6rem; padding: .4rem 0; font-weight: 400; color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+  .task-steps li input { width: 18px; height: 18px; margin: .15rem 0 0; flex: none; accent-color: var(--violet-2); }
+  .task-steps li.done label span { color: var(--muted); text-decoration: line-through; }
+  .task-comments { border-top: 1px solid var(--line); padding-top: .2rem; }
+  .task-comments .comments { margin: 0; }
+  .task-dialog input, .task-dialog select { width: 100%; }
+  .task-dialog input[type=checkbox] { width: 18px; }
+
+  /* ---------- Réunions ---------- */
+  .mt-list, .sc-list { list-style: none; margin: 0; padding: 0; }
+  .mt-list > li, .sc-row { border-top: 1px solid var(--line); }
+  .mt-list > li:first-child, .sc-row:first-child { border-top: 0; }
+  .mt-row { width: 100%; display: flex; align-items: center; gap: 1rem; padding: .7rem .5rem; border: 0; border-radius: var(--r-sm); text-align: left; justify-content: flex-start; color: var(--text); font-weight: 400; }
+  .mt-row:hover:not(:disabled) { background: var(--violet-mist); color: var(--text); }
+  .mt-date { width: 3.2rem; flex: none; display: grid; justify-items: center; line-height: 1.15; color: var(--violet); }
+  .mt-date strong { font: 400 1.6rem/1 var(--serif); }
+  .mt-date span { font-size: .75rem; }
+  .mt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .mt-main strong, .mt-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mt-people { display: flex; align-items: center; gap: .2rem; flex: none; }
+  .mt-dialog { max-width: 820px; }
+  .mt-dialog h2 { margin: 0; }
+  .mt-dialog h3 { margin: .6rem 0 0; }
+  .mt-dialog input, .mt-dialog select { width: 100%; }
+  .mt-fields { display: grid; grid-template-columns: 1fr .8fr .9fr 1.8fr; gap: .8rem; }
+  .mt-action { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 9.5rem 34px; gap: .5rem; align-items: center; }
+  .mt-done { display: grid; place-items: center; color: #1f8a5b; }
+  .mt-end { border: 1.5px solid var(--line-2); border-radius: var(--r-sm); padding: .9rem 1rem; margin-top: .5rem; }
+  .mt-end p { margin: 0; }
+  .mt-end button { flex: none; }
+  .cal-meeting { background: var(--violet-pale); box-shadow: inset 3px 0 0 var(--violet-2); }
+  .cal-school, .cal-visit { box-shadow: inset 3px 0 0 var(--rose-deep), inset 0 0 0 1px var(--line-2); }
+
+  /* ---------- Écoles ---------- */
+  .sc-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .sc-tools > input { flex: 0 1 340px; }
+  .sc-tools .chip-toggle, .meetings .mem-head .chip-toggle { font-size: .84rem; padding: .35rem .85rem; }
+  .sc-tools .mention-row { margin: 0; flex-basis: 100%; }
+  .sc-row { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; }
+  .sc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; border: 0; border-radius: var(--r-sm); padding: .35rem .4rem; text-align: left; color: var(--text); font-weight: 400; }
+  .sc-main:hover:not(:disabled) { background: var(--violet-mist); color: var(--text); }
+  .sc-main strong, .sc-main small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-status.sc-a_contacter, .task-status.sc-sans_suite { background: #ECEAF2; color: #4b4b5c; }
+  .task-status.sc-contactee { background: #DCEBFB; color: #1d4f91; }
+  .task-status.sc-relancee { background: #FBF3D6; color: #6b5200; }
+  .task-status.sc-prevue { background: #EDE8FF; color: #4A2FA0; }
+  .task-status.sc-faite { background: #D7EFE3; color: #1f6b47; }
+  .sc-drawer { width: min(600px, 100vw); }
+  .sc-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .sc-fields input, .sc-fields select { width: 100%; }
+  .sc-drawer .drawer-head small { display: block; }
+  @media (max-width: 760px) {
+    .mt-fields, .sc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mt-fields > :last-child { grid-column: 1 / -1; }
+    .mt-action { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+    .mt-action > :first-child { grid-column: 1 / -1; }
+    .mt-people { display: none; }
+    .mt-end .row { flex-wrap: wrap; }
+    .mt-end select { flex: 1 0 100%; }
+    .sc-row { flex-wrap: wrap; padding: .6rem 0; }
+    .sc-main { flex: 1 0 100%; }
+  }
+  .mem-head .mt-tools { flex: none; align-items: center; }
+  @media (min-width: 761px) { .meetings .mem-head { flex-wrap: nowrap; } }
+  /* Une fiche longue défile : ses champs ne s'écrasent pas */
+  .task-dialog > *, .mt-dialog > *, .det-pane.stack > * { flex-shrink: 0; }
+  @media (min-width: 761px) { .drawer { width: min(640px, 100vw); } .det-tabs { scrollbar-width: none; } }
 </style>
 </head>
 <body>
@@ -2903,6 +2987,286 @@ $$;
 create or replace function public.supports_perm_none() returns boolean language sql immutable as $$ select true $$;
 grant execute on function public.supports_perm_none() to authenticated;
 </script>
+<script type="text/plain" id="sql-v17">-- =====================================================================
+-- Mise à jour v17 : réunions, suivi des écoles, tâches enrichies, « Lu et compris »
+-- Peut être exécutée plusieurs fois sans risque. Nécessite les mises à jour v11 et v12.
+-- =====================================================================
+
+-- Nom affiché de l'auteur d'un commentaire ou d'une note (les membres ne voient pas la liste des membres)
+create or replace function public.note_author_name() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  select coalesce(nullif(display_name, ''), email) into new.author_name from public.members where email = new.author_email;
+  return new;
+end $$;
+
+-- Auteur et date de création ne changent jamais ; la date de modification suit toute seule
+create or replace function public.keep_author_touch() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.created_by := old.created_by;
+  new.created_at := old.created_at;
+  new.updated_at := clock_timestamp();
+  return new;
+end $$;
+
+-- ---------- Réunions ----------
+-- Tous les membres les voient. Les modifier suit la règle des tâches :
+--   Administrateur et Travailleur : toutes ; Intervenant : les siennes ; Visiteur : lecture.
+create table if not exists public.meetings (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null check (length(trim(title)) between 1 and 200),
+  starts_at    timestamptz not null,
+  duration_min int not null default 60 check (duration_min between 5 and 1440),
+  location     text not null default '' check (length(location) <= 300),
+  participants text[] not null default '{}',
+  guests       text not null default '' check (length(guests) <= 1000),
+  agenda       text not null default '' check (length(agenda) <= 20000),
+  notes        text not null default '' check (length(notes) <= 100000),
+  decisions    jsonb not null default '[]' check (jsonb_typeof(decisions) = 'array'),
+  actions      jsonb not null default '[]' check (jsonb_typeof(actions) = 'array'),
+  status       text not null default 'prevue' check (status in ('prevue', 'terminee')),
+  document_id  uuid references public.documents(id) on delete set null,
+  created_by   text not null default lower(auth.jwt() ->> 'email'),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists meetings_date on public.meetings (starts_at);
+alter table public.meetings enable row level security;
+drop policy if exists meetings_read on public.meetings;
+drop policy if exists meetings_add on public.meetings;
+drop policy if exists meetings_edit on public.meetings;
+drop policy if exists meetings_remove on public.meetings;
+create policy meetings_read on public.meetings for select to authenticated
+  using (public.is_member());
+create policy meetings_add on public.meetings for insert to authenticated
+  with check (created_by = public.my_email() and public.task_level() in ('tout', 'siennes'));
+create policy meetings_edit on public.meetings for update to authenticated
+  using (public.can_edit_task(created_by, null)) with check (public.can_edit_task(created_by, null));
+create policy meetings_remove on public.meetings for delete to authenticated
+  using (public.can_edit_task(created_by, null));
+revoke all on public.meetings from anon;
+grant select, insert, update, delete on public.meetings to authenticated;
+drop trigger if exists meetings_touch on public.meetings;
+create trigger meetings_touch before update on public.meetings
+  for each row execute function public.keep_author_touch();
+
+-- ---------- Tâches : cases à cocher, document joint, répétition, commentaires ----------
+alter table public.tasks add column if not exists checklist jsonb not null default '[]';
+alter table public.tasks add column if not exists document_id uuid references public.documents(id) on delete set null;
+alter table public.tasks add column if not exists meeting_id uuid references public.meetings(id) on delete set null;
+alter table public.tasks add column if not exists recurrence text;
+alter table public.tasks drop constraint if exists tasks_recurrence_check;
+alter table public.tasks add constraint tasks_recurrence_check
+  check (recurrence is null or recurrence in ('semaine', 'quinzaine', 'mois', 'trimestre'));
+alter table public.tasks drop constraint if exists tasks_checklist_check;
+alter table public.tasks add constraint tasks_checklist_check check (jsonb_typeof(checklist) = 'array');
+
+-- Une tâche qui se répète, une fois terminée, laisse place à la suivante (cases décochées, nouvelle échéance).
+-- La répétition passe à la nouvelle tâche : rouvrir puis refermer l'ancienne ne crée pas de doublon.
+create or replace function public.tasks_repeat() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  step  interval;
+  first date := coalesce(new.due_date, current_date);
+  due   date;
+  n     int := 1;
+begin
+  step := case new.recurrence when 'semaine' then interval '7 days' when 'quinzaine' then interval '14 days'
+    when 'mois' then interval '1 month' else interval '3 months' end;
+  due := (first + step)::date;
+  while due <= current_date and n < 1000 loop
+    n := n + 1;
+    due := (first + step * n)::date;
+  end loop;
+  insert into public.tasks (title, notes, assignee_email, in_sprint, created_by, due_date, recurrence, checklist, document_id)
+  values (new.title, new.notes, new.assignee_email, false, new.created_by, due, new.recurrence,
+    (select coalesce(jsonb_agg(jsonb_set(x, '{done}', 'false'::jsonb) order by i), '[]'::jsonb)
+       from jsonb_array_elements(new.checklist) with ordinality as c(x, i)),
+    new.document_id);
+  new.recurrence := null;
+  return new;
+end $$;
+drop trigger if exists tasks_repeat on public.tasks;
+create trigger tasks_repeat before update on public.tasks for each row
+  when (new.status = 'termine' and old.status is distinct from 'termine' and new.recurrence is not null)
+  execute function public.tasks_repeat();
+
+create table if not exists public.task_comments (
+  id           uuid primary key default gen_random_uuid(),
+  task_id      uuid not null references public.tasks(id) on delete cascade,
+  author_email text not null default lower(auth.jwt() ->> 'email'),
+  author_name  text,
+  body         text not null check (length(trim(body)) between 1 and 4000),
+  created_at   timestamptz not null default now()
+);
+create index if not exists task_comments_task on public.task_comments (task_id, created_at);
+alter table public.task_comments enable row level security;
+drop policy if exists task_comments_read on public.task_comments;
+drop policy if exists task_comments_add on public.task_comments;
+drop policy if exists task_comments_remove on public.task_comments;
+create policy task_comments_read on public.task_comments for select to authenticated
+  using (public.is_member());
+create policy task_comments_add on public.task_comments for insert to authenticated
+  with check (author_email = public.my_email() and public.task_level() in ('tout', 'siennes'));
+create policy task_comments_remove on public.task_comments for delete to authenticated
+  using (author_email = public.my_email() or public.is_admin());
+revoke all on public.task_comments from anon;
+grant select, insert, delete on public.task_comments to authenticated;
+drop trigger if exists task_comments_name on public.task_comments;
+create trigger task_comments_name before insert on public.task_comments
+  for each row execute function public.note_author_name();
+
+-- ---------- « Lu et compris » ----------
+-- Une ligne par personne à qui l'on demande de confirmer la lecture d'un document.
+create table if not exists public.document_reads (
+  id           uuid primary key default gen_random_uuid(),
+  document_id  uuid not null references public.documents(id) on delete cascade,
+  reader_email text not null,
+  requested_by text not null default lower(auth.jwt() ->> 'email'),
+  created_at   timestamptz not null default now(),
+  read_at      timestamptz,
+  unique (document_id, reader_email)
+);
+create index if not exists document_reads_pending on public.document_reads (reader_email) where read_at is null;
+alter table public.document_reads enable row level security;
+drop policy if exists document_reads_select on public.document_reads;
+drop policy if exists document_reads_insert on public.document_reads;
+drop policy if exists document_reads_confirm on public.document_reads;
+drop policy if exists document_reads_delete on public.document_reads;
+-- Voir : celles et ceux qui voient le document
+create policy document_reads_select on public.document_reads for select to authenticated
+  using (public.doc_role(document_id) is not null);
+-- Demander : celles et ceux qui peuvent modifier le document, à une personne qui le voit
+create policy document_reads_insert on public.document_reads for insert to authenticated
+  with check (public.doc_role(document_id) = 'editor' and requested_by = public.my_email() and read_at is null
+    and exists (select 1 from public.document_people(document_id) p where p.email = reader_email));
+-- Confirmer : seulement la personne concernée
+create policy document_reads_confirm on public.document_reads for update to authenticated
+  using (reader_email = public.my_email() and public.doc_role(document_id) is not null)
+  with check (reader_email = public.my_email());
+create policy document_reads_delete on public.document_reads for delete to authenticated
+  using (public.doc_role(document_id) = 'editor');
+revoke all on public.document_reads from anon, authenticated;
+grant select, insert, delete on public.document_reads to authenticated;
+grant update (read_at) on public.document_reads to authenticated;
+
+-- La date de lecture est celle du serveur, et une confirmation ne s'efface pas
+create or replace function public.document_reads_stamp() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.read_at := coalesce(old.read_at, now());
+  return new;
+end $$;
+drop trigger if exists document_reads_stamp on public.document_reads;
+create trigger document_reads_stamp before update on public.document_reads
+  for each row execute function public.document_reads_stamp();
+
+-- Journal d'activité
+create or replace function public.log_document_reads() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d public.documents%rowtype;
+begin
+  select * into d from public.documents where id = new.document_id;
+  if not found then return null; end if;
+  if tg_op = 'INSERT' then
+    perform public.log_activity('lecture_demandee', 'document', d.id, d.name, d.folder_id, jsonb_build_object('qui', new.reader_email));
+  elsif old.read_at is null and new.read_at is not null then
+    perform public.log_activity('lu', 'document', d.id, d.name, d.folder_id, null);
+  end if;
+  return null;
+end $$;
+drop trigger if exists document_reads_log on public.document_reads;
+create trigger document_reads_log after insert or update on public.document_reads
+  for each row execute function public.log_document_reads();
+
+-- ---------- Suivi des écoles ----------
+-- Contient des coordonnées de personnes extérieures : visible des administrateurs
+-- et des pôles choisis par un administrateur (bouton « Qui y a accès » de l'onglet Écoles).
+alter table public.poles add column if not exists schools_access boolean not null default false;
+create or replace function public.can_see_schools() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (
+    select 1 from public.member_poles mp
+    join public.poles p on p.id = mp.pole_id and p.schools_access
+    join public.members m on m.email = mp.email
+    where mp.email = public.my_email());
+$$;
+create or replace function public.can_edit_schools() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.can_see_schools() and public.task_level() in ('tout', 'siennes');
+$$;
+grant execute on function public.can_see_schools(), public.can_edit_schools() to authenticated;
+
+create table if not exists public.schools (
+  id                uuid primary key default gen_random_uuid(),
+  name              text not null check (length(trim(name)) between 1 and 200),
+  kind              text not null default 'lycee' check (kind in ('ecole', 'college', 'lycee', 'superieur', 'autre')),
+  city              text not null default '' check (length(city) <= 120),
+  contact_name      text not null default '' check (length(contact_name) <= 200),
+  contact_role      text not null default '' check (length(contact_role) <= 200),
+  contact_email     text not null default '' check (length(contact_email) <= 200),
+  contact_phone     text not null default '' check (length(contact_phone) <= 40),
+  status            text not null default 'a_contacter'
+                    check (status in ('a_contacter', 'contactee', 'relancee', 'prevue', 'faite', 'sans_suite')),
+  next_follow_up    date,
+  intervention_date date,
+  owner_email       text,
+  notes             text not null default '' check (length(notes) <= 10000),
+  document_ids      uuid[] not null default '{}',
+  created_by        text not null default lower(auth.jwt() ->> 'email'),
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+alter table public.schools enable row level security;
+drop policy if exists schools_read on public.schools;
+drop policy if exists schools_add on public.schools;
+drop policy if exists schools_edit on public.schools;
+drop policy if exists schools_remove on public.schools;
+create policy schools_read on public.schools for select to authenticated using (public.can_see_schools());
+create policy schools_add on public.schools for insert to authenticated
+  with check (public.can_edit_schools() and created_by = public.my_email());
+create policy schools_edit on public.schools for update to authenticated
+  using (public.can_edit_schools()) with check (public.can_edit_schools());
+create policy schools_remove on public.schools for delete to authenticated using (public.can_edit_schools());
+revoke all on public.schools from anon;
+grant select, insert, update, delete on public.schools to authenticated;
+drop trigger if exists schools_touch on public.schools;
+create trigger schools_touch before update on public.schools
+  for each row execute function public.keep_author_touch();
+
+-- Historique des échanges avec une école
+create table if not exists public.school_events (
+  id           uuid primary key default gen_random_uuid(),
+  school_id    uuid not null references public.schools(id) on delete cascade,
+  kind         text not null default 'note' check (kind in ('note', 'appel', 'email', 'rendez_vous', 'intervention')),
+  body         text not null check (length(trim(body)) between 1 and 4000),
+  author_email text not null default lower(auth.jwt() ->> 'email'),
+  author_name  text,
+  created_at   timestamptz not null default now()
+);
+create index if not exists school_events_school on public.school_events (school_id, created_at desc);
+alter table public.school_events enable row level security;
+drop policy if exists school_events_read on public.school_events;
+drop policy if exists school_events_add on public.school_events;
+drop policy if exists school_events_remove on public.school_events;
+create policy school_events_read on public.school_events for select to authenticated using (public.can_see_schools());
+create policy school_events_add on public.school_events for insert to authenticated
+  with check (public.can_edit_schools() and author_email = public.my_email());
+create policy school_events_remove on public.school_events for delete to authenticated
+  using (public.can_see_schools() and (author_email = public.my_email() or public.is_admin()));
+revoke all on public.school_events from anon;
+grant select, insert, delete on public.school_events to authenticated;
+drop trigger if exists school_events_name on public.school_events;
+create trigger school_events_name before insert on public.school_events
+  for each row execute function public.note_author_name();
+
+-- Le site vérifie avec cette fonction que la base est à jour
+create or replace function public.supports_v17() returns boolean language sql immutable as $$ select true $$;
+grant execute on function public.supports_v17() to authenticated;
+-- Les nouvelles tables sont visibles du site tout de suite
+notify pgrst, 'reload schema';
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -3747,6 +4111,10 @@ async function init() {
     return renderMessage("Connexion impossible",
       "La bibliothèque Supabase n'a pas pu être chargée. Vérifiez votre connexion Internet puis rechargez la page.");
   }
+  // Retour du lien « Mot de passe oublié » : à lire avant que Supabase n'efface l'adresse
+  const back = new URLSearchParams(location.hash.slice(1));
+  const recovery = back.get("type") === "recovery";
+  const badLink = !!back.get("error_code") || !!back.get("error_description");
   S.sb = window.supabase.createClient(cfg.url, cfg.key, {
     auth: { lock: (name, timeout, fn) => fn() },
   });
@@ -3754,6 +4122,10 @@ async function init() {
   const partage = new URLSearchParams(location.hash.slice(1)).get("partage");
   if (partage) return renderPublicShare(partage);
   const { data } = await S.sb.auth.getSession();
+  if (badLink || (recovery && !data.session)) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+    return renderForgot("", "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.");
+  }
   if (!data.session) {
     // Lien d'invitation : ...#invitation=adresse@exemple.fr → création du mot de passe, adresse pré-remplie.
     // (Dans le "#", l'adresse n'est jamais envoyée au serveur qui héberge la page.)
@@ -3763,6 +4135,13 @@ async function init() {
     const cx = readRoute().connexion;
     if (cx !== null) return renderLogin("login", cx.includes("@") ? cx : "");
     return inv !== null ? renderLogin("signup", inv.includes("@") ? inv : "") : renderLogin();
+  }
+  if (recovery) {
+    // Compte protégé par un code à 6 chiffres : le code est demandé avant de changer le mot de passe
+    if (!await mfaGate()) return;
+    await renderNewPassword((data.session.user.email || "").toLowerCase(), true);
+    const u = await S.sb.auth.getUser();
+    return afterLogin((u.data && u.data.user) || data.session.user);
   }
   await afterLogin(data.session.user);
 }
@@ -3820,6 +4199,8 @@ const VIEWS = [
   { id: "recent",   slug: "recents",       label: "Récents",       icon: "clock" },
   { id: "tasks",    slug: "taches",        label: "Tâches",        icon: "check" },
   { id: "calendar", slug: "calendrier",    label: "Calendrier",    icon: "calendar", plan: true, show: () => v12() },
+  { id: "meetings", slug: "reunions",      label: "Réunions",      icon: "users",    plan: true, show: () => v17() },
+  { id: "schools",  slug: "ecoles",        label: "Écoles",        icon: "school", show: () => canSeeSchools() },
   { id: "trash",    slug: "corbeille",     label: "Corbeille",     icon: "trash",  show: () => canSeeTrash() },
   { id: "activity", slug: "activite",      label: "Activité",      icon: "pulse",  admin: true, show: () => v8() },
   { id: "grades",   slug: "autorisations", label: "Autorisations", icon: "shield", admin: true },
@@ -3850,6 +4231,8 @@ function setView(id) {
   if (id === "activity") S.activity = null;
   if (id === "calendar") S.cal = null;
   if (id === "week") S.week = null;
+  if (id === "meetings") { S.meetings = null; S.meeting = null; }
+  if (id === "schools") { S.schools = null; S.school = null; }
   if (id === "settings") S.dash = null;
   if (id === "users") { S.logins = null; setTimeout(loadLogins); }
   S.listMode = null; S.lockedFolder = null; clearDocSel();
@@ -3886,7 +4269,8 @@ window.addEventListener("popstate", () => {
 });
 
 // Première connexion avec un mot de passe provisoire : la personne choisit le sien avant d'entrer
-function renderNewPassword(email) {
+// (reset : même écran après « Mot de passe oublié »)
+function renderNewPassword(email, reset) {
   return new Promise((resolve) => {
     const err = h("p", { class: "error", hidden: true });
     const showErr = (t) => { err.hidden = false; err.textContent = t; };
@@ -3899,11 +4283,12 @@ function renderNewPassword(email) {
       btn.disabled = true;
       const r = await S.sb.auth.updateUser({ password: pw.value, data: { temp_password: false } });
       btn.disabled = false;
-      if (r.error) return showErr(/different/i.test(r.error.message) ? "Choisissez un mot de passe différent de celui reçu par e-mail." : "Mot de passe refusé : " + r.error.message);
+      if (r.error) return showErr(/different/i.test(r.error.message) ? (reset ? "Choisissez un mot de passe différent de l'ancien." : "Choisissez un mot de passe différent de celui reçu par e-mail.") : "Mot de passe refusé : " + r.error.message);
       resolve();
     } },
-      h("h1", { class: "display" }, "Bienvenue"),
-      h("p", {}, "Choisissez maintenant votre propre mot de passe. Il remplace celui que vous avez reçu, qui ne fonctionnera plus."),
+      h("h1", { class: "display" }, reset ? "Nouveau mot de passe" : "Bienvenue"),
+      h("p", {}, reset ? "Choisissez votre nouveau mot de passe. Il remplace l'ancien."
+        : "Choisissez maintenant votre propre mot de passe. Il remplace celui que vous avez reçu, qui ne fonctionnera plus."),
       h("input", { type: "email", autocomplete: "username", value: email, readOnly: true, hidden: true }),
       h("label", { htmlFor: "new-pw" }, "Nouveau mot de passe (8 caractères minimum)"), pw,
       h("label", { htmlFor: "new-pw2" }, "Confirmez le mot de passe"), pw2,
@@ -4027,6 +4412,7 @@ async function loadData() {
   else { S.noV14 = true; S.approvalTemplates = []; }
   try { await loadV15(); } catch (e) { console.warn(e); S.noV15 = true; }
   try { check(await S.sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; }
+  try { await loadV17(); } catch (e) { console.warn(e); S.noV17 = true; S.toRead = []; }
   if (!S.folderId && S.view === "docs") { try { await loadHome(); } catch (e) { console.warn(e); } } else S.home = null;
   loadThumbs(S.docs).then(() => { if (S.thumbs && S.docs.some((d) => S.thumbs[d.id])) render(); }).catch(() => {});
   await loadEditing();
@@ -4080,6 +4466,7 @@ async function uploadOne(file, folderId) {
     throw new Error(file.name + " : " + up.error.message);
   }
   if (INDEXABLE.has(extOf(file.name))) indexDoc(id, file.name, file).catch(() => {});
+  return id;
 }
 
 // Trouve ou crée le sous-dossier "name" dans parentId
@@ -6595,11 +6982,11 @@ function renderSetup() {
     updateSql();
   const sqlBox = h("textarea", { rows: 12, readOnly: true });
   const adminInput = h("input", { type: "email", class: "grow", placeholder: "votre.adresse@exemple.fr" });
-  const updateSql = () => {
+  const fillSql = () => {
     sqlBox.value = sqlTemplate.replace("__ADMIN_EMAIL__", adminInput.value.trim().toLowerCase() || "__ADMIN_EMAIL__");
   };
-  adminInput.addEventListener("input", updateSql);
-  updateSql();
+  adminInput.addEventListener("input", fillSql);
+  fillSql();
 
   const copySqlBtn = h("button", { class: "primary", onclick: (e) => {
     if (!adminInput.value.trim()) { adminInput.focus(); return alert("Saisissez d'abord votre adresse e-mail."); }
@@ -6713,7 +7100,7 @@ function renderLogin(mode, email) {
     } }, "Afficher")),
     signup && [h("label", {}, "Confirmez le mot de passe"), pw2Input],
     btn, err,
-    !signup && h("p", { class: "muted small" }, "Mot de passe oublié ? Contactez l'administrateur du dépôt."));
+    !signup && h("button", { type: "button", class: "link small", onclick: () => renderForgot(emailInput.value) }, "Mot de passe oublié ?"));
 
   $app.replaceChildren(
     h("div", { class: "login-split" },
@@ -6742,6 +7129,42 @@ function renderLogin(mode, email) {
   (email ? pwInput : emailInput).focus();
 }
 
+// ---------- Mot de passe oublié ----------
+// Supabase envoie un lien à usage unique ; au retour, init() affiche « Nouveau mot de passe ».
+function renderForgot(email, problem) {
+  const err = h("p", { class: "error", hidden: !problem }, problem || "");
+  const input = h("input", { type: "email", id: "forgot-email", required: true, autocomplete: "username", placeholder: "prenom.nom@exemple.fr", value: email || "" });
+  const btn = h("button", { class: "primary" }, "Recevoir un lien");
+  const back = (label) => h("button", { type: "button", class: "link small", onclick: () => renderLogin("login", input.value.trim()) }, label);
+  const box = h("div", { class: "card narrow stack" },
+    h("h1", {}, "Mot de passe oublié"),
+    h("p", { class: "muted small" }, "Indiquez votre adresse : vous recevrez un e-mail avec un lien pour choisir un nouveau mot de passe."),
+    h("form", { class: "stack", onsubmit: async (e) => {
+      e.preventDefault();
+      const addr = input.value.trim().toLowerCase();
+      btn.disabled = true; btn.textContent = "Envoi…"; err.hidden = true;
+      let error = null;
+      try { ({ error } = await S.sb.auth.resetPasswordForEmail(addr, { redirectTo: baseLink() })); } catch (x) { error = x; }
+      btn.disabled = false; btn.textContent = "Recevoir un lien";
+      if (error) {
+        err.hidden = false;
+        err.textContent = error.status === 429 || /rate limit|security purposes/i.test(error.message || "")
+          ? "Trop de demandes en peu de temps. Attendez quelques minutes, puis réessayez."
+          : "L'e-mail n'a pas pu partir. Réessayez plus tard ou demandez à un administrateur de l'espace.";
+        return;
+      }
+      // Même message que l'adresse soit connue ou non : la page ne révèle pas qui a un compte
+      box.replaceChildren(
+        h("h1", {}, "Regardez vos e-mails"),
+        h("p", {}, "Si " + addr + " a un compte ici, un lien vient d'y être envoyé. Il ne sert qu'une fois et expire au bout d'un moment."),
+        h("p", { class: "muted small" }, "Rien reçu après quelques minutes ? Regardez dans les indésirables, ou demandez à un administrateur."),
+        back("Retour à la connexion"));
+    } }, h("label", { htmlFor: "forgot-email" }, "Adresse e-mail"), input, btn, err),
+    back("Retour à la connexion"));
+  $app.replaceChildren(h("main", { class: "center" }, box));
+  input.focus();
+}
+
 // ---------- Application ----------
 
 function render() {
@@ -6756,6 +7179,9 @@ function render() {
   // La page est reconstruite à chaque mise à jour : on garde le curseur dans la recherche
   const active = document.activeElement;
   const keepSearch = active && active.id === "search" ? [active.selectionStart, active.selectionEnd] : null;
+  // Même chose pour les champs des fiches (réunion, école, tâche) et leur position de défilement
+  const keepField = active && active.id && active.closest(".keep-focus") ? [active.id, active.selectionStart, active.selectionEnd] : null;
+  const keepScroll = [...document.querySelectorAll(".keep-scroll[id]")].map((x) => [x.id, x.scrollTop]);
   $app.replaceChildren(
     header(),
     S.view === "users" && S.me.is_admin ? usersView()
@@ -6765,6 +7191,8 @@ function render() {
       : S.view === "tasks" ? tasksView()
       : S.view === "calendar" ? calendarView()
       : S.view === "week" ? weekView()
+      : S.view === "meetings" ? meetingsView()
+      : S.view === "schools" && canSeeSchools() ? schoolsView()
       : S.view === "activity" && S.me.is_admin ? activityView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
@@ -6772,12 +7200,19 @@ function render() {
     S.pcCompare && S.me.is_admin ? pcCompareDialog() : "",
     S.history ? historyDialog() : "",
     S.preview ? previewDialog() : "",
+    S.meeting ? meetingDialog() : "",
+    S.school ? schoolDialog() : "",
     S.details ? detailsDialog() : "",
     S.newDoc ? newDocDialog() : "",
   );
   if (keepSearch) {
     const input = document.getElementById("search");
     if (input) { input.focus(); input.setSelectionRange(keepSearch[0], keepSearch[1]); }
+  }
+  for (const [id, top] of keepScroll) { const x = document.getElementById(id); if (x) x.scrollTop = top; }
+  if (keepField) {
+    const x = document.getElementById(keepField[0]);
+    if (x) { x.focus({ preventScroll: true }); if (keepField[1] != null) { try { x.setSelectionRange(keepField[1], keepField[2]); } catch {} } }
   }
   // À l'ouverture de « Partager », le curseur est directement dans le champ d'adresses
   if ((S.share || S.inviteOpen) && (!active || active === document.body || !document.contains(active))) {
@@ -7967,6 +8402,8 @@ function actSentence(e) {
     case "desepingle": return ["a désépinglé ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
     case "echeance": return d.date ? ["a fixé l'échéance de ", q(e.target_name), " au ", h("strong", {}, formatDate(d.date))] : ["a retiré l'échéance de ", q(e.target_name)];
     case "validation_demandee": return ["a demandé à ", h("strong", {}, personName(d.qui)), " de valider ", q(e.target_name)];
+    case "lecture_demandee": return ["a demandé à ", h("strong", {}, personName(d.qui)), " de lire ", q(e.target_name)];
+    case "lu": return ["a lu et compris ", q(e.target_name)];
     case "approuve": return ["a approuvé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " : « " + d.commentaire + " »") : ""];
     case "refuse": return ["a refusé ", q(e.target_name), d.commentaire ? h("span", { class: "muted" }, " : « " + d.commentaire + " »") : ""];
     default: return [e.action + " ", q(e.target_name)];
@@ -8238,6 +8675,9 @@ function homePanel() {
   if ((S.toApprove || []).length) blocks.push(h("div", { class: "home-block review" },
     h("h3", {}, icon("stamp"), "À valider par vous"),
     h("div", { class: "home-list" }, S.toApprove.map((d) => docChip(d, "Validation demandée" + (d.due_date ? " · pour le " + formatDate(d.due_date) : ""), () => openDetails(d, "validation"))))));
+  if ((S.toRead || []).length) blocks.push(h("div", { class: "home-block review" },
+    h("h3", {}, icon("book"), "À lire par vous"),
+    h("div", { class: "home-list" }, S.toRead.map((d) => docChip(d, "Lecture à confirmer", () => openDetails(d, "read"))))));
   if ((S.home.due || []).length) blocks.push(h("div", { class: "home-block due-block" },
     h("h3", {}, icon("calendar"), "Échéances proches"),
     h("div", { class: "home-list" }, S.home.due.map((d) => docChip(d, (daysUntil(d.due_date) < 0 ? "En retard · " : "Pour le ") + formatDate(d.due_date), () => openDetails(d, "meta")))),
@@ -8614,15 +9054,17 @@ async function openDetailsById(id, tab) {
   openDetails(r.data, tab);
 }
 async function openDetails(d, tab) {
-  S.details = { doc: d, tab: tab || "comments", comments: null, people: null, draft: "", mentions: new Set(), tagDraft: "", approvals: null };
+  S.details = { doc: d, tab: tab || "comments", comments: null, people: null, draft: "", mentions: new Set(), tagDraft: "", approvals: null, reads: null };
   render();
-  const [c, p, a] = await Promise.all([
+  const [c, p, a, rd] = await Promise.all([
     S.sb.from("document_comments").select("*").eq("document_id", d.id).order("created_at"),
     S.sb.rpc("document_people", { d: d.id }),
     loadApprovals(d.id),
+    loadReads(d.id),
   ]);
   if (!S.details || S.details.doc.id !== d.id) return;
   S.details.approvals = a;
+  S.details.reads = rd;
   S.details.comments = c.error ? [] : c.data || [];
   S.details.people = p.error ? [] : (p.data || []).filter((x) => x.email !== S.me.email);
   render();
@@ -8698,6 +9140,8 @@ function detailsDialog() {
         h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { class: "primary small", onclick: () => { D.draft = ta.value; postComment(); } }, "Envoyer"))));
   } else if (D.tab === "validation") {
     pane = approvalPane(d, canEdit);
+  } else if (D.tab === "read" && v17()) {
+    pane = readPane(d, canEdit);
   } else if (D.tab === "links" && v14() && canEdit) {
     pane = linksPane(d);
   } else {
@@ -8735,6 +9179,7 @@ function detailsDialog() {
         tab("meta", v12() ? "Statut" : "Statut et étiquettes"),
         v14() && canEdit && tab("links", "Lien externe"),
         v12() && tab("validation", "Validation", D.approvals && D.approvals.length ? D.approvals.filter((a) => a.decision === "approuve").length + "/" + D.approvals.length : null),
+        v17() && tab("read", "Lecture", D.reads && D.reads.length ? D.reads.filter((x) => x.read_at).length + "/" + D.reads.length : null),
         h("button", { class: "det-tab", onclick: () => { closeDetails(); openHistory(d); } }, "Versions")),
       pane,
       h("div", { class: "drawer-foot row" },
@@ -9017,6 +9462,9 @@ const ICONS = {
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   stamp: '<path d="M9 13V9a3 3 0 1 1 6 0v4"/><path d="M5 13h14v4H5z"/><path d="M5 20h14"/>',
   chevronLeft: '<path d="M15 6l-6 6 6 6"/>',
+  school: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.4 2.5 2.8 5.5 2.8s5.5-1.4 5.5-2.8v-4.5"/><path d="M21.5 9.5V15"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.500 0 6.500.5 8.500 2 2-1.5 5-2 8.500-2v-13C17 4.500 14 5 12 6.500z"/><path d="M12 6.500v13"/>',
+  repeat: '<path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/>',
   inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -9088,7 +9536,7 @@ function headMenuButton(menu, align, props, ...children) {
 
 function header() {
   // Petits compteurs à côté de certains onglets
-  const counts = { users: S.me.is_admin ? S.members.length : 0, planning: (S.toApprove || []).length };
+  const counts = { users: S.me.is_admin ? S.members.length : 0, planning: (S.toApprove || []).length + (S.toRead || []).length };
   const tab = (v) => h("button", {
     class: S.view === v.id ? "active" : "",
     "aria-current": S.view === v.id ? "page" : null,
@@ -9128,9 +9576,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -9140,7 +9588,8 @@ function migrationBanner() {
     h("div", { class: "row" }, icon("info"),
       h("strong", {}, S.needsMigration ? "Mise à jour de la base nécessaire (sous-dossiers, grades et pôles)"
         : S.noPoles ? "Mise à jour de la base nécessaire pour activer les pôles"
-        : "Mise à jour de la base disponible : historique des versions, corbeille et journal d'activité")),
+        : S.noV8 || S.noV9 ? "Mise à jour de la base disponible : historique des versions, corbeille et journal d'activité"
+        : "Mise à jour de la base disponible : réunions, suivi des écoles, tâches enrichies et « Lu et compris »")),
     h("span", { class: "small" },
       "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). " +
       "Vos dossiers et documents actuels sont conservés."),
@@ -9862,7 +10311,7 @@ const taskKey = (t) => "LC-" + t.num;
 // S.tasks : null = pas encore chargé ; S.noV10 : base pas encore mise à jour
 async function loadTasks() {
   const [t, s, p] = await Promise.all([
-    S.sb.from("tasks").select("*").is("archived_at", null).order("position"),
+    S.sb.from("tasks").select(v17() ? "*, task_comments(count)" : "*").is("archived_at", null).order("position"),
     S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
     S.sb.rpc("task_people"),
   ]);
@@ -9888,11 +10337,12 @@ async function taskAction(fn, okMsg) {
 }
 function patchTask(t, changes) {
   if (!canEditTask(t)) { S.error = "Vous n'avez pas le droit de modifier cette tâche."; return render(); }
+  const repeats = changes.status === "termine" && t.status !== "termine" && (changes.recurrence !== undefined ? changes.recurrence : t.recurrence);
   Object.assign(t, changes); // affichage immédiat
   render();
   return taskAction(async () => {
     check(await S.sb.from("tasks").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", t.id));
-  });
+  }, repeats ? "Tâche terminée. La prochaine est déjà dans le backlog (" + TASK_REPEAT_LABEL[repeats].toLowerCase() + ")." : null);
 }
 function addTask(title, inSprint) {
   title = title.trim();
@@ -10111,9 +10561,10 @@ function taskList(tasks, inSprint) {
   if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : "Le backlog est vide.");
   return h("ul", { class: "task-list" }, tasks.map((t) =>
     h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (canEditTask(t) ? "" : " locked"), ...taskDraggable(t), ...taskDrop({ in_sprint: inSprint, before: t }),
-      onclick: () => { S.taskEdit = { ...t }; render(); } },
+      onclick: () => openTask(t) },
       h("span", { class: "task-key" }, taskKey(t)),
       h("span", { class: "task-title" }, t.title),
+      taskExtras(t),
       t.due_date && dueBadge(t.due_date, t.status === "termine"),
       taskStatusSelect(t),
       taskAssignee(t),
@@ -10140,11 +10591,116 @@ function taskBoard(tasks) {
     const col = tasks.filter((t) => t.status === st);
     return h("section", { class: "task-col col-" + st, ...taskDrop({ status: st, in_sprint: true }) },
       h("h3", {}, label, h("span", { class: "tab-count" }, col.length)),
-      col.map((t) => h("article", { class: "task-card", ...taskDraggable(t), onclick: () => { S.taskEdit = { ...t }; render(); } },
+      col.map((t) => h("article", { class: "task-card", ...taskDraggable(t), onclick: () => openTask(t) },
         h("div", { class: "task-title" }, t.title),
-        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskAssignee(t)))),
+        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), taskExtras(t), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskAssignee(t)))),
       col.length === 0 && h("p", { class: "task-empty" }, "Rien ici."));
   }))];
+}
+
+// ----- Compléments (base v17) : cases à cocher, document joint, répétition, commentaires -----
+const TASK_REPEAT = [["semaine", "Chaque semaine"], ["quinzaine", "Toutes les 2 semaines"], ["mois", "Chaque mois"], ["trimestre", "Tous les 3 mois"]];
+const TASK_REPEAT_LABEL = Object.fromEntries(TASK_REPEAT);
+function taskExtras(t) {
+  const list = t.checklist || [], n = t.task_comments && t.task_comments[0] ? t.task_comments[0].count : 0;
+  const done = list.filter((x) => x.done).length;
+  const mark = (ic, text, title) => h("span", { class: "task-mark", title }, icon(ic), text);
+  return [list.length > 0 && mark("check", done + "/" + list.length, plural(done, "case") + " cochée" + (done > 1 ? "s" : "") + " sur " + list.length),
+    t.document_id && mark("link", "", "Un document est joint"),
+    t.recurrence && mark("repeat", "", TASK_REPEAT_LABEL[t.recurrence]),
+    n > 0 && mark("comment", n, plural(n, "commentaire"))];
+}
+async function openTask(t) {
+  const T = S.taskEdit = { ...t, checklist: [...(t.checklist || [])], comments: null, doc: undefined, draft: "", newStep: "" };
+  render();
+  if (!v17()) return;
+  const [c, d] = await Promise.all([
+    S.sb.from("task_comments").select("*").eq("task_id", t.id).order("created_at"),
+    t.document_id ? S.sb.from("documents").select("*").eq("id", t.document_id).maybeSingle() : { data: null },
+  ]);
+  if (S.taskEdit !== T) return;
+  T.comments = c.error ? [] : c.data || [];
+  T.doc = d.error ? null : d.data;
+  render();
+}
+// Les cases et le document s'enregistrent tout de suite, sans attendre « Enregistrer »
+async function patchOpenTask(changes) {
+  const T = S.taskEdit, t = S.tasks.find((x) => x.id === T.id);
+  if (!t) return;
+  Object.assign(T, changes);
+  await patchTask(t, changes);
+  const now = (S.tasks || []).find((x) => x.id === T.id); // relu dans la base : montre ce qui est vraiment enregistré
+  if (now && S.taskEdit === T) { for (const k of Object.keys(changes)) T[k] = now[k]; render(); }
+}
+async function postTaskComment() {
+  const T = S.taskEdit, body = T.draft.trim();
+  if (!body || T.sending) return;
+  T.sending = true;
+  const r = await S.sb.from("task_comments").insert({ task_id: T.id, body }).select("*").single();
+  T.sending = false;
+  if (r.error) { S.error = "Commentaire non envoyé : " + r.error.message; return updateToasts(); }
+  T.draft = "";
+  T.comments = [...(T.comments || []), r.data];
+  refreshTasks();
+}
+async function deleteTaskComment(c) {
+  const T = S.taskEdit;
+  if (!await ask({ title: "Supprimer ce commentaire ?", danger: true, okLabel: "Supprimer" })) return;
+  const r = await S.sb.from("task_comments").delete().eq("id", c.id);
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  T.comments = T.comments.filter((x) => x.id !== c.id);
+  refreshTasks();
+}
+// Commentaires d'une tâche et échanges avec une école : même présentation
+function noteItem(c, label, onDelete) {
+  return h("li", { class: "comment" }, avatar(c.author_email),
+    h("div", { class: "grow" },
+      h("div", { class: "comment-head" }, h("strong", {}, personName(c.author_email, c.author_name)), label,
+        h("small", { class: "muted" }, formatDate(c.created_at) + " à " + new Date(c.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })),
+        (c.author_email === S.me.email || S.me.is_admin) && h("button", { type: "button", class: "icon danger", title: "Supprimer", "aria-label": "Supprimer", onclick: () => onDelete(c) }, icon("trash"))),
+      h("p", { class: "comment-body" }, c.body)));
+}
+function taskStepsSection(T, ro) {
+  const list = T.checklist || [], done = list.filter((x) => x.done).length;
+  if (ro && !list.length) return null;
+  const add = () => {
+    const text = (T.newStep || "").trim();
+    if (!text) return;
+    T.newStep = "";
+    patchOpenTask({ checklist: [...list, { id: crypto.randomUUID(), text, done: false }] });
+  };
+  return h("div", { class: "stack task-steps" },
+    h("label", { htmlFor: "task-step" }, "Étapes" + (list.length ? " (" + done + "/" + list.length + ")" : "")),
+    list.length > 0 && h("ul", {}, list.map((x) => h("li", { class: x.done ? "done" : "" },
+      h("label", {}, h("input", { type: "checkbox", checked: !!x.done, disabled: ro,
+        onchange: (e) => patchOpenTask({ checklist: list.map((y) => (y.id === x.id ? { ...y, done: e.target.checked } : y)) }) }), h("span", {}, x.text)),
+      !ro && h("button", { type: "button", class: "icon", title: "Retirer", "aria-label": "Retirer l'étape " + x.text,
+        onclick: () => patchOpenTask({ checklist: list.filter((y) => y.id !== x.id) }) }, "✕")))),
+    !ro && h("div", { class: "row nowrap" },
+      h("input", { type: "text", id: "task-step", class: "fill", maxLength: 200, placeholder: "Ajouter une étape…", value: T.newStep || "",
+        oninput: (e) => { T.newStep = e.target.value; }, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } } }),
+      h("button", { type: "button", class: "small", onclick: add }, "Ajouter")));
+}
+function taskDocSection(T, ro) {
+  if (ro && !T.document_id) return null;
+  return h("div", { class: "stack" }, h("label", {}, "Document joint"),
+    !T.document_id ? docPicker((d) => { T.doc = d; patchOpenTask({ document_id: d.id }); })
+      : T.doc === undefined ? h("p", { class: "small muted" }, "Chargement…")
+      : h("div", { class: "row nowrap" },
+          T.doc ? h("div", { class: "fill" }, docChip(T.doc)) : h("p", { class: "small muted fill" }, "Un document est joint, mais il ne vous est pas partagé ou il n'existe plus."),
+          !ro && h("button", { type: "button", class: "small ghost", onclick: () => { T.doc = undefined; patchOpenTask({ document_id: null }); } }, "Retirer")));
+}
+function taskCommentsSection(T) {
+  return h("div", { class: "stack task-comments" },
+    h("h3", {}, "Commentaires"),
+    T.comments === null ? h("p", { class: "small muted" }, "Chargement…")
+      : T.comments.length ? h("ol", { class: "comments" }, T.comments.map((c) => noteItem(c, null, deleteTaskComment)))
+      : h("p", { class: "small muted" }, "Aucun commentaire pour l'instant."),
+    canAddTask() && h("div", { class: "row nowrap" },
+      h("textarea", { id: "task-comment", class: "plain fill", rows: 2, maxLength: 4000, placeholder: "Écrire un commentaire… (Ctrl+Entrée pour envoyer)", "aria-label": "Commentaire", value: T.draft || "",
+        oninput: (e) => { T.draft = e.target.value; },
+        onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); postTaskComment(); } } }),
+      h("button", { type: "button", class: "small", onclick: postTaskComment }, "Envoyer")));
 }
 
 // ----- Fenêtre de détail d'une tâche -----
@@ -10153,43 +10709,49 @@ function taskDialog() {
   const orig = S.tasks.find((t) => t.id === T.id);
   const close = () => { S.taskEdit = null; render(); };
   const ro = !orig || !canEditTask(orig);
-  const title = h("input", { type: "text", value: T.title, maxLength: 300, required: true });
-  const notes = h("textarea", { class: "task-notes", rows: 5, value: T.notes || "", placeholder: "Détails, liens, étapes…" });
-  const status = h("select", {}, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
+  const more = v17() && T.comments !== undefined;
+  // Chaque champ garde sa saisie dans T : la page peut être reconstruite sans rien perdre
+  const set = (key, get) => ({ oninput: (e) => { T[key] = get ? get(e.target.value) : e.target.value; }, disabled: ro });
+  const title = h("input", { type: "text", id: "task-title", value: T.title, maxLength: 300, required: true, ...set("title") });
+  const notes = h("textarea", { id: "task-notes", class: "task-notes", rows: 4, value: T.notes || "", placeholder: "Détails, liens…", ...set("notes") });
+  const status = h("select", { id: "task-st", ...set("status") }, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
   const people = S.taskPeople || [];
-  const who = h("select", {}, h("option", { value: "" }, "Non attribuée"),
+  const who = h("select", { id: "task-who", ...set("assignee_email", (v) => v || null) }, h("option", { value: "" }, "Non attribuée"),
     people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, taskPersonName(p.email))),
     T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, taskPersonName(T.assignee_email)));
-  const where = h("select", {}, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
-  const due = !S.noV12 && h("input", { type: "date", value: T.due_date || "", "aria-label": "Échéance" });
-  if (ro) [title, notes, status, who, where, due].forEach((x) => { if (x) x.disabled = true; });
+  const where = h("select", { id: "task-where", ...set("in_sprint", (v) => !!v) }, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
+  const due = !S.noV12 && h("input", { type: "date", id: "task-due", value: T.due_date || "", ...set("due_date", (v) => v || null) });
+  const repeat = more && h("select", { id: "task-repeat", ...set("recurrence", (v) => v || null) }, h("option", { value: "" }, "Jamais"),
+    TASK_REPEAT.map(([v, l]) => h("option", { value: v, selected: T.recurrence === v }, l)));
+  const field = (label, input) => input && h("div", { class: "stack" }, h("label", { htmlFor: input.id }, label), input);
   return h("div", { class: "overlay", onclick: close },
-    h("form", { class: "dialog task-dialog stack", role: "dialog", "aria-modal": "true", onclick: (e) => e.stopPropagation(),
+    h("form", { class: "dialog task-dialog stack keep-focus keep-scroll", id: "task-dialog", role: "dialog", "aria-modal": "true", onclick: (e) => e.stopPropagation(),
       onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } },
       onsubmit: (e) => {
         e.preventDefault();
         if (ro) return close();
         S.taskEdit = null;
-        patchTask(orig, { title: title.value.trim() || orig.title, notes: notes.value, status: status.value,
-          assignee_email: who.value || null, in_sprint: !!where.value, ...(due ? { due_date: due.value || null } : {}) });
+        patchTask(orig, { title: T.title.trim() || orig.title, notes: T.notes || "", status: T.status,
+          assignee_email: T.assignee_email || null, in_sprint: !!T.in_sprint, ...(due ? { due_date: T.due_date || null } : {}),
+          ...(repeat ? { recurrence: T.recurrence || null } : {}) });
       } },
       h("div", { class: "row" }, h("span", { class: "task-key" }, taskKey(T)), h("span", { class: "spacer" }),
         h("button", { type: "button", class: "icon", "aria-label": "Fermer", onclick: close }, "✕")),
-      h("label", {}, "Titre"), title,
-      h("label", {}, "Description"), notes,
+      h("label", { htmlFor: "task-title" }, "Titre"), title,
+      h("label", { htmlFor: "task-notes" }, "Description"), notes,
       h("div", { class: "task-fields" },
-        h("div", { class: "stack" }, h("label", {}, "Statut"), status),
-        h("div", { class: "stack" }, h("label", {}, "Attribuée à"), who),
-        h("div", { class: "stack" }, h("label", {}, "Emplacement"), where),
-        due && h("div", { class: "stack" }, h("label", {}, "Échéance"), due)),
-      h("p", { class: "small muted" }, "Créée par " + personName(T.created_by) + " le " + formatDate(T.created_at)),
+        field("Statut", status), field("Attribuée à", who), field("Emplacement", where), field("Échéance", due), field("Se répète", repeat)),
+      more && [taskStepsSection(T, ro), taskDocSection(T, ro)],
+      h("p", { class: "small muted" }, "Créée par " + personName(T.created_by) + " le " + formatDate(T.created_at) + ". ",
+        more && T.meeting_id && h("button", { type: "button", class: "link small", onclick: () => { S.taskEdit = null; openMeetingById(T.meeting_id); } }, "Voir la réunion d'où elle vient")),
       ro && h("p", { class: "info small" }, icon("eye"), "Lecture seule : seules la personne qui a créé cette tâche, celle à qui elle est attribuée, les Travailleurs et les administrateurs peuvent la modifier."),
       ro ? h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "primary", onclick: close }, "Fermer"))
       : h("div", { class: "row" },
         h("button", { type: "button", class: "danger", onclick: () => orig && deleteTask(orig) }, icon("trash"), "Supprimer"),
         h("span", { class: "spacer" }),
         h("button", { type: "button", class: "ghost", onclick: close }, "Annuler"),
-        h("button", { class: "primary" }, "Enregistrer"))));
+        h("button", { class: "primary" }, "Enregistrer")),
+      more && taskCommentsSection(T)));
 }
 // ====================================================================
 // Visite guidée : met en lumière une zone de la page après l'autre,
@@ -10609,16 +11171,20 @@ function showApproveList() {
 }
 
 // ====================================================================
-// Calendrier : échéances des documents et des tâches, fin du sprint
+// Calendrier : échéances des documents et des tâches, réunions, écoles, fin du sprint
 // ====================================================================
 async function loadCalendar() {
-  const [d, t, s] = await Promise.all([
+  const none = { data: [] };
+  const [d, t, s, m, e] = await Promise.all([
     S.sb.from("documents").select("*").not("due_date", "is", null).order("due_date").limit(1000),
     S.sb.from("tasks").select("*").is("archived_at", null).not("due_date", "is", null).limit(1000),
     S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
+    v17() ? S.sb.from("meetings").select("*").order("starts_at", { ascending: false }).limit(500) : none,
+    canSeeSchools() ? S.sb.from("schools").select("*").or("next_follow_up.not.is.null,intervention_date.not.is.null").limit(1000) : none,
   ]);
   if (d.error) S.error = d.error.message;
-  S.cal = { docs: d.error ? [] : d.data || [], tasks: t.error ? [] : t.data || [], sprint: s.error ? null : s.data };
+  S.cal = { docs: d.error ? [] : d.data || [], tasks: t.error ? [] : t.data || [], sprint: s.error ? null : s.data,
+    meetings: m.error ? [] : m.data || [], schools: e.error ? [] : e.data || [] };
 }
 // Tous les éléments datés, sous une même forme
 function calItems() {
@@ -10627,26 +11193,37 @@ function calItems() {
     mine: d.uploaded_by_email === S.me.email || d.reviewer_email === S.me.email || (S.toApprove || []).some((x) => x.id === d.id) });
   for (const t of C.tasks) out.push({ date: t.due_date, kind: "task", done: t.status === "termine", label: taskKey(t) + " · " + t.title, item: t,
     mine: t.assignee_email === S.me.email });
+  for (const m of C.meetings || []) out.push({ date: meetingDay(m), kind: "meeting", done: m.status === "terminee", label: hourFr(m.starts_at) + " · " + m.title, item: m, mine: meetingMine(m) });
+  for (const s of C.schools || []) {
+    const mine = s.owner_email === S.me.email;
+    if (s.next_follow_up && !schoolClosed(s)) out.push({ date: s.next_follow_up, kind: "school", done: false, label: "Relancer " + s.name, item: s, mine });
+    if (s.intervention_date && s.status !== "sans_suite") out.push({ date: s.intervention_date, kind: "visit", done: s.status === "faite", label: "Intervention : " + s.name, item: s, mine });
+  }
   if (C.sprint && C.sprint.started_at && C.sprint.end_date) out.push({ date: C.sprint.end_date, kind: "sprint", done: false, label: "Fin de « " + C.sprint.name + " »", mine: true });
   return S.calMine ? out.filter((x) => x.mine) : out;
 }
+// Une réunion, une intervention ou la fin d'un sprint a lieu à sa date : elle n'est jamais « en retard »
+const calEvent = (x) => ["sprint", "meeting", "visit"].includes(x.kind);
+const calIcon = (x) => ({ task: "check", meeting: "users", school: "school", visit: "school" }[x.kind] || "clock");
 function openCalItem(x) {
+  if (x.kind === "meeting") return openMeetingById(x.item.id);
+  if (x.kind === "school" || x.kind === "visit") return openSchoolById(x.item.id);
   if (x.kind === "doc") return openDetails(x.item, "meta");
   S.view = "tasks"; S.tasks = null; S.taskFilter = x.kind === "task" ? taskKey(x.item) : ""; S.taskEdit = null;
   syncHash(true); render();
 }
 function calChip(x, withDate) {
-  const late = !x.done && x.kind !== "sprint" && daysUntil(x.date) < 0;
+  const late = !x.done && !calEvent(x) && daysUntil(x.date) < 0;
   return h("button", { class: "cal-chip cal-" + x.kind + (x.done ? " done" : "") + (late ? " late" : ""), title: x.label + " · " + formatDate(x.date),
     onclick: () => openCalItem(x) },
     x.kind === "doc" ? h("span", { class: "cal-dot", style: "background:" + fileKind(x.item.name).color })
-      : h("span", { class: "cal-ic" }, icon(x.kind === "task" ? "check" : "clock")),
+      : h("span", { class: "cal-ic" }, icon(calIcon(x))),
     h("span", { class: "cal-label" }, x.label),
     withDate && h("small", { class: "muted" }, shortDate(x.date)));
 }
 function calendarView() {
   if (S.cal == null) {
-    if (!S.calLoading) { S.calLoading = true; loadCalendar().catch((e) => { S.error = e.message; S.cal = { docs: [], tasks: [], sprint: null }; }).finally(() => { S.calLoading = false; render(); }); }
+    if (!S.calLoading) { S.calLoading = true; loadCalendar().catch((e) => { S.error = e.message; S.cal = { docs: [], tasks: [], sprint: null, meetings: [], schools: [] }; }).finally(() => { S.calLoading = false; render(); }); }
     return h("main", { class: "page" }, planHead(), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
   }
   const now = new Date();
@@ -10665,12 +11242,12 @@ function calendarView() {
   const move = (n) => { S.calMonth = new Date(m.getFullYear(), m.getMonth() + n, 1); render(); };
   const title = m.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 
-  const open = items.filter((x) => !x.done && x.kind !== "sprint");
+  const open = items.filter((x) => !x.done && !calEvent(x));
   const late = open.filter((x) => daysUntil(x.date) < 0).sort((a, b) => a.date.localeCompare(b.date));
   const soon = items.filter((x) => !x.done && daysUntil(x.date) >= 0 && daysUntil(x.date) <= 7).sort((a, b) => a.date.localeCompare(b.date));
 
   return h("main", { class: "page calendar" },
-    planHead("Les échéances des documents et des tâches, et la fin du sprint. Pour dater un document : bouton Détails › Statut. Pour une tâche : ouvrez-la dans Tâches.",
+    planHead("Les échéances des documents et des tâches, les réunions" + (canSeeSchools() ? ", les écoles" : "") + " et la fin du sprint. Pour dater un document : bouton Détails › Statut. Pour une tâche : ouvrez-la dans Tâches.",
       h("button", { class: "chip-toggle" + (S.calMine ? " on" : ""), "aria-pressed": String(!!S.calMine), onclick: () => { S.calMine = !S.calMine; render(); } }, "Seulement ce qui me concerne"),
       h("button", { class: "small", title: "Fichier .ics à ouvrir dans Outlook, Google Agenda ou Apple Calendrier", onclick: exportCalendar }, icon("download"), "Exporter (.ics)"),
       h("button", { class: "ghost small", onclick: () => { S.cal = null; render(); } }, "Actualiser")),
@@ -10776,15 +11353,20 @@ function buildIcs(items) {
     "X-WR-CALNAME:Les Curieuses · échéances"];
   for (const x of items) {
     const id = x.kind === "sprint" ? "sprint-" + x.date : x.item.id;
-    const what = x.kind === "doc" ? "Document" : x.kind === "task" ? "Tâche" : "Sprint";
-    const link = x.kind === "doc" ? itemLink(x.item.folder_id, x.item.id) : baseLink() + "#vue=taches";
+    const what = { doc: "Document", task: "Tâche", meeting: "Réunion", school: "École", visit: "École" }[x.kind] || "Sprint";
+    const link = x.kind === "doc" ? itemLink(x.item.folder_id, x.item.id) : baseLink() + "#vue=" + ({ meeting: "reunions", school: "ecoles", visit: "ecoles" }[x.kind] || "taches");
     const desc = what + (x.kind === "doc" && x.item.folder_id && folderById(x.item.folder_id) ? " · " + folderPath(x.item.folder_id) : "") +
       (x.kind === "task" && x.item.assignee_email ? " · attribuée à " + personName(x.item.assignee_email) : "") + (x.done ? " · terminé" : "");
+    // Une réunion a une heure et un lieu ; le reste occupe la journée
+    const utc = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const start = x.kind === "meeting" && new Date(x.item.starts_at);
     lines.push("BEGIN:VEVENT", "UID:" + id + "-" + x.kind + "@les-curieuses", "DTSTAMP:" + stamp,
-      "DTSTART;VALUE=DATE:" + day(x.date), "DTEND;VALUE=DATE:" + next(x.date),
-      "SUMMARY:" + icsText((x.kind === "sprint" ? "" : what + " : ") + x.label), "DESCRIPTION:" + icsText(desc));
+      ...(start ? ["DTSTART:" + utc(start), "DTEND:" + utc(new Date(+start + x.item.duration_min * 6e4))]
+        : ["DTSTART;VALUE=DATE:" + day(x.date), "DTEND;VALUE=DATE:" + next(x.date)]),
+      "SUMMARY:" + icsText(start ? x.item.title : (["sprint", "school", "visit"].includes(x.kind) ? "" : what + " : ") + x.label), "DESCRIPTION:" + icsText(desc));
+    if (start && x.item.location) lines.push("LOCATION:" + icsText(x.item.location));
     if (/^https?:/.test(link)) lines.push("URL:" + link);
-    lines.push("TRANSP:TRANSPARENT", "END:VEVENT");
+    lines.push("TRANSP:" + (start ? "OPAQUE" : "TRANSPARENT"), "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
   return lines.map(icsFold).join("\r\n") + "\r\n";
@@ -11098,11 +11680,14 @@ async function renderPublicShare(t) {
 async function loadWeek() {
   const sb = S.sb, me = S.me.email, none = Promise.resolve({ data: [] });
   const in7 = ymd(new Date(Date.now() + 7 * 864e5));
-  const [t, rv, dd, wt] = await Promise.all([
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const [t, rv, dd, wt, mt, sc] = await Promise.all([
     sb.from("tasks").select("*").is("archived_at", null).eq("assignee_email", me).neq("status", "termine").order("position"),
     v9() ? sb.from("documents").select("*").eq("status", "a_relire").eq("reviewer_email", me) : none,
     v12() ? sb.from("documents").select("*").not("due_date", "is", null).lte("due_date", in7).or("uploaded_by_email.eq." + me + ",reviewer_email.eq." + me) : none,
     v12() ? sb.from("document_approvals").select("document_id, approver_email, created_at").eq("requested_by", me).is("decision", null) : none,
+    v17() ? sb.from("meetings").select("*").gte("starts_at", monday.toISOString()).contains("participants", [me]).order("starts_at").limit(20) : none,
+    canSeeSchools() ? sb.from("schools").select("*").eq("owner_email", me).not("next_follow_up", "is", null).lte("next_follow_up", in7) : none,
   ]);
   const ok = (r) => r && !r.error ? r.data || [] : [];
   const waitRows = ok(wt);
@@ -11110,15 +11695,20 @@ async function loadWeek() {
   const wd = ids.length ? await sb.from("documents").select("id, name, folder_id, status, due_date, created_at").in("id", ids) : { data: [] };
   const due = ok(dd).filter((d) => !docDone(d));
   for (const d of S.toApprove || []) if (d.due_date && daysUntil(d.due_date) <= 7 && !due.some((x) => x.id === d.id)) due.push(d);
-  S.week = { tasks: ok(t), review: ok(rv), due,
+  S.week = { tasks: ok(t), review: ok(rv), due, meetings: ok(mt), schools: ok(sc).filter((s) => !schoolClosed(s)),
     waiting: ok(wd).map((d) => ({ doc: d, who: waitRows.filter((w) => w.document_id === d.id).map((w) => w.approver_email) })) };
 }
+const weekName = (x) => (x.kind === "doc" || x.kind === "school" ? x.item.name : x.item.title);
 function weekItem(x) {
   const late = x.date && daysUntil(x.date) < 0;
   if (x.kind === "task") return h("button", { class: "week-item" + (late ? " late" : ""), onclick: () => openCalItem({ kind: "task", item: x.item }) },
     h("span", { class: "week-ic task" }, icon("check")),
     h("span", { class: "grow" }, h("strong", {}, x.item.title), h("small", { class: "muted" }, taskKey(x.item) + " · " + taskStatusLabel[x.item.status] + (x.item.in_sprint ? " · sprint" : ""))),
     x.date && dueBadge(x.date, false));
+  if (x.kind === "meeting" || x.kind === "school") return h("button", { class: "week-item" + (late ? " late" : ""), onclick: () => openCalItem(x) },
+    h("span", { class: "week-ic task" }, icon(calIcon(x))),
+    h("span", { class: "grow" }, h("strong", {}, weekName(x)), h("small", { class: "muted" }, x.kind === "meeting" ? "Réunion à " + hourFr(x.item.starts_at) + (x.item.location ? " · " + x.item.location : "") : "École à relancer")),
+    x.kind === "meeting" ? h("span", { class: "badge due" }, icon("calendar"), shortDate(x.date)) : dueBadge(x.date, false));
   const kind = fileKind(x.item.name);
   return h("button", { class: "week-item" + (late ? " late" : ""), onclick: () => openDetails(x.item, "meta") },
     h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
@@ -11127,28 +11717,29 @@ function weekItem(x) {
 }
 // En-tête commun aux deux sous-onglets de Planning
 function planHead(text, ...actions) {
-  const views = planViews(), toApprove = (S.toApprove || []).length;
+  const views = planViews(), waiting = (S.toApprove || []).length + (S.toRead || []).length;
   return h("div", { class: "mem-head" },
     h("div", {},
       h("div", { class: "plan-title" }, h("h1", {}, "Planning"),
         views.length > 1 && h("nav", { class: "seg", "aria-label": "Planning" }, views.map((v) =>
           h("button", { class: S.view === v.id ? "on" : "", "aria-current": S.view === v.id ? "page" : null, onclick: () => S.view !== v.id && setView(v.id) },
-            v.label, v.id === "week" && toApprove > 0 && h("span", { class: "plan-n", title: plural(toApprove, "document") + " à valider" }, toApprove))))),
+            v.label, v.id === "week" && waiting > 0 && h("span", { class: "plan-n", title: plural(waiting, "document") + " à valider ou à lire" }, waiting))))),
       text && h("p", { class: "muted" }, text)),
     actions.length > 0 && h("span", { class: "spacer" }), actions);
 }
 function weekView() {
   if (S.week == null) {
-    if (!S.weekLoading) { S.weekLoading = true; loadWeek().catch((e) => { S.error = e.message; S.week = { tasks: [], review: [], due: [], waiting: [] }; }).finally(() => { S.weekLoading = false; render(); }); }
+    if (!S.weekLoading) { S.weekLoading = true; loadWeek().catch((e) => { S.error = e.message; S.week = { tasks: [], review: [], due: [], waiting: [], meetings: [], schools: [] }; }).finally(() => { S.weekLoading = false; render(); }); }
     return h("main", { class: "page" }, planHead(), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
   }
   const W = S.week, now = new Date();
-  const toApprove = S.toApprove || [], mentions = S.mentions || [];
-  const items = [...W.tasks.map((t) => ({ kind: "task", item: t, date: t.due_date || null })), ...W.due.map((d) => ({ kind: "doc", item: d, date: d.due_date }))];
+  const toApprove = S.toApprove || [], toRead = S.toRead || [], mentions = S.mentions || [];
+  const items = [...W.tasks.map((t) => ({ kind: "task", item: t, date: t.due_date || null })), ...W.due.map((d) => ({ kind: "doc", item: d, date: d.due_date })),
+    ...(W.meetings || []).map((m) => ({ kind: "meeting", item: m, date: meetingDay(m) })), ...(W.schools || []).map((s) => ({ kind: "school", item: s, date: s.next_follow_up }))];
   const dated = items.filter((x) => x.date).sort((a, b) => a.date.localeCompare(b.date));
   const days = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + i));
   const lastDay = ymd(days[6]), today = ymd(now);
-  const late = dated.filter((x) => daysUntil(x.date) < 0);
+  const late = dated.filter((x) => x.kind !== "meeting" && daysUntil(x.date) < 0);
 
   // Une phrase résume la semaine ; ce qui est à zéro n'est pas cité
   const first = days[0], end = days[6];
@@ -11158,6 +11749,7 @@ function weekView() {
     W.tasks.length && plural(W.tasks.length, "tâche") + (W.tasks.length > 1 ? " ouvertes" : " ouverte"),
     late.length && late.length + " en retard",
     toApprove.length && plural(toApprove.length, "document") + " à valider",
+    toRead.length && plural(toRead.length, "document") + " à lire",
     W.review.length && plural(W.review.length, "document") + " à relire"].filter(Boolean);
 
   // La semaine, jour par jour
@@ -11166,10 +11758,10 @@ function weekView() {
     return h("li", { class: "wk-day" + (isToday ? " today" : key < today ? " past" : "") + (list.length ? "" : " no-item"), "aria-current": isToday ? "date" : null },
       h("div", { class: "wk-date" }, h("span", {}, isToday ? "Aujourd'hui" : day.toLocaleDateString("fr-FR", { weekday: "long" })), h("strong", {}, day.getDate())),
       list.map((x) => {
-        const isTask = x.kind === "task", name = isTask ? x.item.title : x.item.name;
-        return h("button", { class: "wk-item" + (key < today ? " late" : ""), title: name,
-          onclick: () => (isTask ? openCalItem({ kind: "task", item: x.item }) : openDetails(x.item, "meta")) },
-          h("span", { class: "wk-dot", style: "background:" + (isTask ? "var(--violet-2)" : fileKind(x.item.name).color) }), h("span", {}, name));
+        const isDoc = x.kind === "doc", name = (x.kind === "meeting" ? hourFr(x.item.starts_at) + " " : x.kind === "school" ? "Relancer " : "") + weekName(x);
+        return h("button", { class: "wk-item" + (key < today && x.kind !== "meeting" ? " late" : ""), title: name,
+          onclick: () => (isDoc ? openDetails(x.item, "meta") : openCalItem(x)) },
+          h("span", { class: "wk-dot", style: "background:" + (isDoc ? fileKind(x.item.name).color : x.kind === "task" ? "var(--violet-2)" : "var(--gold)") }), h("span", {}, name));
       }));
   };
 
@@ -11182,6 +11774,7 @@ function weekView() {
     block("Sans date", items.filter((x) => !x.date).sort((a, b) => (b.item.in_sprint ? 1 : 0) - (a.item.in_sprint ? 1 : 0)), weekItem)].filter(Boolean);
   const right = [
     block("À valider par vous", toApprove, (d) => docChip(d, d.due_date ? "Pour le " + formatDate(d.due_date) : "Validation demandée", () => openDetails(d, "validation"))),
+    block("À lire par vous", toRead, (d) => docChip(d, "Lecture à confirmer", () => openDetails(d, "read"))),
     block("À relire par vous", W.review, (d) => docChip(d, "Relecture demandée", () => openDetails(d, "meta"))),
     block("On vous a mentionné", mentions, (c) => h("button", { class: "home-doc", onclick: () => openDetailsById(c.document_id, "comments") }, avatar(c.author_email),
       h("span", { class: "home-doc-text" }, h("strong", {}, personName(c.author_email, c.author_name)), h("small", {}, "« " + c.body.slice(0, 80) + (c.body.length > 80 ? "…" : "") + " »")))),
@@ -11195,7 +11788,7 @@ function weekView() {
     h("ol", { class: "wk-strip" }, days.map(dayCell)),
     nothing && h("div", { class: "wk-free" },
       h("div", {}, h("h2", {}, "Rien ne vous attend cette semaine"),
-        h("p", { class: "muted" }, "Les tâches qu'on vous confie, les documents à valider ou à relire et les mentions s'afficheront ici.")),
+        h("p", { class: "muted" }, "Vos tâches, vos réunions, les documents à valider, à lire ou à relire et les mentions s'afficheront ici.")),
       h("div", { class: "row" },
         h("button", { class: "primary", onclick: () => setView("tasks") }, "Voir les tâches de l'équipe"),
         v12() && h("button", { class: "ghost", onclick: () => setView("calendar") }, "Ouvrir le calendrier"))),
@@ -11617,6 +12210,669 @@ function pcCompareDialog() {
       h("div", { class: "row pc-foot" }, h("span", { class: "grow" }),
         h("button", { class: "ghost", onclick: pickPcFolder }, "Analyser un autre dossier"),
         h("button", { class: "primary", onclick: closePcCompare }, "Fermer"))));
+}
+// ====================================================================
+// Base v17 : éléments communs (chargement, choix d'un document) et « Lu et compris »
+// ====================================================================
+function v17() { return v12() && !S.noV17; }
+function canSeeSchools() { return v17() && !!S.schoolsAccess; }
+function canEditSchools() { return canSeeSchools() && taskLevel() !== "lecture"; }
+
+// Chargé avec le reste des données (voir loadData)
+async function loadV17() {
+  const probe = await S.sb.rpc("supports_v17");
+  S.noV17 = !!probe.error;
+  if (S.noV17) { S.toRead = []; S.schoolsAccess = false; return; }
+  const [reads, access] = await Promise.all([
+    S.sb.from("document_reads").select("document_id").eq("reader_email", S.me.email).is("read_at", null),
+    S.sb.rpc("can_see_schools"),
+  ]);
+  S.schoolsAccess = !access.error && access.data === true;
+  const ids = [...new Set((reads.data || []).map((x) => x.document_id))];
+  const docs = ids.length ? await S.sb.from("documents").select("*").in("id", ids) : { data: [] };
+  S.toRead = docs.error ? [] : docs.data || [];
+}
+
+// ----- Choisir un document : la liste se remplit pendant la saisie, sans reconstruire la page -----
+function docPicker(onPick) {
+  const list = h("div", { class: "pick-list" });
+  let timer = null, last = 0;
+  const search = async (q) => {
+    const turn = ++last;
+    if (q.length < 2) return list.replaceChildren();
+    // % et _ ont un sens particulier dans la recherche : on les cherche tels quels
+    const r = await S.sb.from("documents").select("*").ilike("name", "%" + q.replace(/[\\%_]/g, "\\$&") + "%").order("name").limit(8);
+    if (turn !== last) return; // une saisie plus récente est en cours
+    const docs = r.error ? [] : r.data || [];
+    list.replaceChildren(...(docs.length ? docs.map((d) => { const b = docChip(d, null, () => onPick(d)); b.type = "button"; b.title = "Joindre « " + d.name + " »"; return b; })
+      : [h("p", { class: "small muted" }, r.error ? "Recherche impossible pour l'instant." : "Aucun document trouvé.")]));
+  };
+  return h("div", { class: "pick" },
+    h("input", { type: "search", placeholder: "Chercher un document à joindre…", "aria-label": "Chercher un document à joindre", autocomplete: "off",
+      oninput: (e) => { clearTimeout(timer); const q = e.target.value.trim(); timer = setTimeout(() => search(q), 250); },
+      onkeydown: (e) => { if (e.key === "Enter") e.preventDefault(); } }), list);
+}
+
+// ====================================================================
+// « Lu et compris » : onglet Lecture de la fiche d'un document
+// ====================================================================
+async function loadReads(docId) {
+  if (!v17()) return [];
+  const r = await S.sb.from("document_reads").select("*").eq("document_id", docId).order("created_at");
+  return r.error ? [] : r.data || [];
+}
+async function readCall(promise, okMsg) {
+  const D = S.details, r = await promise;
+  if (r.error) {
+    S.error = /row-level security/i.test(r.error.message) ? "Action refusée : vous n'avez pas le droit de le faire sur ce document." : r.error.message;
+    updateToasts();
+    return false;
+  }
+  D.reads = await loadReads(D.doc.id);
+  const pending = D.reads.some((x) => x.reader_email === S.me.email && !x.read_at);
+  S.toRead = (S.toRead || []).filter((x) => x.id !== D.doc.id).concat(pending ? [D.doc] : []);
+  S.notice = okMsg;
+  render();
+  return true;
+}
+function requestReads() {
+  const D = S.details, emails = [...(D.readDraft || [])];
+  if (!emails.length) return;
+  D.readDraft = new Set();
+  return readCall(S.sb.from("document_reads").insert(emails.map((e) => ({ document_id: D.doc.id, reader_email: e }))),
+    "Lecture demandée à " + emails.map((e) => personName(e)).join(", ") + ".");
+}
+function confirmRead(x) {
+  return readCall(S.sb.from("document_reads").update({ read_at: new Date().toISOString() }).eq("id", x.id), "C'est noté : vous avez lu et compris ce document.");
+}
+// Nouvelle version d'un document : on repart de zéro avec les mêmes personnes
+async function askReadsAgain() {
+  const D = S.details, emails = D.reads.map((x) => x.reader_email);
+  if (!await ask({ title: "Redemander la lecture ?", okLabel: "Redemander",
+    message: "Utile après une nouvelle version. Les confirmations déjà données seront effacées et " + plural(emails.length, "personne") + " devr" + (emails.length > 1 ? "ont" : "a") + " confirmer à nouveau." })) return;
+  const still = emails.filter((e) => e === S.me.email || (D.people || []).some((p) => p.email === e)); // celles qui voient encore le document
+  const del = await S.sb.from("document_reads").delete().eq("document_id", D.doc.id);
+  if (del.error) { S.error = del.error.message; return updateToasts(); }
+  await readCall(still.length ? S.sb.from("document_reads").insert(still.map((e) => ({ document_id: D.doc.id, reader_email: e }))) : { data: [] }, "Nouvelle demande de lecture enregistrée.");
+}
+async function removeRead(x) {
+  if (!await ask({ title: "Retirer cette demande ?", okLabel: "Retirer", danger: true,
+    message: personName(x.reader_email) + (x.read_at ? " a confirmé la lecture : cette trace sera effacée." : " n'aura plus à confirmer.") })) return;
+  readCall(S.sb.from("document_reads").delete().eq("id", x.id), "Demande retirée.");
+}
+function readPane(d, canEdit) {
+  const D = S.details, list = D.reads;
+  if (list == null) return h("div", { class: "det-pane" }, h("p", { class: "muted small" }, "Chargement…"));
+  D.readDraft ??= new Set();
+  const mine = list.find((x) => x.reader_email === S.me.email && !x.read_at);
+  const done = list.filter((x) => x.read_at).length, full = done === list.length;
+  const asked = new Set(list.map((x) => x.reader_email));
+  const people = (D.people || []).filter((p) => !asked.has(p.email));
+  const all = people.length > 0 && people.every((p) => D.readDraft.has(p.email));
+  const chip = (on, label, onclick) => h("button", { type: "button", class: "chip-toggle" + (on ? " on" : ""), "aria-pressed": String(on), onclick }, label);
+  return h("div", { class: "det-pane stack" },
+    !list.length && h("p", { class: "small muted" }, canEdit
+      ? "Pour une charte, des consignes ou une fiche d'intervention : demandez à l'équipe de confirmer la lecture, et voyez qui ne l'a pas encore fait."
+      : "Les demandes de lecture sont envoyées par celles et ceux qui peuvent modifier ce document."),
+    list.length > 0 && h("p", { class: "info small appr-sum" + (full ? " ok" : "") }, icon(full ? "check" : "book"),
+      h("span", {}, full ? "Tout le monde a lu ce document." : done + " sur " + list.length + (done > 1 ? " ont" : " a") + " confirmé la lecture.")),
+    mine && h("div", { class: "appr-me stack" },
+      h("strong", {}, "On vous demande de lire ce document"),
+      h("span", { class: "small muted" }, "Demandé par " + personName(mine.requested_by) + " le " + formatDate(mine.created_at) + "."),
+      h("div", { class: "row" },
+        h("button", { class: "small", onclick: () => { closeDetails(); openPreview(d, [d]); } }, icon("eye"), "Lire le document"), h("span", { class: "spacer" }),
+        h("button", { class: "small primary", onclick: () => confirmRead(mine) }, icon("check"), "J'ai lu et compris"))),
+    list.length > 0 && h("ul", { class: "appr-list" }, [...list].sort((a, b) => (a.read_at ? 1 : 0) - (b.read_at ? 1 : 0)).map((x) =>
+      h("li", { class: "appr" }, avatar(x.reader_email),
+        h("div", { class: "grow" },
+          h("div", { class: "row" }, h("strong", {}, personName(x.reader_email)), h("span", { class: "badge st " + (x.read_at ? "st-ok" : "st-review") }, x.read_at ? "Lu" : "Pas encore lu")),
+          h("div", { class: "small muted" }, x.read_at ? "Lu le " + formatDate(x.read_at) : "Demandé le " + formatDate(x.created_at))),
+        canEdit && h("button", { class: "icon danger", title: "Retirer la demande", "aria-label": "Retirer la demande à " + personName(x.reader_email), onclick: () => removeRead(x) }, icon("trash"))))),
+    canEdit && done > 0 && h("div", {}, h("button", { class: "small ghost", onclick: askReadsAgain }, icon("restore"), "Redemander à tout le monde")),
+    canEdit && [
+      h("h3", {}, list.length ? "Ajouter des personnes" : "Demander une lecture"),
+      !people.length
+        ? h("p", { class: "small muted" }, D.people === null ? "Chargement des personnes…" : "Toutes les personnes qui voient ce document sont déjà sollicitées.")
+        : [h("div", { class: "mention-row" },
+            chip(all, "Tout le monde", () => { D.readDraft = new Set(all ? [] : people.map((p) => p.email)); render(); }),
+            people.map((p) => chip(D.readDraft.has(p.email), personName(p.email, p.name), () => { D.readDraft.has(p.email) ? D.readDraft.delete(p.email) : D.readDraft.add(p.email); render(); }))),
+          h("div", { class: "row" }, h("span", { class: "spacer" }),
+            h("button", { class: "small primary", disabled: !D.readDraft.size, onclick: requestReads }, icon("book"),
+              D.readDraft.size ? "Demander à " + plural(D.readDraft.size, "personne") : "Demander la lecture"))]]);
+}
+// ====================================================================
+// Réunions (base v17), sous-onglet de Planning
+//   Préparer : date, personnes, ordre du jour. Pendant : notes, décisions, actions.
+//   Clore : chaque action devient une tâche, et le compte rendu Word est rangé dans un dossier.
+// ====================================================================
+const MEETING_LEN = [[30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "4 h"], [480, "La journée"]];
+const CR_FOLDER_KEY = "depot-documents-dossier-comptes-rendus";
+const hourFr = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const meetingDay = (m) => ymd(new Date(m.starts_at));
+const meetingMine = (m) => (m.participants || []).includes(S.me.email) || m.created_by === S.me.email;
+function canEditMeeting(m) { return !m.id || taskLevel() === "tout" || (taskLevel() === "siennes" && m.created_by === S.me.email); }
+
+async function loadMeetings() {
+  const [m, p] = await Promise.all([
+    S.sb.from("meetings").select("*").order("starts_at", { ascending: false }).limit(500),
+    S.taskPeople && S.taskPeople.length ? { data: S.taskPeople } : S.sb.rpc("task_people"),
+  ]);
+  if (m.error) S.error = m.error.message;
+  S.meetings = m.error ? [] : m.data || [];
+  if (!p.error) S.taskPeople = p.data || [];
+}
+// Copie de travail : la fiche se modifie sans toucher à la liste avant « Enregistrer »
+function meetingDraft(m) {
+  const d = new Date(m.starts_at);
+  return { ...m, participants: [...(m.participants || [])], decisions: [...(m.decisions || [])], actions: (m.actions || []).map((a) => ({ ...a })),
+    date: ymd(d), time: pad2(d.getHours()) + ":" + pad2(d.getMinutes()), dirty: false };
+}
+function newMeeting() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0);
+  S.meeting = meetingDraft({ id: null, title: "", starts_at: d.toISOString(), duration_min: 60, location: "", participants: [S.me.email], guests: "", agenda: "", notes: "",
+    decisions: [], actions: [], status: "prevue", document_id: null, created_by: S.me.email });
+  render();
+  const t = document.getElementById("mt-title"); if (t) t.focus();
+}
+function openMeeting(m) { S.meeting = meetingDraft(m); render(); }
+async function openMeetingById(id) {
+  const r = await S.sb.from("meetings").select("*").eq("id", id).maybeSingle();
+  if (r.error || !r.data) { S.error = "Cette réunion n'existe plus."; return updateToasts(); }
+  if (S.view !== "meetings") setView("meetings");
+  openMeeting(r.data);
+}
+async function closeMeeting() {
+  const M = S.meeting;
+  if (!M || M.saving) return;
+  if (M.dirty && !await ask({ title: "Fermer sans enregistrer ?", message: "Vos dernières modifications de cette réunion seront perdues.", okLabel: "Fermer sans enregistrer", danger: true })) return;
+  S.meeting = null; render();
+}
+
+// Renvoie la réunion enregistrée, ou null (le message d'erreur est affiché)
+async function saveMeeting(M) {
+  const fail = (t) => { S.error = t; updateToasts(); return null; };
+  if (!M.title.trim()) return fail("Donnez un titre à la réunion.");
+  const start = new Date(M.date + "T" + (M.time || "00:00"));
+  if (!M.date || isNaN(start)) return fail("Choisissez la date et l'heure de la réunion.");
+  const row = { title: M.title.trim(), starts_at: start.toISOString(), duration_min: +M.duration_min, location: M.location.trim(), participants: M.participants, guests: M.guests.trim(),
+    agenda: M.agenda, notes: M.notes, decisions: M.decisions.map((x) => x.trim()).filter(Boolean),
+    actions: M.actions.filter((a) => a.title.trim()).map((a) => ({ ...a, title: a.title.trim() })) };
+  // La date de modification évite d'écraser ce qu'une autre personne vient d'enregistrer
+  const r = M.id ? await S.sb.from("meetings").update(row).eq("id", M.id).eq("updated_at", M.updated_at).select("*")
+    : await S.sb.from("meetings").insert(row).select("*");
+  if (r.error) return fail("Réunion non enregistrée : " + (/row-level security/i.test(r.error.message) ? "vous n'avez pas le droit de la modifier." : r.error.message));
+  if (!r.data || !r.data.length) return fail("Quelqu'un d'autre a modifié cette réunion entre-temps. Copiez vos ajouts, fermez la fiche, puis rouvrez-la.");
+  return r.data[0];
+}
+async function submitMeeting() {
+  const M = S.meeting;
+  if (M.saving) return;
+  M.saving = true; render();
+  let saved = null;
+  try { saved = await saveMeeting(M); } catch (e) { S.error = "Réunion non enregistrée : " + (e.message || e); }
+  M.saving = false;
+  if (!saved) return render();
+  if (S.meeting === M) S.meeting = null;
+  S.notice = "Réunion enregistrée.";
+  await loadMeetings(); render();
+}
+async function deleteMeeting(M) {
+  if (!await ask({ title: "Supprimer cette réunion ?", message: "« " + M.title + " », ses notes et ses décisions seront effacées. Les tâches et le compte rendu déjà créés sont conservés.", okLabel: "Supprimer", danger: true })) return;
+  const r = await S.sb.from("meetings").delete().eq("id", M.id);
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.meeting = null; S.notice = "Réunion supprimée.";
+  await loadMeetings(); render();
+}
+
+// ----- Compte rendu -----
+function meetingReport(m) {
+  const lines = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
+  const list = (items, tag) => h(tag || "ul", {}, items.map((x) => h("li", {}, x)));
+  const info = (label, value) => value && h("p", {}, h("strong", {}, label + " : "), value);
+  const d = new Date(m.starts_at), end = new Date(+d + m.duration_min * 6e4);
+  const who = [...(m.participants || []).map((e) => taskPersonName(e)), ...lines(m.guests)];
+  const agenda = lines(m.agenda), notes = lines(m.notes), decisions = m.decisions || [], actions = m.actions || [];
+  return h("div", { class: "tpl-render" },
+    h("h1", {}, m.title),
+    info("Date", d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", de " + hourFr(d) + " à " + hourFr(end)),
+    info("Lieu", m.location),
+    who.length > 0 && [h("h2", {}, "Participant·es"), list(who)],
+    agenda.length > 0 && [h("h2", {}, "Ordre du jour"), list(agenda, "ol")],
+    notes.length > 0 && [h("h2", {}, "Échanges"), notes.map((x) => h("p", {}, x))],
+    decisions.length > 0 && [h("h2", {}, "Décisions"), list(decisions)],
+    actions.length > 0 && [h("h2", {}, "Actions"), h("table", {},
+      h("tr", {}, ["Action", "Responsable", "Échéance"].map((x) => h("th", {}, x))),
+      actions.map((a) => h("tr", {}, h("td", {}, a.title), h("td", {}, a.who ? taskPersonName(a.who) : "À définir"), h("td", {}, a.due ? formatDate(a.due) : ""))))]);
+}
+async function meetingFile(m) {
+  const box = meetingReport(m);
+  const name = "Compte rendu " + meetingDay(m) + " " + m.title.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) + ".docx";
+  document.body.append(box);
+  let blob;
+  try { blob = await htmlToDocx(box); } finally { box.remove(); }
+  return new File([blob], name, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
+// Chaque étape est enregistrée : en cas de coupure, relancer reprend sans créer de doublon
+// (une tâche porte l'identifiant de son action ; un compte rendu déjà envoyé est remplacé).
+async function finishMeeting(folderId) {
+  const M = S.meeting;
+  if (M.saving) return;
+  M.saving = true;
+  S.error = S.notice = null; S.busy = "Enregistrement de la réunion…"; render();
+  let step = false;
+  try {
+    let m = await saveMeeting(M);
+    if (!m) return;
+    step = true;
+    Object.assign(M, meetingDraft(m));
+    const fresh = m.actions.filter((a) => !a.task);
+    if (fresh.length) {
+      S.busy = "Création des tâches…"; updateToasts();
+      check(await S.sb.from("tasks").upsert(fresh.map((a) => ({ id: a.id, title: a.title, assignee_email: a.who || null, due_date: a.due || null, meeting_id: m.id,
+        notes: "Décidée en réunion : " + m.title + ", le " + formatDate(m.starts_at) + "." })), { onConflict: "id", ignoreDuplicates: true }));
+      m = check(await S.sb.from("meetings").update({ actions: m.actions.map((a) => ({ ...a, task: true })) }).eq("id", m.id).select("*").single());
+      Object.assign(M, meetingDraft(m));
+      S.tasks = null;
+    }
+    S.busy = "Rédaction du compte rendu…"; updateToasts();
+    const file = await meetingFile(m);
+    let docId = M.sentDoc || m.document_id;
+    const old = docId ? check(await S.sb.from("documents").select("*").eq("id", docId).maybeSingle()) : null;
+    if (old && docRole(old) === "editor") await replaceDocContent(old, file); // nouvelle version du même document
+    else M.sentDoc = docId = await uploadOne(file, folderId);
+    check(await S.sb.from("meetings").update({ status: "terminee", document_id: docId }).eq("id", m.id));
+    try { localStorage.setItem(CR_FOLDER_KEY, folderId); } catch {}
+    if (S.meeting === M) S.meeting = null;
+    const where = folderPath(old && docRole(old) === "editor" ? old.folder_id : folderId) || "Accueil";
+    S.notice = (fresh.length ? plural(fresh.length, "tâche") + " créée" + (fresh.length > 1 ? "s" : "") + " dans le backlog, et c" : "C") + "ompte rendu rangé dans « " + where + " ».";
+  } catch (e) {
+    S.error = (step ? "La réunion est enregistrée, mais la clôture n'est pas allée au bout. Vous pouvez relancer sans risque de doublon. Détail : " : "Réunion non enregistrée : ") + (e.message || e);
+  } finally {
+    S.busy = null; M.saving = false;
+    await loadMeetings().catch(() => {});
+    render();
+  }
+}
+
+// ----- Écran -----
+function meetingsView() {
+  if (S.meetings == null) {
+    if (!S.meetingsLoading) { S.meetingsLoading = true; loadMeetings().catch((e) => { S.error = e.message; S.meetings = []; }).finally(() => { S.meetingsLoading = false; render(); }); }
+    return h("main", { class: "page" }, planHead(), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  const list = S.meetingMine ? S.meetings.filter(meetingMine) : S.meetings;
+  const today = todayYmd();
+  const next = list.filter((m) => m.status === "prevue" && meetingDay(m) >= today).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const past = list.filter((m) => !next.includes(m));
+  const canAdd = taskLevel() !== "lecture";
+  const row = (m) => {
+    const d = new Date(m.starts_at), k = (m.decisions || []).length, n = (m.actions || []).length, people = m.participants || [];
+    return h("li", {}, h("button", { class: "mt-row", onclick: () => openMeeting(m) },
+      h("span", { class: "mt-date" }, h("strong", {}, d.getDate()), h("span", {}, d.toLocaleDateString("fr-FR", { month: "short" }))),
+      h("span", { class: "mt-main" }, h("strong", {}, m.title),
+        h("small", { class: "muted" }, [d.toLocaleDateString("fr-FR", { weekday: "long" }) + " à " + hourFr(d), m.location, k && plural(k, "décision"), n && plural(n, "action")].filter(Boolean).join(" · "))),
+      m.status === "terminee" ? h("span", { class: "badge st st-ok" }, "Close") : meetingDay(m) < today && h("span", { class: "badge st st-review" }, "À clore"),
+      h("span", { class: "mt-people" }, people.slice(0, 5).map((e) => avatar(e, "task-av")), people.length > 5 && h("small", { class: "muted" }, "+ " + (people.length - 5)))));
+  };
+  return h("main", { class: "page meetings" },
+    planHead("Préparez l'ordre du jour, notez les décisions. À la fin, les actions deviennent des tâches et le compte rendu est rangé.",
+      h("div", { class: "row nowrap mt-tools" }, h("button", { class: "chip-toggle" + (S.meetingMine ? " on" : ""), "aria-pressed": String(!!S.meetingMine), onclick: () => { S.meetingMine = !S.meetingMine; render(); } }, "Seulement les miennes"),
+      canAdd && h("button", { class: "primary small", onclick: newMeeting }, icon("plus"), "Nouvelle réunion"))),
+    h("section", { class: "card" }, h("h2", {}, "À venir"),
+      next.length ? h("ul", { class: "mt-list" }, next.map(row))
+        : h("p", { class: "muted" }, nb("Aucune réunion prévue." + (canAdd ? " Créez la prochaine avec « Nouvelle réunion »." : "")))),
+    past.length > 0 && h("section", { class: "card" }, h("h2", {}, "Passées"), h("ul", { class: "mt-list" }, past.map(row))));
+}
+
+// Décisions : une ligne chacune, Entrée ajoute la suivante
+function meetingDecisions(M, ro, off) {
+  const change = (fn) => { fn(); M.dirty = true; render(); };
+  const add = () => { change(() => M.decisions.push("")); const x = document.getElementById("mt-dec-" + (M.decisions.length - 1)); if (x) x.focus(); };
+  return [h("h3", {}, "Décisions"),
+    M.decisions.map((text, i) => h("div", { class: "row nowrap" },
+      h("input", { type: "text", id: "mt-dec-" + i, class: "fill", maxLength: 1000, "aria-label": "Décision " + (i + 1), value: text, disabled: off,
+        oninput: (e) => { M.decisions[i] = e.target.value; M.dirty = true; },
+        onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } } }),
+      !ro && h("button", { type: "button", class: "icon", "aria-label": "Retirer la décision " + (i + 1), disabled: off, onclick: () => change(() => M.decisions.splice(i, 1)) }, "✕"))),
+    ro ? !M.decisions.length && h("p", { class: "small muted" }, "Aucune décision notée.")
+      : h("div", {}, h("button", { type: "button", class: "small", disabled: off, onclick: add }, icon("plus"), "Ajouter une décision"))];
+}
+// Actions : quoi, qui, pour quand. Une action devenue tâche se modifie ensuite dans l'onglet Tâches.
+function meetingActions(M, ro, off) {
+  const change = (fn) => { fn(); M.dirty = true; render(); };
+  const add = () => { change(() => M.actions.push({ id: crypto.randomUUID(), title: "", who: "", due: "" })); const x = document.getElementById("mt-act-" + (M.actions.length - 1)); if (x) x.focus(); };
+  const emails = (S.taskPeople || []).map((p) => p.email);
+  return [h("h3", {}, "Actions"),
+    M.actions.map((a, i) => {
+      const lock = off || !!a.task;
+      const set = (k) => (e) => { a[k] = e.target.value; M.dirty = true; };
+      return h("div", { class: "mt-action" },
+        h("input", { type: "text", id: "mt-act-" + i, maxLength: 300, placeholder: "Ce qu'il faut faire", "aria-label": "Action " + (i + 1), value: a.title, disabled: lock, oninput: set("title"),
+          onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } } }),
+        h("select", { id: "mt-who-" + i, "aria-label": "Responsable de l'action " + (i + 1), disabled: lock, onchange: set("who") }, h("option", { value: "" }, "Qui ?"),
+          [...new Set([...emails, a.who].filter(Boolean))].map((e) => h("option", { value: e, selected: a.who === e }, taskPersonName(e)))),
+        h("input", { type: "date", id: "mt-due-" + i, "aria-label": "Échéance de l'action " + (i + 1), value: a.due || "", disabled: lock, oninput: set("due") }),
+        a.task ? h("span", { class: "mt-done", title: "Cette action est devenue une tâche" }, icon("check"))
+          : !ro && h("button", { type: "button", class: "icon", "aria-label": "Retirer l'action " + (i + 1), disabled: off, onclick: () => change(() => M.actions.splice(i, 1)) }, "✕"));
+    }),
+    ro ? !M.actions.length && h("p", { class: "small muted" }, "Aucune action notée.")
+      : h("div", {}, h("button", { type: "button", class: "small", disabled: off, onclick: add }, icon("plus"), "Ajouter une action"))];
+}
+// Clôture : où ranger le compte rendu
+function meetingEnd(M, off) {
+  const folders = S.folders.filter((f) => folderRole(f.id) === "editor").map((f) => [f.id, folderPath(f.id)]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
+  const closed = M.status === "terminee";
+  if (M.folder === undefined) {
+    let saved = null; try { saved = localStorage.getItem(CR_FOLDER_KEY); } catch {}
+    const guess = folders.find(([id]) => id === saved) || folders.find(([, p]) => /r[ée]union|compte.?rendu/i.test(p));
+    M.folder = guess ? guess[0] : "";
+  }
+  return h("div", { class: "mt-end stack" },
+    h("strong", {}, closed ? "Mettre à jour le compte rendu" : "La réunion est finie ?"),
+    h("p", { class: "small muted" }, "Les nouvelles actions deviennent des tâches dans le backlog. " +
+      (closed && M.document_id ? "Le compte rendu Word reçoit une nouvelle version." : "Le compte rendu Word est créé dans le dossier choisi.")),
+    folders.length ? h("div", { class: "row nowrap" },
+        h("select", { id: "mt-folder", class: "fill", "aria-label": "Dossier du compte rendu", disabled: off, onchange: (e) => { M.folder = e.target.value; render(); } },
+          h("option", { value: "" }, "Choisir le dossier…"), folders.map(([id, p]) => h("option", { value: id, selected: M.folder === id }, p))),
+        h("button", { type: "button", disabled: off || !M.folder, onclick: () => finishMeeting(M.folder) }, icon("check"), closed ? "Mettre à jour" : "Clore la réunion"))
+      : h("p", { class: "small muted" }, "Pour ranger un compte rendu, il faut pouvoir modifier au moins un dossier."));
+}
+
+function meetingDialog() {
+  const M = S.meeting, ro = !canEditMeeting(M), off = ro || !!M.saving;
+  const emails = (S.taskPeople || []).map((p) => p.email);
+  const bind = (key) => ({ id: "mt-" + key, value: M[key] ?? "", disabled: off, oninput: (e) => { M[key] = e.target.value; M.dirty = true; } });
+  const field = (key, label, input) => h("div", { class: "stack" }, h("label", { htmlFor: "mt-" + key }, label), input);
+  const lens = MEETING_LEN.some(([v]) => v === +M.duration_min) ? MEETING_LEN : [...MEETING_LEN, [+M.duration_min, M.duration_min + " min"]];
+  const person = (e) => {
+    const on = M.participants.includes(e);
+    return h("button", { type: "button", class: "chip-toggle" + (on ? " on" : ""), "aria-pressed": String(on), disabled: off,
+      onclick: () => { M.participants = on ? M.participants.filter((x) => x !== e) : [...M.participants, e]; M.dirty = true; render(); } }, taskPersonName(e));
+  };
+  return h("div", { class: "overlay", onclick: closeMeeting },
+    h("form", { class: "dialog mt-dialog stack keep-focus keep-scroll", id: "mt-dialog", role: "dialog", "aria-modal": "true", "aria-label": M.id ? "Réunion : " + M.title : "Nouvelle réunion",
+      onclick: (e) => e.stopPropagation(),
+      onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMeeting(); } },
+      onsubmit: (e) => { e.preventDefault(); if (!ro) submitMeeting(); } },
+      h("div", { class: "row" }, h("h2", { class: "fill" }, M.id ? "Réunion" : "Nouvelle réunion"),
+        M.status === "terminee" && h("span", { class: "badge st st-ok" }, "Close"),
+        h("button", { type: "button", class: "icon", "aria-label": "Fermer", onclick: closeMeeting }, "✕")),
+      ro && h("p", { class: "info small" }, icon("eye"), "Lecture seule : cette réunion est modifiée par la personne qui l'a créée, les Travailleurs et les administrateurs."),
+      field("title", "Titre", h("input", { type: "text", maxLength: 200, required: true, placeholder: "Ex. : Point mensuel de l'équipe", ...bind("title") })),
+      h("div", { class: "mt-fields" },
+        field("date", "Date", h("input", { type: "date", required: true, ...bind("date") })),
+        field("time", "Heure", h("input", { type: "time", required: true, ...bind("time") })),
+        field("duration_min", "Durée", h("select", { ...bind("duration_min") }, lens.map(([v, l]) => h("option", { value: v, selected: +M.duration_min === v }, l)))),
+        field("location", "Lieu ou lien", h("input", { type: "text", maxLength: 300, placeholder: "Salle, adresse ou visio", ...bind("location") }))),
+      h("div", { role: "group", "aria-label": "Participant·es" }, h("label", {}, "Participant·es"),
+        h("div", { class: "mention-row" }, [...new Set([...emails, ...M.participants])].map(person))),
+      (!ro || M.guests) && field("guests", "Personnes extérieures", h("textarea", { class: "plain", rows: 1, maxLength: 1000, placeholder: "Une par ligne", ...bind("guests") })),
+      field("agenda", "Ordre du jour", h("textarea", { class: "plain", rows: 4, maxLength: 20000, placeholder: "Un point par ligne", ...bind("agenda") })),
+      field("notes", "Notes", h("textarea", { class: "plain", rows: 6, maxLength: 100000, placeholder: "Ce qui s'est dit", ...bind("notes") })),
+      meetingDecisions(M, ro, off),
+      meetingActions(M, ro, off),
+      M.document_id && h("div", {}, h("button", { type: "button", class: "link", onclick: () => openDetailsById(M.document_id) }, "Ouvrir le compte rendu")),
+      !ro && meetingEnd(M, off),
+      h("div", { class: "row" },
+        !ro && M.id && h("button", { type: "button", class: "danger", disabled: off, onclick: () => deleteMeeting(M) }, icon("trash"), "Supprimer"),
+        h("span", { class: "spacer" }),
+        h("button", { type: "button", class: "ghost", onclick: closeMeeting }, ro ? "Fermer" : "Annuler"),
+        !ro && h("button", { class: "primary", disabled: off }, M.saving ? "Patientez…" : "Enregistrer"))));
+}
+// ====================================================================
+// Suivi des écoles (base v17)
+//   Coordonnées de personnes extérieures : réservé aux administrateurs et aux pôles qu'ils choisissent.
+// ====================================================================
+const SCHOOL_STATUS = [["a_contacter", "À contacter"], ["contactee", "Contactée"], ["relancee", "Relancée"], ["prevue", "Intervention prévue"], ["faite", "Intervention faite"], ["sans_suite", "Sans suite"]];
+const schoolStatusLabel = Object.fromEntries(SCHOOL_STATUS);
+const SCHOOL_KIND = [["ecole", "École"], ["college", "Collège"], ["lycee", "Lycée"], ["superieur", "Enseignement supérieur"], ["autre", "Autre"]];
+const schoolKindLabel = Object.fromEntries(SCHOOL_KIND);
+const SCHOOL_EVENT = [["appel", "Appel"], ["email", "E-mail"], ["rendez_vous", "Rendez-vous"], ["intervention", "Intervention"], ["note", "Note"]];
+const schoolEventLabel = Object.fromEntries(SCHOOL_EVENT);
+const schoolClosed = (s) => s.status === "sans_suite" || s.status === "faite";
+
+async function loadSchools() {
+  const [s, p] = await Promise.all([
+    S.sb.from("schools").select("*").order("name").limit(1000),
+    S.taskPeople && S.taskPeople.length ? { data: S.taskPeople } : S.sb.rpc("task_people"),
+  ]);
+  if (s.error) S.error = s.error.message;
+  S.schools = s.error ? [] : s.data || [];
+  if (!p.error) S.taskPeople = p.data || [];
+}
+function newSchool() {
+  S.school = { id: null, name: "", kind: "lycee", city: "", contact_name: "", contact_role: "", contact_email: "", contact_phone: "", status: "a_contacter",
+    next_follow_up: null, intervention_date: null, owner_email: S.me.email, notes: "", document_ids: [], tab: "card", events: [], docs: [], eventKind: "appel", draft: "", dirty: false };
+  render();
+  const t = document.getElementById("sc-name"); if (t) t.focus();
+}
+async function openSchool(s) {
+  const X = S.school = { ...s, document_ids: [...(s.document_ids || [])], tab: "card", events: null, docs: null, eventKind: "appel", draft: "", dirty: false };
+  render();
+  const [e, d] = await Promise.all([
+    S.sb.from("school_events").select("*").eq("school_id", s.id).order("created_at", { ascending: false }),
+    X.document_ids.length ? S.sb.from("documents").select("*").in("id", X.document_ids) : { data: [] },
+  ]);
+  if (S.school !== X) return;
+  X.events = e.error ? [] : e.data || [];
+  X.docs = d.error ? [] : d.data || [];
+  render();
+}
+async function openSchoolById(id) {
+  const r = await S.sb.from("schools").select("*").eq("id", id).maybeSingle();
+  if (r.error || !r.data) { S.error = "Cette école n'est plus dans le suivi."; return updateToasts(); }
+  if (S.view !== "schools") setView("schools");
+  openSchool(r.data);
+}
+async function closeSchool() {
+  const X = S.school;
+  if (X && (X.dirty || X.draft.trim()) && !await ask({ title: "Fermer sans enregistrer ?", message: "Vos dernières modifications de cette fiche seront perdues.", okLabel: "Fermer sans enregistrer", danger: true })) return;
+  S.school = null; render();
+}
+function schoolError(r) {
+  S.error = /row-level security/i.test(r.error.message) ? "Vous n'avez pas le droit de modifier le suivi des écoles." : r.error.message;
+  updateToasts();
+  return false;
+}
+async function saveSchool() {
+  const X = S.school;
+  if (X.saving) return;
+  if (!X.name.trim()) { S.error = "Donnez le nom de l'école."; return updateToasts(); }
+  const row = { kind: X.kind, status: X.status, notes: X.notes, owner_email: X.owner_email || null, next_follow_up: X.next_follow_up || null, intervention_date: X.intervention_date || null };
+  for (const k of ["name", "city", "contact_name", "contact_role", "contact_email", "contact_phone"]) row[k] = X[k].trim();
+  X.saving = true;
+  // La date de modification évite d'écraser ce qu'une autre personne vient d'enregistrer
+  const r = X.id ? await S.sb.from("schools").update(row).eq("id", X.id).eq("updated_at", X.updated_at).select("*")
+    : await S.sb.from("schools").insert(row).select("*");
+  X.saving = false;
+  if (r.error) return schoolError(r);
+  if (!r.data || !r.data.length) { S.error = "Quelqu'un d'autre a modifié cette fiche entre-temps. Notez vos changements, fermez la fiche, puis rouvrez-la."; return updateToasts(); }
+  S.notice = X.id ? "Fiche enregistrée." : "« " + row.name + " » est dans le suivi.";
+  Object.assign(X, r.data[0], { dirty: false });
+  if (!X.draft.trim() && S.school === X) S.school = null; // un échange en cours de saisie garde la fiche ouverte
+  await loadSchools(); render();
+}
+// Changement direct (statut dans la liste, documents liés), sans toucher aux autres champs
+async function patchSchool(s, changes, okMsg) {
+  const r = await S.sb.from("schools").update(changes).eq("id", s.id).select("*");
+  const row = (r.data || [])[0];
+  if (r.error || !row) { if (r.error) schoolError(r); else S.error = "Vous n'avez pas le droit de modifier le suivi des écoles."; render(); return false; }
+  const inList = (S.schools || []).find((x) => x.id === s.id);
+  if (inList) Object.assign(inList, row);
+  if (S.school && S.school.id === s.id) { for (const k of Object.keys(changes)) S.school[k] = row[k]; S.school.updated_at = row.updated_at; }
+  if (okMsg) S.notice = okMsg;
+  render();
+  return true;
+}
+async function deleteSchool(X) {
+  if (!await ask({ title: "Supprimer cette école du suivi ?", message: "« " + X.name + " », ses coordonnées et tout l'historique des échanges seront effacés définitivement. Les documents sont conservés.", okLabel: "Supprimer", danger: true })) return;
+  const r = await S.sb.from("schools").delete().eq("id", X.id);
+  if (r.error) return schoolError(r);
+  S.school = null; S.notice = "École supprimée du suivi.";
+  await loadSchools(); render();
+}
+async function addSchoolEvent() {
+  const X = S.school, body = X.draft.trim();
+  if (!body || X.sending) return;
+  X.sending = true;
+  const r = await S.sb.from("school_events").insert({ school_id: X.id, kind: X.eventKind, body }).select("*").single();
+  X.sending = false;
+  if (r.error) return schoolError(r);
+  X.draft = ""; X.events = [r.data, ...(X.events || [])];
+  render();
+}
+async function deleteSchoolEvent(e) {
+  if (!await ask({ title: "Supprimer cet échange ?", danger: true, okLabel: "Supprimer" })) return;
+  const r = await S.sb.from("school_events").delete().eq("id", e.id);
+  if (r.error) return schoolError(r);
+  if (S.school) S.school.events = S.school.events.filter((x) => x.id !== e.id);
+  render();
+}
+async function linkSchoolDoc(X, d) {
+  if (X.document_ids.includes(d.id)) { S.notice = "Ce document est déjà lié."; return updateToasts(); }
+  X.docs = [...(X.docs || []), d];
+  await patchSchool(X, { document_ids: [...X.document_ids, d.id] }, "Document lié à « " + X.name + " ».");
+}
+
+// ----- Pôles qui voient le suivi (administrateurs) -----
+async function toggleSchoolPole(p, on) {
+  const r = await S.sb.from("poles").update({ schools_access: on }).eq("id", p.id).select("id, schools_access");
+  if (r.error) { S.error = r.error.message; return updateToasts(); }
+  S.schoolPoles = [...S.schoolPoles.filter((x) => x.id !== p.id), ...(r.data || [])];
+  S.notice = "Pôle " + p.name + " : accès au suivi des écoles " + (on ? "ouvert." : "fermé.");
+  render();
+}
+function schoolAccessCard() {
+  if (!S.me.is_admin || !S.schoolAccessOpen) return null;
+  if (!S.schoolPoles) {
+    if (!S.schoolPolesLoading) {
+      S.schoolPolesLoading = true;
+      S.sb.from("poles").select("id, schools_access").then((r) => { S.schoolPolesLoading = false; S.schoolPoles = r.error ? [] : r.data || []; render(); });
+    }
+    return h("section", { class: "card" }, h("p", { class: "muted" }, "Chargement…"));
+  }
+  return h("section", { class: "card stack" },
+    h("h2", {}, "Qui voit le suivi des écoles ?"),
+    h("p", { class: "small muted" }, "Ces fiches contiennent des coordonnées de personnes extérieures. Les administrateurs les voient toujours. Choisissez les pôles qui en ont besoin : leurs Visiteurs consultent, les autres grades peuvent aussi modifier."),
+    S.poles.length ? h("div", { class: "mention-row" }, S.poles.map((p) => {
+      const on = !!(S.schoolPoles.find((x) => x.id === p.id) || {}).schools_access;
+      return h("button", { class: "chip-toggle" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => toggleSchoolPole(p, !on) }, p.name);
+    })) : h("p", { class: "small" }, "Aucun pôle pour l'instant : créez-les dans Membres."));
+}
+
+// ----- Écran -----
+function schoolStatusSelect(s) {
+  return h("select", { class: "task-status sc-" + s.status, "aria-label": "Statut de " + s.name, disabled: !canEditSchools(), onchange: (e) => patchSchool(s, { status: e.target.value }) },
+    SCHOOL_STATUS.map(([v, l]) => h("option", { value: v, selected: s.status === v }, l)));
+}
+function schoolsView() {
+  if (S.schools == null) {
+    if (!S.schoolsLoading) { S.schoolsLoading = true; loadSchools().catch((e) => { S.error = e.message; S.schools = []; }).finally(() => { S.schoolsLoading = false; render(); }); }
+    return h("main", { class: "page" }, h("h1", {}, "Écoles"), h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  const q = (S.schoolQuery || "").trim().toLowerCase(), st = S.schoolStatus || "";
+  const found = S.schools.filter((s) => (!S.schoolMine || s.owner_email === S.me.email) && (!q || [s.name, s.city, s.contact_name].some((x) => (x || "").toLowerCase().includes(q))));
+  // Les relances les plus urgentes d'abord, puis l'ordre alphabétique
+  const urgency = (s) => (s.next_follow_up && !schoolClosed(s) ? s.next_follow_up : "9999");
+  const list = found.filter((s) => !st || s.status === st).sort((a, b) => urgency(a).localeCompare(urgency(b)) || a.name.localeCompare(b.name, "fr"));
+  const chip = (v, label) => h("button", { class: "chip-toggle" + (st === v ? " on" : ""), "aria-pressed": String(st === v), onclick: () => { S.schoolStatus = v; render(); } },
+    label + " (" + (v ? found.filter((s) => s.status === v).length : found.length) + ")");
+  return h("main", { class: "page schools" },
+    h("div", { class: "mem-head" },
+      h("div", {}, h("h1", {}, "Écoles"), h("p", { class: "muted" }, "Où en est chaque école, qui s'en occupe et quand la relancer.")),
+      h("span", { class: "spacer" }),
+      S.me.is_admin && h("button", { class: "small", "aria-expanded": String(!!S.schoolAccessOpen), onclick: () => { S.schoolAccessOpen = !S.schoolAccessOpen; S.schoolPoles = null; render(); } }, icon("key"), "Qui y a accès"),
+      canEditSchools() && h("button", { class: "primary small", onclick: newSchool }, icon("plus"), "Ajouter une école")),
+    schoolAccessCard(),
+    S.schools.length > 0 && h("div", { class: "sc-tools keep-focus" },
+      h("input", { type: "search", id: "school-filter", placeholder: "Chercher une école, une ville, un contact…", "aria-label": "Chercher une école", value: S.schoolQuery || "", oninput: (e) => { S.schoolQuery = e.target.value; render(); } }),
+      h("button", { class: "chip-toggle" + (S.schoolMine ? " on" : ""), "aria-pressed": String(!!S.schoolMine), onclick: () => { S.schoolMine = !S.schoolMine; render(); } }, "Seulement les miennes"),
+      h("div", { class: "mention-row" }, chip("", "Toutes"), SCHOOL_STATUS.map(([v, l]) => chip(v, l)))),
+    h("section", { class: "card" },
+      !S.schools.length ? h("div", { class: "stack" }, h("h2", {}, "Aucune école pour l'instant"),
+          h("p", { class: "muted" }, "Ajoutez une première école : vous pourrez noter vos échanges et fixer la date de relance."))
+        : !list.length ? h("p", { class: "muted" }, "Aucune école ne correspond.")
+        : h("ul", { class: "sc-list" }, list.map((s) => h("li", { class: "sc-row" },
+            h("button", { class: "sc-main", onclick: () => openSchool(s) }, h("strong", {}, s.name),
+              h("small", { class: "muted" }, [schoolKindLabel[s.kind], s.city, s.contact_name].filter(Boolean).join(" · "))),
+            s.status === "prevue" && s.intervention_date && h("span", { class: "badge due" }, icon("school"), "Intervention " + shortDate(s.intervention_date)),
+            !schoolClosed(s) && dueBadge(s.next_follow_up),
+            schoolStatusSelect(s),
+            s.owner_email ? avatar(s.owner_email, "task-av") : h("span", { class: "av task-av none", title: "Personne ne s'en occupe" }, "?"))))));
+}
+
+// ----- Fiche d'une école : trois onglets -----
+function schoolCardPane(X, ro) {
+  const emails = (S.taskPeople || []).map((p) => p.email);
+  const bind = (key, orNull) => ({ id: "sc-" + key, value: X[key] ?? "", disabled: ro, oninput: (e) => { X[key] = orNull ? e.target.value || null : e.target.value; X.dirty = true; } });
+  const field = (key, label, input) => h("div", { class: "stack" }, h("label", { htmlFor: "sc-" + key }, label), input);
+  const text = (key, label, max, props) => field(key, label, h("input", { type: "text", maxLength: max, ...props, ...bind(key) }));
+  const options = (list, cur) => list.map(([v, l]) => h("option", { value: v, selected: cur === v }, l));
+  const followIn = (days) => () => { const d = new Date(); d.setDate(d.getDate() + days); X.next_follow_up = ymd(d); X.dirty = true; render(); };
+  return h("div", { class: "det-pane stack keep-scroll", id: "sc-pane" },
+    text("name", "Nom", 200, { placeholder: "Ex. : Lycée Victor-Hugo", required: true }),
+    h("div", { class: "sc-fields" },
+      field("kind", "Type", h("select", { ...bind("kind") }, options(SCHOOL_KIND, X.kind))),
+      text("city", "Ville", 120),
+      field("status", "Statut", h("select", { ...bind("status") }, options(SCHOOL_STATUS, X.status))),
+      field("owner_email", "Suivie par", h("select", { ...bind("owner_email", true) }, h("option", { value: "" }, "Personne"),
+        [...new Set([...emails, X.owner_email].filter(Boolean))].map((e) => h("option", { value: e, selected: X.owner_email === e }, taskPersonName(e))))),
+      field("next_follow_up", "Prochaine relance", h("input", { type: "date", ...bind("next_follow_up", true) })),
+      field("intervention_date", "Date d'intervention", h("input", { type: "date", ...bind("intervention_date", true) }))),
+    !ro && h("div", { class: "mention-row" }, h("span", { class: "small muted" }, "Relancer dans :"),
+      [[7, "1 semaine"], [14, "2 semaines"], [30, "1 mois"]].map(([n, l]) => h("button", { type: "button", class: "chip-toggle", onclick: followIn(n) }, l))),
+    h("h3", {}, "Contact"),
+    h("div", { class: "sc-fields" },
+      text("contact_name", "Nom du contact", 200), text("contact_role", "Fonction", 200, { placeholder: "Ex. : CPE, proviseur·e" }),
+      field("contact_email", "E-mail", h("input", { type: "email", maxLength: 200, ...bind("contact_email") })),
+      field("contact_phone", "Téléphone", h("input", { type: "tel", maxLength: 40, ...bind("contact_phone") }))),
+    (X.contact_email || X.contact_phone) && h("div", { class: "row small" },
+      EMAIL_RE.test(X.contact_email) && h("a", { href: "mailto:" + encodeURIComponent(X.contact_email).replace("%40", "@") }, "Écrire un e-mail"),
+      X.contact_phone && h("a", { href: "tel:" + X.contact_phone.replace(/[^\d+]/g, "") }, "Appeler")),
+    field("notes", "Notes", h("textarea", { class: "plain", rows: 4, maxLength: 10000, ...bind("notes") })),
+    !ro && h("p", { class: "small muted" }, "Notez seulement des coordonnées professionnelles, et supprimez la fiche quand elle ne sert plus."));
+}
+function schoolEventsPane(X, ro) {
+  return h("div", { class: "det-pane stack keep-scroll", id: "sc-pane" },
+    !ro && h("div", { class: "stack" },
+      h("div", { class: "mention-row", role: "group", "aria-label": "Type d'échange" }, SCHOOL_EVENT.map(([v, l]) =>
+        h("button", { type: "button", class: "chip-toggle" + (X.eventKind === v ? " on" : ""), "aria-pressed": String(X.eventKind === v), onclick: () => { X.eventKind = v; render(); } }, l))),
+      h("textarea", { id: "sc-draft", class: "plain", rows: 3, maxLength: 4000, placeholder: "Ce qui s'est dit, ce qu'il faut préparer…", "aria-label": "Nouvel échange", value: X.draft, oninput: (e) => { X.draft = e.target.value; } }),
+      h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "small primary", onclick: addSchoolEvent }, "Ajouter à l'historique"))),
+    X.events === null ? h("p", { class: "small muted" }, "Chargement…")
+      : X.events.length ? h("ol", { class: "comments" }, X.events.map((e) => noteItem(e, h("span", { class: "badge viewer" }, schoolEventLabel[e.kind]), deleteSchoolEvent)))
+      : h("p", { class: "small muted" }, "Aucun échange noté pour l'instant."));
+}
+function schoolDocsPane(X, ro) {
+  const docs = (X.docs || []).filter((d) => X.document_ids.includes(d.id));
+  return h("div", { class: "det-pane stack" },
+    !ro && docPicker((d) => linkSchoolDoc(X, d)),
+    X.docs === null ? h("p", { class: "small muted" }, "Chargement…") : docs.map((d) => h("div", { class: "row nowrap" }, h("div", { class: "fill" }, docChip(d)),
+      !ro && h("button", { type: "button", class: "icon", title: "Retirer le lien", "aria-label": "Retirer le lien vers " + d.name,
+        onclick: () => patchSchool(X, { document_ids: X.document_ids.filter((i) => i !== d.id) }, "Lien retiré. Le document est conservé.") }, "✕"))),
+    X.docs && !X.document_ids.length && h("p", { class: "small muted" }, "Aucun document lié : convention, devis, fiche d'intervention…"),
+    X.docs && docs.length < X.document_ids.length && h("p", { class: "small muted" }, "Certains documents liés ne vous sont pas partagés ou n'existent plus."));
+}
+function schoolDialog() {
+  const X = S.school, ro = !canEditSchools();
+  const tab = (id, label, n) => h("button", { type: "button", class: "det-tab" + (X.tab === id ? " on" : ""), role: "tab", "aria-selected": String(X.tab === id),
+    onclick: () => { X.tab = id; render(); } }, label, n > 0 && h("span", { class: "det-n" }, n));
+  const pane = X.tab === "events" ? schoolEventsPane(X, ro) : X.tab === "docs" ? schoolDocsPane(X, ro) : schoolCardPane(X, ro);
+  return h("div", { class: "overlay", onclick: closeSchool },
+    h("form", { class: "drawer sc-drawer keep-focus", noValidate: true, role: "dialog", "aria-modal": "true", "aria-label": X.id ? "École : " + X.name : "Ajouter une école", onclick: (e) => e.stopPropagation(),
+      onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); closeSchool(); } },
+      onsubmit: (e) => { e.preventDefault(); if (!ro && X.tab === "card") saveSchool(); } },
+      h("div", { class: "drawer-head" }, h("span", { class: "week-ic task" }, icon("school")),
+        h("div", { class: "fill" }, h("strong", {}, X.id ? X.name || "Sans nom" : "Ajouter une école"),
+          X.id && h("small", { class: "muted" }, schoolStatusLabel[X.status] + (X.city ? " · " + X.city : ""))),
+        h("button", { type: "button", class: "icon", "aria-label": "Fermer", onclick: closeSchool }, "✕")),
+      X.id && h("div", { class: "det-tabs", role: "tablist" }, tab("card", "Fiche"), tab("events", "Échanges", X.events ? X.events.length : 0), tab("docs", "Documents", X.document_ids.length)),
+      pane,
+      !ro && h("div", { class: "drawer-foot row" },
+        X.id && h("button", { type: "button", class: "small danger", onclick: () => deleteSchool(X) }, icon("trash"), "Supprimer"),
+        h("span", { class: "spacer" }),
+        h("button", { type: "button", class: "small ghost", onclick: closeSchool }, "Fermer"),
+        (X.tab === "card" || X.dirty) && h("button", { class: "small primary", type: "button", onclick: saveSchool }, X.id ? "Enregistrer" : "Ajouter"))));
 }
 </script>
 </body>
