@@ -1043,6 +1043,8 @@ applyTheme(preferredTheme());
   .dialog.hist { max-width: 640px; }
   .dialog.sync { max-width: 1180px; }
   .sync-filter { margin: .9rem 0; }
+  .sync-wide { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; margin-top: .9rem; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid #e8c547; border-radius: var(--r); }
+  .sync-wide p { flex: 1 1 22rem; margin: 0; }
   .sync-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .sync-col { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; }
   .sync-col h3 { margin: 0 0 .5rem; }
@@ -12295,6 +12297,14 @@ function syncStore(mode, fn) {
 const syncKey = (scope) => scope || "accueil";
 const forgetPcDir = (scope) => syncStore("readwrite", (s) => s.delete(syncKey(scope)));
 
+// Dossier complet du PC comparé par erreur à un seul dossier du site : on y reconnaît plusieurs dossiers de l'accueil
+function syncTooWide(local, scope) {
+  if (!scope) return false;
+  const tops = new Set(local.filter((f) => f.path.includes("/")).map((f) => pcKey(f.path.split("/")[0])));
+  const known = (id) => childrenOf(id).filter((f) => tops.has(pcKey(pcName(f.name)))).length;
+  return known(null) >= 2 && known(null) > known(scope);
+}
+
 // ----- Ouvrir -----
 async function openSync() {
   if (!S.me.is_admin || (SYNC && SYNC.busy)) return;
@@ -12350,6 +12360,7 @@ async function compareWith(scope, root, dir, files) {
       } catch (e) { console.warn(e); diff.goneError = true; } // la comparaison reste utilisable sans cette liste
     }
     SYNC = { scope, title: scope ? folderById(scope).name : "Accueil", root, dir, files, diff,
+      wide: syncTooWide(local, scope),
       since: SYNC && SYNC.scope === scope ? SYNC.since : "", picked: { pc: new Set(), site: new Set(), gone: new Set() }, busy: false };
     drawSync();
   } catch (e) {
@@ -12360,6 +12371,16 @@ async function compareWith(scope, root, dir, files) {
   }
   S.busy = null;
   updateToasts();
+}
+
+// Même dossier du PC, comparé cette fois à tout le site. L'association trompeuse est oubliée.
+async function compareWithAll() {
+  const { scope, root, dir, files } = SYNC;
+  if (dir) {
+    await forgetPcDir(scope);
+    await syncStore("readwrite", (s) => s.put(dir, syncKey(null)));
+  }
+  return compareWith(null, root, dir, files);
 }
 
 function closeSync() {
@@ -12507,7 +12528,11 @@ function mirrorSteps({ diff, dir, scope }) {
 function openMirror() {
   const sy = SYNC, steps = sy.dir ? mirrorSteps(sy) : [];
   if (!sy.dir || !steps.length) {
-    S.notice = sy.dir ? "Votre PC est déjà à jour avec le site." : "Ce navigateur ne peut pas modifier un dossier du PC : utilisez Chrome ou Edge.";
+    const n = sy.diff.pc.length, many = n > 1;
+    S.notice = sy.dir ? (sy.wide ? "Votre dossier « " + sy.root + " » est comparé au seul dossier « " + sy.title + " ». Cliquez sur « Comparer avec tout le site »."
+      : n ? "Rien à récupérer du site. " + plural(n, "fichier") + " de votre PC " + (many ? "ne sont" : "n'est") + " pas sur le site : " +
+        (many ? "cochez-les" : "cochez-le") + " à gauche, puis « Envoyer sur le site »."
+      : "Votre PC est déjà à jour avec le site.") : "Ce navigateur ne peut pas modifier un dossier du PC : utilisez Chrome ou Edge.";
     return updateToasts();
   }
   sy.mirror = steps;
@@ -12565,6 +12590,9 @@ function drawSync() {
         h("button", { class: "icon", "aria-label": "Fermer", disabled: sy.busy, onclick: closeSync }, "✕")),
       h("p", { class: "muted small" }, nb("Dossier « " + sy.root + " » du PC comparé à « " + sy.title + " » sur le site : " +
         plural(diff.same + diff.differ.length + diff.moved.length, "fichier") + " des deux côtés. Rien n'est remplacé, ni supprimé sans votre accord.")),
+      sy.wide && h("div", { class: "sync-wide", role: "alert" },
+        h("p", {}, nb("« " + sy.root + " » semble contenir tous vos dossiers, mais il est comparé au seul dossier « " + sy.title + " ». Un envoi rangerait tout dans « " + sy.title + " ».")),
+        h("button", { class: "primary", id: "sync-all-site", disabled: sy.busy, onclick: compareWithAll }, icon("repeat"), "Comparer avec tout le site")),
       ...(sy.mirror ? [mirrorView()] : [
       h("div", { class: "row sync-filter" }, h("label", { htmlFor: "sync-since" }, "Modifiés à partir du"), since, clear,
         h("span", { class: "grow" }),
