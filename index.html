@@ -1043,8 +1043,7 @@ applyTheme(preferredTheme());
   .dialog.hist { max-width: 640px; }
   .dialog.sync { max-width: 1180px; }
   .sync-filter { margin: .9rem 0; }
-  .sync-wide { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; margin-top: .9rem; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid #e8c547; border-radius: var(--r); }
-  .sync-wide p { flex: 1 1 22rem; margin: 0; }
+  .sync-wide { margin: .9rem 0 0; padding: .9rem 1rem; border: 1px solid var(--line); border-left: 4px solid #e8c547; border-radius: var(--r); }
   .sync-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   .sync-col { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); padding: 1rem; }
   .sync-col h3 { margin: 0 0 .5rem; }
@@ -1062,8 +1061,22 @@ applyTheme(preferredTheme());
   .sync-gone { margin-top: 1rem; }
   .sync-gone .sync-list { min-height: 0; max-height: 26vh; }
   .sync-gone > button { align-self: flex-start; }
-  .sync-step { border-top: 1px solid var(--line); padding: .6rem 0; }
-  .sync-step .sync-note { margin-top: .2rem; }
+  .sync-mirror h3 { margin: 1.2rem 0 .5rem; }
+  .sync-step { border: 1px solid var(--line); border-radius: var(--r); padding: .75rem 1rem; margin-bottom: .6rem; }
+  .sync-step-head { display: flex; align-items: center; gap: .8rem; cursor: pointer; font-weight: 400; }
+  .sync-step-head strong { font-weight: 600; }
+  .sync-step-icon { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--violet-pale); color: var(--violet); }
+  .sync-step.risk .sync-step-icon { background: var(--rose-pale); color: var(--rose-deep); }
+  .sync-count { white-space: nowrap; font-size: .86rem; font-weight: 600; color: var(--violet); }
+  .sync-step .sync-note { margin: .35rem 0 0 1.9rem; }
+  .sync-step .sync-list { min-height: 0; max-height: 34vh; margin: .4rem 0 0; padding: 0; font-size: inherit; }
+  .sync-safe { display: flex; align-items: center; gap: .7rem; margin: 1rem 0 .5rem; padding: .7rem 1rem; border-radius: var(--r); background: var(--violet-mist); }
+  .sync-safe svg { flex-shrink: 0; }
+  .sync-foot { padding: .6rem 0 0; }
+  .sync-foot p { margin: 0; }
+  .sync-progress { margin: .8rem 0; }
+  .sync-progress p { margin: 0 0 .4rem; font-weight: 600; overflow-wrap: anywhere; }
+  .sync-progress .task-progress { margin: 0; }
   .sync-mirror input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; margin: 0; accent-color: var(--violet); }
   .sync-mirror > .row { margin-top: 1rem; }
   .sync-empty { margin: .4rem 0 1rem; }
@@ -12143,7 +12156,8 @@ new MutationObserver(() => {
 // Autres navigateurs : dossier à choisir à chaque fois, fichiers du site récupérés dans un ZIP.
 // ====================================================================
 
-const PC_SKIP_DIRS = new Set(["node_modules", "__pycache__", "site internet"]); // comme synchro_site.py
+const PC_BACKUP = "Sauvegarde synchronisation"; // copies gardées avant de remplacer ou d'effacer un fichier du PC
+const PC_SKIP_DIRS = new Set(["node_modules", "__pycache__", "site internet", PC_BACKUP.toLowerCase()]); // comme synchro_site.py
 const SYNC_MAX = 50 * 1024 * 1024; // limite du site par fichier
 let SYNC = null; // { scope, title, dir, root, diff, since, picked, busy }
 const $sync = document.body.insertBefore(document.createElement("div"), $modal); // sous les questions de ask()
@@ -12349,6 +12363,16 @@ async function compareWith(scope, root, dir, files) {
   try {
     const local = files || await pcFiles(dir);
     for (const f of local) if (f.size > SYNC_MAX) f.blocked = "plus de 50 Mo";
+    // Dossier complet choisi depuis un seul dossier du site : tout y semblerait absent. On compare à tout le site.
+    let wide = SYNC && SYNC.scope === scope ? SYNC.wide : "";
+    if (syncTooWide(local, scope)) {
+      wide = folderById(scope).name;
+      if (dir) {
+        await forgetPcDir(scope);
+        await syncStore("readwrite", (s) => s.put(dir, syncKey(null)));
+      }
+      scope = null;
+    }
     const docs = await allSiteDocs(), diff = syncDiff(local, await siteFiles(docs, scope));
     diff.gone = [];
     if (diff.pc.length && v8()) {
@@ -12360,7 +12384,7 @@ async function compareWith(scope, root, dir, files) {
       } catch (e) { console.warn(e); diff.goneError = true; } // la comparaison reste utilisable sans cette liste
     }
     SYNC = { scope, title: scope ? folderById(scope).name : "Accueil", root, dir, files, diff,
-      wide: syncTooWide(local, scope),
+      wide,
       since: SYNC && SYNC.scope === scope ? SYNC.since : "", picked: { pc: new Set(), site: new Set(), gone: new Set() }, busy: false };
     drawSync();
   } catch (e) {
@@ -12371,16 +12395,6 @@ async function compareWith(scope, root, dir, files) {
   }
   S.busy = null;
   updateToasts();
-}
-
-// Même dossier du PC, comparé cette fois à tout le site. L'association trompeuse est oubliée.
-async function compareWithAll() {
-  const { scope, root, dir, files } = SYNC;
-  if (dir) {
-    await forgetPcDir(scope);
-    await syncStore("readwrite", (s) => s.put(dir, syncKey(null)));
-  }
-  return compareWith(null, root, dir, files);
 }
 
 function closeSync() {
@@ -12395,12 +12409,25 @@ document.addEventListener("keydown", (e) => {
 // ----- Agir -----
 const syncPicked = (side) => syncSince(SYNC.diff[side], SYNC.since).filter((f) => SYNC.picked[side].has(f));
 
+// Avancement affiché en haut de la fenêtre
+function syncProgress(done, total, label, name) {
+  const at = $sync.querySelector(".dialog.sync .row");
+  if (!at) return;
+  let bar = $sync.querySelector(".sync-progress");
+  if (!bar) at.after(bar = h("div", { class: "sync-progress", role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": String(total) },
+    h("p", {}), h("div", { class: "task-progress" }, h("span", {}))));
+  bar.setAttribute("aria-valuenow", String(done));
+  bar.querySelector("p").textContent = label + " : " + (done + 1) + " sur " + total + ", " + name;
+  bar.querySelector("span").style.width = Math.round((done / total) * 100) + "%";
+}
+
 // Traite les fichiers un par un : un échec n'arrête pas les suivants. Puis compare à nouveau.
 async function syncEach(list, label, done, fn) {
   const sy = SYNC, failed = [];
   sy.busy = true;
   drawSync();
   for (const [i, f] of list.entries()) {
+    syncProgress(i, list.length, label, f.path.split("/").pop());
     S.busy = label + " " + (i + 1) + " / " + list.length + " : " + f.path.split("/").pop();
     updateToasts();
     try { await fn(f); } catch (e) { console.warn(e); failed.push(f.path + " (" + (e.message || e) + ")"); }
@@ -12509,28 +12536,41 @@ async function pcRemove(dir, f, scope) {
 
 // ----- Mettre le PC à jour comme le site -----
 // Les étapes sont toutes montrées avant d'agir. Un fichier du PC jamais envoyé sur le site n'est jamais touché.
-function mirrorSteps({ diff, dir, scope }) {
+// Avant de remplacer ou d'effacer un fichier, sa version du PC est copiée dans PC_BACKUP : si la copie échoue, on n'y touche pas.
+async function pcBackup(sy, f) {
+  await pcWrite(sy.dir, PC_BACKUP + "/" + sy.stamp + "/" + f.path, await pcUnchanged(sy.dir, f));
+}
+function backupStamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "h" + p(d.getMinutes()) + "m" + p(d.getSeconds());
+}
+function mirrorSteps(sy) {
+  const { diff, dir, scope } = sy;
   const newer = (f) => f.modified > f.site.modified;
-  const replace = (f) => siteBlob(f.site.doc).then((blob) => pcWrite(dir, f.path, blob, f));
+  const replace = async (f) => {
+    const blob = await siteBlob(f.site.doc);
+    await pcBackup(sy, f);
+    await pcWrite(dir, f.path, blob, f);
+  };
   return [
-    { id: "get", on: true, list: diff.site, title: "Télécharger les fichiers qui manquent sur le PC", go: async (f) => pcWrite(dir, f.path, await siteBlob(f.doc)) },
-    { id: "replace", on: true, list: diff.differ.filter((f) => !newer(f)), title: "Remplacer par la version du site, plus récente", go: replace },
-    { id: "newer", on: false, list: diff.differ.filter(newer), title: "Remplacer aussi les fichiers plus récents sur le PC",
-      text: "Vos modifications sur ces fichiers seraient perdues. Pour les garder, déposez-les d'abord sur le site.", go: replace },
-    { id: "move", on: true, list: diff.moved, title: "Ranger les fichiers au même endroit que sur le site", go: async (f) => {
+    { id: "get", on: true, icon: "download", list: diff.site, title: "Télécharger les fichiers qui manquent", text: "Ils sont sur le site, mais pas encore sur votre PC.",
+      go: async (f) => pcWrite(dir, f.path, await siteBlob(f.doc)) },
+    { id: "replace", on: true, icon: "repeat", list: diff.differ.filter((f) => !newer(f)), title: "Prendre la version du site, plus récente", text: "Votre PC a une version plus ancienne de ces fichiers.", go: replace },
+    { id: "move", on: true, icon: "folder", list: diff.moved, title: "Ranger les fichiers comme sur le site", text: "Leur contenu ne change pas, seulement leur dossier.", go: async (f) => {
       await pcWrite(dir, f.other, await pcUnchanged(dir, f));
       await pcRemove(dir, f, scope);
     } },
-    { id: "gone", on: true, list: diff.gone, title: "Supprimer du PC les fichiers supprimés du site", text: "Ils ne passent pas par la corbeille de Windows.",
-      go: (f) => pcRemove(dir, f, scope) },
-  ].filter((x) => x.list.length);
+    { id: "newer", risk: true, on: false, icon: "repeat", list: diff.differ.filter(newer), title: "Remplacer des fichiers plus récents sur votre PC",
+      text: "Vous les avez sans doute modifiés. Laissez décoché pour garder votre version, puis déposez-la sur le site.", go: replace },
+    { id: "gone", risk: true, on: true, icon: "trash", list: diff.gone, title: "Retirer les fichiers supprimés du site", text: "Décochez ceux que vous voulez garder à leur place.",
+      go: async (f) => { await pcBackup(sy, f); await pcRemove(dir, f, scope); } },
+  ].filter((x) => x.list.length).map((x) => ({ ...x, picked: new Set(x.on ? x.list : []) }));
 }
 function openMirror() {
   const sy = SYNC, steps = sy.dir ? mirrorSteps(sy) : [];
   if (!sy.dir || !steps.length) {
     const n = sy.diff.pc.length, many = n > 1;
-    S.notice = sy.dir ? (sy.wide ? "Votre dossier « " + sy.root + " » est comparé au seul dossier « " + sy.title + " ». Cliquez sur « Comparer avec tout le site »."
-      : n ? "Rien à récupérer du site. " + plural(n, "fichier") + " de votre PC " + (many ? "ne sont" : "n'est") + " pas sur le site : " +
+    S.notice = sy.dir ? (n ? "Rien à récupérer du site. " + plural(n, "fichier") + " de votre PC " + (many ? "ne sont" : "n'est") + " pas sur le site : " +
         (many ? "cochez-les" : "cochez-le") + " à gauche, puis « Envoyer sur le site »."
       : "Votre PC est déjà à jour avec le site.") : "Ce navigateur ne peut pas modifier un dossier du PC : utilisez Chrome ou Edge.";
     return updateToasts();
@@ -12539,29 +12579,64 @@ function openMirror() {
   drawSync();
 }
 async function syncMirror() {
-  const { mirror, dir } = SYNC, list = mirror.flatMap((x) => (x.on ? x.list.map((f) => ({ ...f, go: () => x.go(f) })) : []));
-  if (!list.length || SYNC.busy || !await pcWritable(dir, "rien ne peut y être mis à jour.")) return;
-  return syncEach(list, "Mise à jour du PC", "synchronisé", (f) => f.go());
+  const sy = SYNC, { mirror, dir } = sy;
+  const list = mirror.flatMap((x) => x.list.filter((f) => x.picked.has(f)).map((f) => ({ ...f, go: () => x.go(f) })));
+  const saved = mirror.some((x) => ["replace", "newer", "gone"].includes(x.id) && x.picked.size);
+  if (!list.length || sy.busy || !await pcWritable(dir, "rien ne peut y être mis à jour.")) return;
+  sy.stamp = backupStamp();
+  await syncEach(list, "Mise à jour du PC", "synchronisé", (f) => f.go());
+  if (saved && SYNC) { SYNC.saved = PC_BACKUP + " / " + sy.stamp; drawSync(); } // reste affiché, contrairement au message du bas
 }
 function mirrorView() {
-  const sy = SYNC, btn = h("button", { class: "primary", onclick: syncMirror });
+  const sy = SYNC, btn = h("button", { class: "primary", onclick: syncMirror }), total = h("p", { class: "muted small grow", "aria-live": "polite" });
   const count = () => {
-    const n = sy.mirror.reduce((t, x) => t + (x.on ? x.list.length : 0), 0);
+    const n = sy.mirror.reduce((t, x) => t + x.picked.size, 0), all = sy.mirror.reduce((t, x) => t + x.list.length, 0);
     btn.disabled = sy.busy || !n;
     btn.replaceChildren(icon("repeat"), "Mettre à jour mon PC" + (n ? " (" + n + ")" : ""));
+    total.textContent = n === all ? "Tous les changements proposés sont cochés." : n ? n + " changement" + (n > 1 ? "s" : "") + " sur " + all + ". Le reste ne bouge pas." : "Rien n'est coché.";
   };
-  count();
-  return h("div", { class: "sync-mirror" },
-    h("p", {}, nb("Voici ce qui va changer dans le dossier « " + sy.root + " » de votre PC. Décochez ce que vous ne voulez pas. Le site, lui, ne change pas.")),
-    sy.mirror.map((x) => {
-      const box = h("input", { type: "checkbox", id: "mirror-" + x.id, checked: x.on, disabled: sy.busy, onchange: () => { x.on = box.checked; count(); } });
-      return h("section", { class: "sync-step" }, h("label", { class: "sync-all" }, box, h("strong", {}, x.title + " (" + x.list.length + ")")),
-        x.text && h("p", { class: "muted small" }, x.text),
-        h("details", { class: "sync-note" }, h("summary", {}, "Voir les fichiers"),
-          h("ul", {}, x.list.map((f) => h("li", {}, f.path, f.other && h("span", { class: "muted" }, " ira dans : " + f.other))))));
-    }),
+  const when = (f) => formatDate(f.modified) + ", " + formatSize(f.size || 0);
+  const detail = (x, f) => x.id === "move" ? "Ira dans : " + (f.other.split("/").slice(0, -1).join(" / ") || "la racine")
+    : f.site ? "PC : " + when(f) + ". Site : " + when(f.site)
+    : x.id === "gone" ? "Supprimé du site le " + formatDate(f.deleted) : when(f);
+  const step = (x) => {
+    const boxes = [], nb1 = h("span", { class: "sync-count" });
+    const box = h("input", { type: "checkbox", id: "mirror-" + x.id, disabled: sy.busy, onchange: () => {
+      x.picked = new Set(box.checked ? x.list : []);
+      boxes.forEach(([f, b]) => { b.checked = box.checked; });
+      state();
+    } });
+    const state = () => {
+      const n = x.picked.size;
+      box.checked = n > 0 && n === x.list.length;
+      box.indeterminate = n > 0 && n < x.list.length;
+      nb1.textContent = n && n < x.list.length ? n + " sur " + x.list.length : plural(x.list.length, "fichier");
+      count();
+    };
+    const rows = x.list.map((f) => {
+      const parts = f.path.split("/"), name = parts.pop(), kind = fileKind(name);
+      const b = h("input", { type: "checkbox", checked: x.picked.has(f), disabled: sy.busy, onchange: () => { if (b.checked) x.picked.add(f); else x.picked.delete(f); state(); } });
+      boxes.push([f, b]);
+      return h("li", {}, h("label", {}, b, h("span", { class: "file-icon small-tile", style: "background:" + kind.color }, kind.label),
+        h("span", { class: "sync-name" }, h("strong", {}, name), h("small", { class: "muted" }, parts.join(" / ") || "À la racine"), h("small", {}, detail(x, f)))));
+    });
+    state();
+    return h("section", { class: "sync-step" + (x.risk ? " risk" : "") },
+      h("label", { class: "sync-step-head", htmlFor: "mirror-" + x.id }, box, h("span", { class: "sync-step-icon" }, icon(x.icon)),
+        h("span", { class: "sync-name" }, h("strong", {}, x.title), h("small", { class: "muted" }, x.text)), nb1),
+      h("details", { class: "sync-note" }, h("summary", {}, "Voir et choisir les fichiers"), h("ul", { class: "sync-list" }, rows)));
+  };
+  const group = (title, list) => list.length > 0 && [h("h3", {}, title), list.map(step)];
+  const view = h("div", { class: "sync-mirror" },
+    h("p", {}, nb("Voici ce qui va changer dans le dossier « " + sy.root + " » de votre PC. Le site, lui, ne change pas.")),
+    group("Changements courants", sy.mirror.filter((x) => !x.risk)),
+    group("À vérifier avant de continuer", sy.mirror.filter((x) => x.risk)),
+    sy.mirror.some((x) => ["replace", "newer", "gone"].includes(x.id)) && h("p", { class: "sync-safe" }, icon("shield"),
+      h("span", {}, nb("Avant d'être remplacé ou retiré, chaque fichier est copié dans le dossier « " + PC_BACKUP + " » de votre PC."))),
     sy.diff.pc.length > 0 && h("p", { class: "muted small" }, plural(sy.diff.pc.length, "fichier") + " du PC absent" + (sy.diff.pc.length > 1 ? "s" : "") + " du site : rien n'y touche."),
-    h("div", { class: "row" }, btn, h("button", { class: "ghost", disabled: sy.busy, onclick: () => { sy.mirror = null; drawSync(); } }, "Retour")));
+    h("div", { class: "row sync-foot" }, total, h("button", { class: "ghost", disabled: sy.busy, onclick: () => { sy.mirror = null; drawSync(); } }, "Retour"), btn));
+  count();
+  return view;
 }
 
 // ----- Fenêtre -----
@@ -12590,9 +12665,8 @@ function drawSync() {
         h("button", { class: "icon", "aria-label": "Fermer", disabled: sy.busy, onclick: closeSync }, "✕")),
       h("p", { class: "muted small" }, nb("Dossier « " + sy.root + " » du PC comparé à « " + sy.title + " » sur le site : " +
         plural(diff.same + diff.differ.length + diff.moved.length, "fichier") + " des deux côtés. Rien n'est remplacé, ni supprimé sans votre accord.")),
-      sy.wide && h("div", { class: "sync-wide", role: "alert" },
-        h("p", {}, nb("« " + sy.root + " » semble contenir tous vos dossiers, mais il est comparé au seul dossier « " + sy.title + " ». Un envoi rangerait tout dans « " + sy.title + " ».")),
-        h("button", { class: "primary", id: "sync-all-site", disabled: sy.busy, onclick: compareWithAll }, icon("repeat"), "Comparer avec tout le site")),
+      sy.wide && h("p", { class: "sync-wide" }, nb("« " + sy.root + " » contient tous vos dossiers : il est donc comparé à tout le site, et pas seulement à « " + sy.wide + " ».")),
+      sy.saved && !sy.mirror && h("p", { class: "sync-safe" }, icon("shield"), h("span", {}, nb("Mise à jour du PC terminée. Les anciennes versions sont dans « " + sy.saved + " », dans votre dossier « " + sy.root + " »."))),
       ...(sy.mirror ? [mirrorView()] : [
       h("div", { class: "row sync-filter" }, h("label", { htmlFor: "sync-since" }, "Modifiés à partir du"), since, clear,
         h("span", { class: "grow" }),
