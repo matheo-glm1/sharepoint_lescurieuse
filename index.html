@@ -508,6 +508,9 @@ applyTheme(preferredTheme());
   .ed-para:focus { box-shadow: 0 0 0 2px #b7472a; background: rgba(255,255,255,.6); }
   .ed-slide table { width: 100%; height: 100%; border-collapse: collapse; }
   .ed-slide td { border: 1px solid #9a9a9a; padding: .3cqw .5cqw; vertical-align: top; }
+  .ed-slide .ed-deco { pointer-events: none; }
+  .ed-slide .ed-para.ed-ro:hover { box-shadow: none; }
+  .ed-slide .ed-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .ed-frame { flex: 1; display: grid; place-items: center; border: 1px dashed #aaa; color: #777; font-size: 1.4cqw; }
   button.me-email { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
   button.me-email:hover { color: #fff; text-decoration: underline; }
@@ -5605,7 +5608,98 @@ async function mountSlides(buf, body, tools) {
   };
 
   const cq = (pt) => (pt / (W / 12700) * 100).toFixed(3) + "cqw";
-  const color = (el) => { const c = one(child(el, NS_A, "solidFill"), NS_A, "srgbClr"); return c ? "#" + c.getAttribute("val") : null; };
+  const cqEmu = (emu) => (emu / W * 100).toFixed(3) + "cqw";
+
+  // ----- thème : couleurs (schemeClr) et polices (+mj-lt, +mn-lt) du masque
+  const theme = { clr: {}, major: "", minor: "" };
+  const clrMap = { bg1: "lt1", tx1: "dk1", bg2: "lt2", tx2: "dk2" };
+  {
+    const mPath = (relOfType(await relsOf(PRES), "/slideMaster") || {}).target;
+    const mDoc = mPath ? await parse(mPath) : null;
+    const cm = one(mDoc, NS_P, "clrMap");
+    if (cm) for (const at of cm.attributes) clrMap[at.name] = at.value;
+    const tPath = mPath ? (relOfType(await relsOf(mPath), "/theme") || {}).target : null;
+    const tDoc = tPath ? await parse(tPath) : null;
+    const scheme = one(tDoc, NS_A, "clrScheme");
+    for (const c of scheme ? scheme.children : []) {
+      const v = c.firstElementChild;
+      if (v) theme.clr[c.localName] = v.localName === "sysClr" ? (v.getAttribute("lastClr") || "000000") : v.getAttribute("val");
+    }
+    const face = (n) => { const f = child(one(tDoc, NS_A, n), NS_A, "latin"); return f ? f.getAttribute("typeface") || "" : ""; };
+    theme.major = face("majorFont"); theme.minor = face("minorFont");
+  }
+  // une couleur DrawingML (srgbClr, schemeClr, sysClr, prstClr) avec ses retouches (lumMod, lumOff, tint, shade, alpha)
+  const clrVal = (c) => {
+    if (!c || c.namespaceURI !== NS_A) return null;
+    let hex = null;
+    if (c.localName === "srgbClr") hex = c.getAttribute("val");
+    else if (c.localName === "schemeClr") { const v = c.getAttribute("val"); hex = theme.clr[clrMap[v] || v] || null; }
+    else if (c.localName === "sysClr") hex = c.getAttribute("lastClr");
+    else if (c.localName === "prstClr") return c.getAttribute("val");
+    if (!hex || !/^[0-9a-f]{6}$/i.test(hex)) return null;
+    let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    let a = 1;
+    const mods = [...c.children].map((m) => [m.localName, +m.getAttribute("val") / 100000]);
+    const lm = mods.find((m) => m[0] === "lumMod"), lo = mods.find((m) => m[0] === "lumOff");
+    if (lm || lo) {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let hh = 0, l = (mx + mn) / 2;
+      const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+      if (d) hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      l = Math.min(1, Math.max(0, l * (lm ? lm[1] : 1) + (lo ? lo[1] : 0)));
+      const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((hh % 2 + 2) % 2 - 1)), m0 = l - C / 2;
+      const k = Math.floor((hh + 6) % 6);
+      [r, g, b] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][k].map((v) => v + m0);
+    }
+    for (const [n, v] of mods) {
+      if (n === "tint") [r, g, b] = [r, g, b].map((x) => x + (1 - x) * (1 - v));
+      else if (n === "shade") [r, g, b] = [r, g, b].map((x) => x * v);
+      else if (n === "alpha") a = v;
+    }
+    const to = (x) => Math.round(Math.min(1, Math.max(0, x)) * 255);
+    return a < 1 ? "rgba(" + to(r) + "," + to(g) + "," + to(b) + "," + a.toFixed(3) + ")" : "rgb(" + to(r) + "," + to(g) + "," + to(b) + ")";
+  };
+  const color = (el) => {
+    const f = child(el, NS_A, "solidFill");
+    if (f) return clrVal(f.firstElementChild);
+    const gs = one(child(el, NS_A, "gradFill"), NS_A, "gs");
+    return gs ? clrVal(gs.firstElementChild) : null;
+  };
+  const fontOf = (face) => {
+    const f = face === "+mj-lt" ? theme.major : face === "+mn-lt" ? theme.minor : face;
+    if (!f || f.startsWith("+")) return null;
+    return '"' + f + '", ' + (/cambria|georgia|times|garamond|book|serif|palatino|century/i.test(f) && !/sans/i.test(f) ? "serif" : "sans-serif");
+  };
+  // remplissage et contour d'une forme, en tenant compte de son style (p:style) quand spPr ne dit rien
+  const shapePaint = (el) => {
+    const spPr = child(el, NS_P, "spPr"), st = child(el, NS_P, "style");
+    const has = (e, n) => !!child(e, NS_A, n);
+    let fill = null;
+    if (!has(spPr, "noFill")) fill = color(spPr);
+    if (!fill && !has(spPr, "noFill") && !has(spPr, "solidFill") && !has(spPr, "gradFill")) {
+      const ref = child(st, NS_A, "fillRef");
+      if (ref && +ref.getAttribute("idx") > 0) fill = clrVal(ref.firstElementChild);
+    }
+    const ln = child(spPr, NS_A, "ln");
+    let line = null;
+    if (!(ln && has(ln, "noFill"))) {
+      let c = ln ? color(ln) : null;
+      if (!c && !(ln && (has(ln, "solidFill") || has(ln, "gradFill")))) {
+        const ref = child(st, NS_A, "lnRef");
+        if (ref && +ref.getAttribute("idx") > 0) c = clrVal(ref.firstElementChild);
+      }
+      if (c) line = { c, w: +((ln && ln.getAttribute("w")) || 12700), dash: (child(ln, NS_A, "prstDash") || { getAttribute: () => "solid" }).getAttribute("val") };
+    }
+    const pg = child(spPr, NS_A, "prstGeom");
+    const gd = pg && one(pg, NS_A, "gd");
+    return { fill, line, prst: pg ? pg.getAttribute("prst") : "rect", adj: gd ? +((/val\s+(-?\d+)/.exec(gd.getAttribute("fmla") || "") || [])[1]) : NaN };
+  };
+  const bgOf = (d) => {
+    const bg = one(d, NS_P, "bg");
+    if (!bg) return null;
+    const bgPr = child(bg, NS_P, "bgPr"), ref = child(bg, NS_P, "bgRef");
+    return bgPr ? color(bgPr) : ref ? clrVal(ref.firstElementChild) : null;
+  };
   const xfrmOf = (el) => {
     const xf = child(child(el, NS_P, "spPr"), NS_A, "xfrm") || child(child(el, NS_P, "grpSpPr"), NS_A, "xfrm") || child(el, NS_P, "xfrm");
     if (!xf) return null;
@@ -5634,18 +5728,26 @@ async function mountSlides(buf, body, tools) {
   let curItem = null;      // paragraphe courant
   let curShape = null;     // { path, el } élément courant (zone de texte, image, tableau)
 
-  const styleOf = (p, defSz) => {
+  // inh : styles hérités, du plus proche au plus lointain ([{ pPr, rPr }] tirés des listes de styles du modèle et du masque)
+  const styleOf = (p, defSz, inh = []) => {
     const pPr = child(p, NS_A, "pPr");
-    const r0 = child(p, NS_A, "r");
+    const r0 = child(p, NS_A, "r") || child(p, NS_A, "fld");
     const rPr = child(r0, NS_A, "rPr") || child(p, NS_A, "endParaRPr");
-    const size = rPr && rPr.getAttribute("sz") ? +rPr.getAttribute("sz") / 100 : defSz;
+    const rs = [rPr, ...inh.map((x) => x.rPr)].filter(Boolean), ps = [pPr, ...inh.map((x) => x.pPr)].filter(Boolean);
+    const attr = (list, n) => { for (const e of list) if (e.getAttribute(n)) return e.getAttribute(n); return null; };
+    const size = attr(rs, "sz") ? +attr(rs, "sz") / 100 : defSz;
     const st = ["font-size:" + cq(size)];
-    if (rPr && rPr.getAttribute("b") === "1") st.push("font-weight:700");
-    if (rPr && rPr.getAttribute("i") === "1") st.push("font-style:italic");
-    if (rPr && rPr.getAttribute("u") && rPr.getAttribute("u") !== "none") st.push("text-decoration:underline");
-    const col = rPr && color(rPr);
+    const b = attr(rs, "b"), i = attr(rs, "i"), u = attr(rs, "u");
+    if (b === "1" || b === "true") st.push("font-weight:700");
+    if (i === "1" || i === "true") st.push("font-style:italic");
+    if (u && u !== "none") st.push("text-decoration:underline");
+    let col = null;
+    for (const e of rs) if ((col = color(e))) break;
     if (col) st.push("color:" + col);
-    const al = { ctr: "center", r: "right", just: "justify" }[pPr && pPr.getAttribute("algn")];
+    let font = null;
+    for (const e of rs) { const l = child(e, NS_A, "latin"); if (l && (font = fontOf(l.getAttribute("typeface")))) break; }
+    if (font) st.push("font-family:" + font);
+    const al = { ctr: "center", r: "right", just: "justify" }[attr(ps, "algn")];
     if (al) st.push("text-align:" + al);
     return st.join(";");
   };
@@ -5701,7 +5803,7 @@ async function mountSlides(buf, body, tools) {
     applyTextEdits();
     fn(curItem.p);
     dirty.add(curItem.path);
-    curItem.div.setAttribute("style", styleOf(curItem.p, curItem.defSz));
+    curItem.div.setAttribute("style", styleOf(curItem.p, curItem.defSz, curItem.inh));
     markDirty();
     R.refresh();
     refreshThumb(cur);
@@ -5780,25 +5882,92 @@ async function mountSlides(buf, body, tools) {
       const idx = slideInfo.length;
 
       const slide = h("div", { class: "ed-slide", style: "aspect-ratio:" + W + " / " + H });
-      const bg = one(child(one(doc, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr")
-        || one(child(one(layout, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr") || one(child(one(master, NS_P, "bg"), NS_P, "bgPr"), NS_A, "srgbClr");
-      if (bg) slide.style.background = "#" + bg.getAttribute("val");
+      const bg = bgOf(doc) || bgOf(layout) || bgOf(master);
+      if (bg) slide.style.background = bg;
+      const tx1 = theme.clr[clrMap.tx1 || "dk1"];
+      if (tx1) slide.style.color = "#" + tx1;
+      if (theme.minor) slide.style.fontFamily = fontOf(theme.minor) + ", Calibri, Carlito, Arial, sans-serif";
       const place = (el, box) => {
         el.style.left = (box.x / W * 100) + "%"; el.style.top = (box.y / H * 100) + "%";
         el.style.width = (box.cx / W * 100) + "%"; el.style.height = (box.cy / H * 100) + "%";
       };
-      const paras = (txBody, defSz, into, owner, node) => {
+      // rotation et retournement d'une forme ou d'une image
+      const turn = (el, xf) => {
+        if (!xf) return;
+        const t = [];
+        const rot = +(xf.getAttribute("rot") || 0) / 60000;
+        if (rot) t.push("rotate(" + rot + "deg)");
+        if (xf.getAttribute("flipH") === "1") t.push("scaleX(-1)");
+        if (xf.getAttribute("flipV") === "1") t.push("scaleY(-1)");
+        if (t.length) el.style.transform = t.join(" ");
+      };
+      // styles hérités d'un espace réservé : celui du modèle, puis celui du masque, puis le style général du masque
+      const inheritOf = (ph) => {
+        const out = [];
+        if (!ph) {
+          const o = one(one(master, NS_P, "otherStyle"), NS_A, "lvl1pPr");
+          return o ? [{ pPr: o, rPr: child(o, NS_A, "defRPr") }] : [];
+        }
+        for (const d of [layout, master]) {
+          const m = findPh(d, ph);
+          const l1 = m && one(child(child(m.sp, NS_P, "txBody"), NS_A, "lstStyle"), NS_A, "lvl1pPr");
+          if (l1) out.push({ pPr: l1, rPr: child(l1, NS_A, "defRPr") });
+        }
+        const isTitle = /title|ctrTitle/i.test(ph.type);
+        const isBody = !isTitle && !/sldNum|ftr|dt/i.test(ph.type);
+        const g = one(one(master, NS_P, isTitle ? "titleStyle" : isBody ? "bodyStyle" : "otherStyle"), NS_A, "lvl1pPr");
+        if (g) out.push({ pPr: g, rPr: child(g, NS_A, "defRPr") });
+        return out;
+      };
+      const bodyPrOf = (el, ph) => {
+        const own = child(child(el, NS_P, "txBody"), NS_A, "bodyPr");
+        const list = [own];
+        if (ph) for (const d of [layout, master]) { const m = findPh(d, ph); if (m) list.push(child(child(m.sp, NS_P, "txBody"), NS_A, "bodyPr")); }
+        return (n) => { for (const b of list) if (b && b.getAttribute(n) !== null && b.getAttribute(n) !== "") return b.getAttribute(n); return null; };
+      };
+      const hasSlideNum = (p) => kids(p, NS_A, "fld").some((f) => /slidenum/i.test(f.getAttribute("type") || ""));
+      const paras = (txBody, defSz, inh, into, owner, node, ro) => {
         for (const p of kids(txBody, NS_A, "p")) {
+          // numéro de diapositive : on affiche le vrai numéro, sans le rendre modifiable (le champ reste intact)
+          if (ro || hasSlideNum(p)) {
+            const text = hasSlideNum(p) ? String(idx + 1) : paraText(p);
+            into.append(h("div", { class: "ed-para ed-ro", style: styleOf(p, defSz, inh) }, text));
+            continue;
+          }
           const orig = paraText(p);
-          const it = { path, p, orig, defSz };
-          it.div = h("div", { class: "ed-para", contenteditable: "plaintext-only", spellcheck: "true", style: styleOf(p, defSz),
+          const it = { path, p, orig, defSz, inh };
+          it.div = h("div", { class: "ed-para", contenteditable: "plaintext-only", spellcheck: "true", style: styleOf(p, defSz, inh),
             oninput: markDirty, onfocus: () => { curItem = it; setCur(idx); selectShape(path, owner, node); } });
           it.div.textContent = orig;
           items.push(it);
           into.append(it.div);
         }
       };
-      const walkTree = async (tree, map) => {
+      const SVG = "http://www.w3.org/2000/svg";
+      const DASH = { dash: "4 3", sysDash: "3 1", dot: "1 2", sysDot: "1 1", lgDash: "8 3", dashDot: "4 2 1 2" };
+      // trace d'une ligne ou d'un connecteur (de coin à coin, selon le retournement)
+      const drawLine = (shape, line, xf, box) => {
+        const svg = document.createElementNS(SVG, "svg");
+        svg.setAttribute("class", "ed-line");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("preserveAspectRatio", "none");
+        const fh = xf && xf.getAttribute("flipH") === "1", fv = xf && xf.getAttribute("flipV") === "1";
+        // ligne horizontale ou verticale (hauteur ou largeur nulle) : on lui donne 2 px pour qu'elle se dessine
+        const flatY = box.cy < box.cx / 1000, flatX = box.cx < box.cy / 1000;
+        if (flatY) { shape.style.height = "2px"; shape.style.marginTop = "-1px"; }
+        if (flatX) { shape.style.width = "2px"; shape.style.marginLeft = "-1px"; }
+        const l = document.createElementNS(SVG, "line");
+        l.setAttribute("x1", flatX ? 50 : fh ? 100 : 0); l.setAttribute("y1", flatY ? 50 : fv ? 100 : 0);
+        l.setAttribute("x2", flatX ? 50 : fh ? 0 : 100); l.setAttribute("y2", flatY ? 50 : fv ? 0 : 100);
+        l.setAttribute("vector-effect", "non-scaling-stroke");
+        l.style.stroke = line.c;
+        l.style.strokeWidth = cqEmu(Math.max(line.w, 6350));
+        if (DASH[line.dash]) l.style.strokeDasharray = DASH[line.dash];
+        svg.append(l);
+        shape.append(svg);
+      };
+      // ro : éléments du modèle ou du masque (décor non modifiable : formes, textes fixes, images)
+      const walkTree = async (tree, map, ro, treeRels) => {
         for (const el of tree.children) {
           if (el.namespaceURI !== NS_P) continue;
           if (el.localName === "grpSp") {
@@ -5807,12 +5976,14 @@ async function mountSlides(buf, body, tools) {
             if (g && choff && chext && +chext.getAttribute("cx") && +chext.getAttribute("cy")) {
               const sx = g.cx / +chext.getAttribute("cx"), sy = g.cy / +chext.getAttribute("cy");
               const ox = +choff.getAttribute("x"), oy = +choff.getAttribute("y");
-              await walkTree(el, (b) => map({ x: g.x + (b.x - ox) * sx, y: g.y + (b.y - oy) * sy, cx: b.cx * sx, cy: b.cy * sy }));
-            } else await walkTree(el, map);
+              await walkTree(el, (b) => map({ x: g.x + (b.x - ox) * sx, y: g.y + (b.y - oy) * sy, cx: b.cx * sx, cy: b.cy * sy }), ro, treeRels);
+            } else await walkTree(el, map, ro, treeRels);
             continue;
           }
-          let box = xfrmOf(el);
           const ph = phOf(el);
+          if (ro && ph) continue; // les espaces réservés du modèle ne s'affichent que remplis par la diapositive
+          let box = xfrmOf(el);
+          const xf = box && box.xf;
           if (!box && ph) {
             const m = findPh(layout, ph) || findPh(master, ph);
             box = m && xfrmOf(m.sp);
@@ -5820,34 +5991,53 @@ async function mountSlides(buf, body, tools) {
           }
           if (!box) continue;
           box = map(box);
-          if (el.localName === "sp") {
+          if (el.localName === "sp" || el.localName === "cxnSp") {
             const tx = child(el, NS_P, "txBody");
-            const shape = h("div", { class: "ed-shape" });
+            const shape = h("div", { class: "ed-shape" + (ro ? " ed-deco" : "") });
             place(shape, box);
-            const fill = color(child(el, NS_P, "spPr"));
-            if (fill) shape.style.background = fill;
+            const paint = shapePaint(el);
+            const isLine = el.localName === "cxnSp" || /^(line|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(paint.prst);
+            if (isLine) {
+              shape.style.padding = "0";
+              if (paint.line) drawLine(shape, paint.line, xf, box);
+            } else {
+              turn(shape, xf);
+              if (paint.fill) shape.style.background = paint.fill;
+              if (paint.line) shape.style.border = cqEmu(Math.max(paint.line.w, 6350)) + " " + (DASH[paint.line.dash] ? "dashed" : "solid") + " " + paint.line.c;
+              if (paint.prst === "ellipse") shape.style.borderRadius = "50%";
+              else if (/^(roundRect|round2SameRect|snipRoundRect)$/.test(paint.prst)) {
+                const adj = isNaN(paint.adj) ? 16667 : Math.max(0, Math.min(50000, paint.adj));
+                shape.style.borderRadius = cqEmu(Math.min(box.cx, box.cy) * adj / 100000);
+              }
+            }
             if (tx) {
-              const bodyPr = child(tx, NS_A, "bodyPr");
-              const anchor = bodyPr && bodyPr.getAttribute("anchor");
+              const bp = bodyPrOf(el, ph);
+              const anchor = bp("anchor");
               if (anchor === "ctr") shape.style.justifyContent = "center";
               else if (anchor === "b") shape.style.justifyContent = "flex-end";
+              const ins = (n, d) => cqEmu(bp(n) !== null ? +bp(n) : d);
+              shape.style.padding = ins("tIns", 45720) + " " + ins("rIns", 91440) + " " + ins("bIns", 45720) + " " + ins("lIns", 91440);
               const isTitle = ph && /title|ctrTitle/i.test(ph.type);
-              paras(tx, isTitle ? titleSz : ph ? bodySz : otherSz, shape, el, shape);
+              paras(tx, isTitle ? titleSz : ph ? bodySz : otherSz, inheritOf(ph), shape, el, shape, ro);
             }
-            shape.addEventListener("mousedown", (e) => { if (e.target === shape) { setCur(idx); selectShape(path, el, shape); } });
-            if (tx || fill) slide.append(shape);
+            if (!ro) shape.addEventListener("mousedown", (e) => { if (e.target === shape) { setCur(idx); selectShape(path, el, shape); } });
+            if (tx || paint.fill || paint.line) slide.append(shape);
           } else if (el.localName === "pic") {
             const blip = one(el, NS_A, "blip");
-            const rel = blip && rels[blip.getAttributeNS(NS_R, "embed")];
+            const rel = blip && treeRels[blip.getAttributeNS(NS_R, "embed")];
             const f = rel && rel.target && /\.(png|jpe?g|gif|bmp|svg|webp)$/i.test(rel.target) && zip.file(rel.target);
             if (!f) continue;
             let blob = await f.async("blob");
             if (/\.svg$/i.test(rel.target)) blob = new Blob([blob], { type: "image/svg+xml" });
-            const img = h("img", { class: "ed-shape ed-pic", alt: "", src: URL.createObjectURL(blob), tabindex: "0", title: "Cliquez pour sélectionner l'image" });
+            const img = h("img", ro ? { class: "ed-shape ed-pic ed-deco", alt: "", src: URL.createObjectURL(blob) }
+              : { class: "ed-shape ed-pic", alt: "", src: URL.createObjectURL(blob), tabindex: "0", title: "Cliquez pour sélectionner l'image" });
             place(img, box);
-            img.addEventListener("mousedown", () => { setCur(idx); selectShape(path, el, img); });
+            turn(img, xf);
+            const pg = shapePaint(el).prst;
+            if (pg === "ellipse") img.style.borderRadius = "50%";
+            if (!ro) img.addEventListener("mousedown", () => { setCur(idx); selectShape(path, el, img); });
             slide.append(img);
-          } else if (el.localName === "graphicFrame") {
+          } else if (el.localName === "graphicFrame" && !ro) {
             const tbl = one(el, NS_A, "tbl");
             const frame = h("div", { class: "ed-shape" });
             place(frame, box);
@@ -5863,7 +6053,7 @@ async function mountSlides(buf, body, tools) {
                   const fillTc = color(child(tc, NS_A, "tcPr"));
                   if (fillTc) td.style.background = fillTc;
                   const txb = child(tc, NS_A, "txBody");
-                  if (txb) paras(txb, otherSz, td, el, frame);
+                  if (txb) paras(txb, otherSz, [], td, el, frame);
                   row.append(td);
                 }
                 table.append(row);
@@ -5874,7 +6064,11 @@ async function mountSlides(buf, body, tools) {
           }
         }
       };
-      await walkTree(one(doc, NS_P, "spTree"), (b) => b);
+      // décor du masque puis du modèle (sauf si la diapositive ou le modèle les masque), puis la diapositive elle-même
+      const showsMaster = (d) => !d || d.documentElement.getAttribute("showMasterSp") !== "0";
+      if (master && showsMaster(doc) && showsMaster(layout)) await walkTree(one(master, NS_P, "spTree"), (b) => b, true, await relsOf(masterPath));
+      if (layout && showsMaster(doc)) await walkTree(one(layout, NS_P, "spTree"), (b) => b, true, await relsOf(layoutPath));
+      await walkTree(one(doc, NS_P, "spTree"), (b) => b, false, rels);
       slide.addEventListener("mousedown", (e) => { if (e.target === slide) { setCur(idx); selectShape(null, null, null); } });
       const fig = h("figure", { class: "ed-slide-wrap" }, h("figcaption", {}, "Diapositive " + (idx + 1)), slide);
       wrap.append(fig);
