@@ -4081,7 +4081,7 @@ function updateToasts() {
     S.error ? h("div", { class: "toast err", role: "alert" }, h("span", { class: "msg" }, S.error), close("error")) : "",
     S.notice ? h("div", { class: "toast ok" }, h("span", { class: "msg" }, S.notice), close("notice")) : "");
   // Les messages de réussite disparaissent seuls ; les erreurs restent jusqu'à fermeture
-  if (S.notice && !S.busy) updateToasts.t = setTimeout(() => { S.notice = null; updateToasts(); }, 5000);
+  if (S.notice && !S.busy) updateToasts.t = setTimeout(() => { S.notice = null; updateToasts(); }, Math.max(5000, S.notice.length * 70)); // le temps de lire les longs messages
 }
 
 // ====================================================================
@@ -7029,13 +7029,13 @@ async function welcome(emails) {
   }
   S.invites = [...new Set([...S.invites.filter((e) => S.tempPw[e]), ...manual])];
   S.inviteExisting = existing;
-  return { sent: auto.sent, manual, existing, old: auto.old, serverError: auto.error };
+  return { sent: auto.sent, manual, existing, old: auto.old, serverError: auto.error, reason: auto.reason };
 }
 function welcomeNotice(w) {
   const out = [];
   if (w.sent.length) out.push((w.sent.length > 1 ? "Un e-mail a été envoyé à chacun" : "Un e-mail a été envoyé à " + personName(w.sent[0])) +
     (w.old ? " avec un lien pour créer le mot de passe." : " avec le lien du site et un mot de passe."));
-  if (w.manual.length) out.push((w.serverError ? "L'e-mail n'est pas parti. " : "") + "Envoyez le message affiché.");
+  if (w.manual.length) out.push((w.serverError ? "L'e-mail n'est pas parti" + (w.reason ? " : " + w.reason : "") + ". " : "") + "Envoyez le message affiché.");
   return out.length ? " " + out.join(" ") : "";
 }
 
@@ -7070,6 +7070,28 @@ function resendInvite(m) {
     S.inviteOpen = S.invites.length > 0;
     if (w.existing.length && !w.manual.length) return personName(m.email) + " a déjà choisi son mot de passe : un e-mail avec le lien du site lui a été envoyé.";
     return welcomeNotice(w).trim();
+  });
+}
+
+// Sans e-mail : le serveur tire un mot de passe provisoire et le rend à l'administrateur, qui le transmet lui-même
+function showTempPassword(m) {
+  return run("Création du mot de passe…", async () => {
+    const call = () => S.sb.functions.invoke("invitation", { body: { emails: [m.email], show: true, site: siteLink() } });
+    let r = await call();
+    if (r.error && r.error.context && r.error.context.status === 401 && !(await S.sb.auth.refreshSession()).error) r = await call();
+    let d = r.data;
+    if (r.error) {
+      const res = r.error.context;
+      try { d = await res.json(); } catch { d = null; }
+      if (!res || res.status === 404) throw new Error("La fonction « invitation » n'est pas installée sur Supabase.");
+    }
+    const pw = d && d.shown && d.shown[m.email];
+    if (!pw) throw new Error("Mot de passe non créé : " + inviteReason((d && (d.error || (d.reasons || {})[m.email])) || "le serveur n'est pas à jour (redéployez la fonction « invitation »)"));
+    S.tempPw[m.email] = pw;
+    S.inviteExisting = (S.inviteExisting || []).filter((e) => e !== m.email);
+    if (!S.invites.includes(m.email)) S.invites.push(m.email);
+    S.inviteOpen = true;
+    return "Mot de passe créé : transmettez le message affiché à " + personName(m.email) + ".";
   });
 }
 
@@ -9847,7 +9869,13 @@ async function autoInvite(emails) {
   const none = { sent: [], existing: [], old: false, error: false };
   if (!emails.length || S.noMailServer) return none;
   try {
-    const r = await S.sb.functions.invoke("invitation", { body: { emails, site: siteLink() } });
+    const call = () => S.sb.functions.invoke("invitation", { body: { emails, site: siteLink() } });
+    let r = await call();
+    // Session périmée côté serveur alors que la page se croit connectée : on la renouvelle et on réessaie une fois
+    if (r.error && r.error.context && r.error.context.status === 401) {
+      const { error } = await S.sb.auth.refreshSession();
+      if (!error) r = await call();
+    }
     let d = r.data;
     if (r.error) {
       const res = r.error.context;
@@ -9856,8 +9884,26 @@ async function autoInvite(emails) {
       console.warn("invitation", res.status, d);
     }
     // Les versions d'avant les mots de passe provisoires ne renvoient pas « passwords »
-    return { sent: (d && d.sent) || [], existing: (d && d.existing) || [], old: !(d && d.passwords), error: !d || !!d.error || !!(d.failed || []).length };
+    const failed = (d && d.failed) || [];
+    const raw = !d ? "HTTP " + ((r.error && r.error.context && r.error.context.status) || "?")
+      : d.error || failed.map((e) => d.reasons && d.reasons[e]).find(Boolean) || "";
+    return { sent: (d && d.sent) || [], existing: (d && d.existing) || [], old: !(d && d.passwords), error: !d || !!d.error || !!failed.length, reason: inviteReason(raw) };
   } catch (e) { console.warn(e); return none; }
+}
+
+// Raison lisible d'un envoi refusé (texte brut de la fonction serveur ou de Resend)
+function inviteReason(raw) {
+  const s = String(raw || "");
+  if (!s) return "";
+  if (/RESEND_API_KEY manquant/i.test(s)) return "la clé Resend manque dans Supabase (secret RESEND_API_KEY)";
+  if (/testing emails|verify a domain|own email/i.test(s)) return "aucun domaine vérifié dans Resend, il n'écrit qu'à votre propre adresse (ajoutez le secret MAIL_FROM avec une adresse du domaine vérifié)";
+  if (/domain is not verified|not verified/i.test(s)) return "le domaine de l'adresse MAIL_FROM n'est pas vérifié dans Resend";
+  if (/Resend 401|API key is invalid|invalid_api_key/i.test(s)) return "Resend refuse la clé (secret RESEND_API_KEY)";
+  if (/Resend 429|rate limit|daily_quota|quota/i.test(s)) return "limite d'envoi Resend atteinte, réessayez plus tard";
+  if (/Resend 422|from.*(invalid|format)/i.test(s)) return "l'adresse d'expédition MAIL_FROM est mal écrite";
+  if (/Non connecté/i.test(s)) return "votre session a expiré, déconnectez-vous puis reconnectez-vous et renvoyez l'invitation";
+  if (/Réservé aux administrateurs/i.test(s)) return "seul un administrateur peut envoyer les invitations";
+  return "réponse du serveur : " + s.replace(/\s+/g, " ").slice(0, 160);
 }
 
 // Icônes (tracés SVG fixes, aucune donnée utilisateur)
@@ -10631,6 +10677,7 @@ function usersView() {
         h("button", { class: "small", onclick: () => renameMember(m) }, icon("pencil"), "Nom affiché"),
         !m.is_admin && h("button", { class: "small", onclick: () => checkAccessOf(m.email) }, icon("eye"), "Voir ses accès"),
         !isMe && h("button", { class: "small", onclick: () => resendInvite(m) }, icon("mail"), "Renvoyer l'invitation"),
+        !isMe && h("button", { class: "small", onclick: () => showTempPassword(m) }, icon("key"), "Créer un mot de passe"),
         !isMe && h("button", { class: "small", onclick: () => setMemberAdmin(m, !m.is_admin) }, icon("crown"), m.is_admin ? "Retirer admin" : "Rendre admin"),
         !isMe && h("button", { class: "small danger", onclick: () => removeMember(m) }, icon("trash"), "Retirer l'accès")));
   }
