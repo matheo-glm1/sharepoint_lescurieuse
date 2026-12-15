@@ -46,6 +46,17 @@ Dans Supabase, ouvrez **Edge Functions › Secrets** et ajoutez ces quatre secre
 | `SITE_URL` | `https://matheo-glm1.github.io/sharepoint_lescurieuse/` : lien mis dans les e-mails. Cette adresse redirige vers `https://lescurieuses.eu/` ; elle est gardée tant que le nom de domaine, trop récent, est écarté par les filtres anti-hameçonnage (Microsoft 365) |
 | `CRON_SECRET` | une longue suite de caractères au hasard, par exemple tapée au clavier (40 caractères ou plus) |
 
+### Envoyer par Gmail plutôt que par Resend
+
+Si les secrets `GMAIL_USER` et `GMAIL_APP_PASSWORD` existent, les e-mails partent de cette adresse Gmail (serveur `smtp.gmail.com`, port 465) au lieu de Resend.
+
+| Nom | Valeur |
+| --- | --- |
+| `GMAIL_USER` | `lescurieuses2026@gmail.com` |
+| `GMAIL_APP_PASSWORD` | un mot de passe d'application Google (16 lettres), pas le mot de passe du compte |
+
+Pour l'obtenir : compte Google › Sécurité › activez la validation en deux étapes, puis ouvrez https://myaccount.google.com/apppasswords, nommez-le « Supabase » et copiez les 16 lettres. Gmail limite l'envoi à environ 500 e-mails par jour.
+
 `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis automatiquement par Supabase : ne les ajoutez pas.
 
 ## Étape 3 : déployer les deux fonctions

@@ -8,7 +8,7 @@
 // qui le transmet lui-même (bouton « Créer un mot de passe » de la page Membres).
 // Appelée par la page (Membres › Inviter, ou Partager avec une nouvelle adresse).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { CORS, esc, json, layout, sendMail } from "../_commun/mail.ts";
+import { CORS, esc, json, layout, mailReady, sendMail } from "../_commun/mail.ts";
 
 // 14 caractères, sans ceux qu'on confond (0/O, 1/l/I) : minuscules, majuscules et chiffres
 function randomPassword() {
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const names = new Map((rows ?? []).map((r) => [r.email, r.display_name || ""]));
 
   // Sans clé Resend, rien ne peut partir : on s'arrête avant de créer un compte
-  if (!show && !Deno.env.get("RESEND_API_KEY")) return json({ passwords: true, sent: [], existing: [], failed: emails, error: "RESEND_API_KEY manquant" }, 503);
+  if (!show && !mailReady()) return json({ passwords: true, sent: [], existing: [], failed: emails, error: "RESEND_API_KEY manquant" }, 503);
 
   // Comptes qui existent déjà (nouvel envoi, ou personne retirée puis ajoutée à nouveau)
   const accounts = new Map();

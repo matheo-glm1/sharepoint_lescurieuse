@@ -1,7 +1,24 @@
-// Envoi d'e-mails par Resend (https://resend.com) — partagé par les fonctions
+// Envoi d'e-mails, partagé par les fonctions.
+// Par Gmail si GMAIL_USER et GMAIL_APP_PASSWORD sont dans les secrets (SMTP, port 465),
+// sinon par Resend (https://resend.com).
+import nodemailer from "npm:nodemailer@6";
 export const SITE_NAME = "Les Curieuses · Documents";
 
+const gmailUser = () => Deno.env.get("GMAIL_USER") ?? "";
+const gmailPass = () => (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s+/g, "");
+export const mailReady = () => !!(gmailUser() && gmailPass()) || !!Deno.env.get("RESEND_API_KEY");
+
 export async function sendMail(to: string, subject: string, html: string, text: string) {
+  if (gmailUser() && gmailPass()) {
+    // Supabase bloque les ports 25 et 587 : on passe par 465 (connexion chiffrée d'emblée)
+    const smtp = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gmailUser(), pass: gmailPass() } });
+    try {
+      await smtp.sendMail({ from: `Les Curieuses <${gmailUser()}>`, to, subject, html, text });
+    } catch (e) {
+      throw new Error("Gmail : " + (e instanceof Error ? e.message : String(e)));
+    }
+    return;
+  }
   const key = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("MAIL_FROM") ?? "Les Curieuses <onboarding@resend.dev>";
   if (!key) throw new Error("RESEND_API_KEY manquant (Edge Functions › Secrets)");
