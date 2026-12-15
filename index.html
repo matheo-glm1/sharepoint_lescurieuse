@@ -1276,6 +1276,13 @@ applyTheme(preferredTheme());
   .task-row .flip { display: inline-flex; transform: rotate(180deg); }
   .task-row button.icon.small { width: 30px; height: 30px; }
   .task-empty { color: var(--muted); font-size: .88rem; padding: .7rem .2rem; margin: 0; }
+  /* Tâches par pôle (base v18) */
+  .task-pole-filters { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: -.4rem 0 1rem; }
+  .task-pole-filters .chip-toggle { font-size: .8rem; padding: .25rem .75rem; }
+  .task-row .task-pole, .task-card .task-pole { margin-left: 0; flex: none; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-block-head h2 .badge.pole { font-size: .8rem; vertical-align: middle; }
+  .task-mine-pole { margin-left: .5rem; font-size: .72rem; font-weight: 600; color: var(--muted); vertical-align: middle; }
+  .task-take { flex: none; padding: .2rem .7rem; font-size: .76rem; }
   .task-add { display: flex; gap: .5rem; }
   .task-add input { flex: 1; }
   .task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
@@ -3309,6 +3316,93 @@ grant execute on function public.supports_v17() to authenticated;
 -- Les nouvelles tables sont visibles du site tout de suite
 notify pgrst, 'reload schema';
 </script>
+<script type="text/plain" id="sql-v18">-- =====================================================================
+-- Mise à jour v18 : tâches rattachées à un pôle
+-- Peut être exécutée plusieurs fois sans risque. Nécessite les mises à jour v4 (pôles), v11 (droits des tâches) et v17.
+--   Chaque tâche peut viser un pôle : le backlog est alors rangé pôle par pôle.
+--   Une tâche d'un pôle ne peut être attribuée qu'à un membre de ce pôle.
+--   Un membre du pôle (Intervenant, Travailleur ou administrateur) peut « prendre » une tâche libre de son pôle.
+-- =====================================================================
+
+alter table public.tasks add column if not exists pole_id uuid references public.poles (id) on delete set null;
+create index if not exists tasks_pole on public.tasks (pole_id) where archived_at is null;
+
+-- Suis-je (ou cette personne est-elle) membre de ce pôle ?
+create or replace function public.in_pole(p_email text, p_pole uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.member_poles where email = p_email and pole_id = p_pole);
+$$;
+grant execute on function public.in_pole(text, uuid) to authenticated;
+
+-- La personne attribuée doit faire partie du pôle de la tâche
+create or replace function public.tasks_pole_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.pole_id is not null and new.assignee_email is not null
+     and not public.in_pole(new.assignee_email, new.pole_id) then
+    raise exception 'Cette tâche est réservée au pôle « % » : la personne attribuée doit en faire partie.',
+      (select name from public.poles where id = new.pole_id)
+      using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists tasks_pole_check on public.tasks;
+create trigger tasks_pole_check before insert or update of pole_id, assignee_email on public.tasks
+  for each row execute function public.tasks_pole_check();
+
+-- Prendre une tâche libre : réservé aux membres de son pôle (ou à tous si elle n'a pas de pôle), sauf Visiteurs
+create or replace function public.take_task(p_task uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  t public.tasks;
+  me text := public.my_email();
+begin
+  select * into t from public.tasks where id = p_task and archived_at is null;
+  if not found then raise exception 'Tâche introuvable.' using errcode = 'P0001'; end if;
+  if coalesce(public.task_level(), 'lecture') = 'lecture' then
+    raise exception 'Votre grade ne permet pas de prendre une tâche.' using errcode = 'P0001';
+  end if;
+  if t.pole_id is not null and not public.in_pole(me, t.pole_id) then
+    raise exception 'Seuls les membres du pôle « % » peuvent prendre cette tâche.',
+      (select name from public.poles where id = t.pole_id) using errcode = 'P0001';
+  end if;
+  if t.assignee_email is not null and t.assignee_email <> me then
+    raise exception 'Cette tâche est déjà prise.' using errcode = 'P0001';
+  end if;
+  update public.tasks set assignee_email = me, updated_at = now() where id = p_task;
+end $$;
+grant execute on function public.take_task(uuid) to authenticated;
+
+-- Une tâche qui se répète garde son pôle (reprise de la v17, avec le pôle en plus)
+create or replace function public.tasks_repeat() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  step  interval;
+  first date := coalesce(new.due_date, current_date);
+  due   date;
+  n     int := 1;
+begin
+  step := case new.recurrence when 'semaine' then interval '7 days' when 'quinzaine' then interval '14 days'
+    when 'mois' then interval '1 month' else interval '3 months' end;
+  due := (first + step)::date;
+  while due <= current_date and n < 1000 loop
+    n := n + 1;
+    due := (first + step * n)::date;
+  end loop;
+  insert into public.tasks (title, notes, assignee_email, in_sprint, created_by, due_date, recurrence, checklist, document_id, pole_id)
+  values (new.title, new.notes, new.assignee_email, false, new.created_by, due, new.recurrence,
+    (select coalesce(jsonb_agg(jsonb_set(x, '{done}', 'false'::jsonb) order by i), '[]'::jsonb)
+       from jsonb_array_elements(new.checklist) with ordinality as c(x, i)),
+    new.document_id, new.pole_id);
+  new.recurrence := null;
+  return new;
+end $$;
+
+-- Le site vérifie avec cette fonction que la base est à jour
+create or replace function public.supports_v18() returns boolean language sql immutable as $$ select true $$;
+grant execute on function public.supports_v18() to authenticated;
+notify pgrst, 'reload schema';
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -4483,7 +4577,7 @@ async function loadData() {
   };
   const v15 = () => loadV15().catch((e) => { console.warn(e); S.noV15 = true; });
   const v16 = async () => { try { check(await sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; } };
-  const v17 = () => loadV17().catch((e) => { console.warn(e); S.noV17 = true; S.toRead = []; });
+  const v17 = () => loadV17().catch((e) => { console.warn(e); S.noV17 = true; S.noV18 = true; S.toRead = []; });
 
   await Promise.all([poles(), loadFolderDocs(), names(), recentAll(), admin(), chain(), v15(), v16(), v17(), loadEditing()]);
 }
@@ -9921,9 +10015,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17", "sql-v18"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17 || S.noV18; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -9934,7 +10028,8 @@ function migrationBanner() {
       h("strong", {}, S.needsMigration ? "Mise à jour de la base nécessaire (sous-dossiers, grades et pôles)"
         : S.noPoles ? "Mise à jour de la base nécessaire pour activer les pôles"
         : S.noV8 || S.noV9 ? "Mise à jour de la base disponible : historique des versions, corbeille et journal d'activité"
-        : "Mise à jour de la base disponible : réunions, suivi des écoles, tâches enrichies et « Lu et compris »")),
+        : S.noV17 ? "Mise à jour de la base disponible : réunions, suivi des écoles, tâches enrichies et « Lu et compris »"
+        : "Mise à jour de la base disponible : tâches rangées par pôle")),
     h("span", { class: "small" },
       "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). " +
       "Vos dossiers et documents actuels sont conservés."),
@@ -10689,12 +10784,31 @@ function patchTask(t, changes) {
     check(await S.sb.from("tasks").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", t.id));
   }, repeats ? "Tâche terminée. La prochaine est déjà dans le backlog (" + TASK_REPEAT_LABEL[repeats].toLowerCase() + ")." : null);
 }
-function addTask(title, inSprint) {
+function addTask(title, inSprint, poleId) {
   title = title.trim();
   if (!title) return;
   return taskAction(async () => {
-    check(await S.sb.from("tasks").insert({ title, in_sprint: !!inSprint, status: "a_faire" }));
+    check(await S.sb.from("tasks").insert({ title, in_sprint: !!inSprint, status: "a_faire", ...(taskPolesOn() && poleId ? { pole_id: poleId } : {}) }));
   });
+}
+
+// ----- Pôles (base v18) : chaque tâche peut viser un pôle ; ses membres peuvent la prendre -----
+const taskPolesOn = () => !S.noV18 && !S.noPoles && (S.poles || []).length > 0;
+const inPole = (email, poleId) => S.memberPoles.some((x) => x.email === email && x.pole_id === poleId);
+const taskPole = (t) => (taskPolesOn() && t.pole_id ? poleById(t.pole_id) : null);
+// Une tâche libre se prend si on peut participer (pas Visiteur) et qu'on fait partie de son pôle (ou qu'elle n'en a pas)
+function canTakeTask(t) {
+  return taskPolesOn() && !t.assignee_email && t.status !== "termine" && taskLevel() !== "lecture" && (!t.pole_id || inPole(S.me.email, t.pole_id));
+}
+function takeTask(t) {
+  return taskAction(async () => { check(await S.sb.rpc("take_task", { p_task: t.id })); }, "« " + t.title + " » est maintenant à vous.");
+}
+function taskPoleBadge(t) {
+  const p = taskPole(t);
+  return p ? h("span", { class: "badge pole task-pole", style: poleStyle(p, true), title: "Tâche du pôle " + p.name }, p.name) : null;
+}
+function taskTakeButton(t) {
+  return canTakeTask(t) && h("button", { class: "small task-take", title: "Me l'attribuer", onclick: (e) => { e.stopPropagation(); takeTask(t); } }, "Prendre");
 }
 async function deleteTask(t) {
   if (!await ask({ title: "Supprimer la tâche ?", message: taskKey(t) + " · " + t.title, okLabel: "Supprimer", danger: true })) return false;
@@ -10775,6 +10889,11 @@ function taskDrop(target) {
       if (target.in_sprint !== undefined && target.in_sprint !== t.in_sprint) changes.in_sprint = target.in_sprint;
       if (target.status && target.status !== t.status) changes.status = target.status;
       if (target.before && target.before.id !== t.id) changes.position = target.before.position - 0.5 + Math.random() * 0.01;
+      // déposée dans le backlog d'un autre pôle : elle change de pôle (et quitte une personne qui n'en fait pas partie)
+      if (target.pole_id !== undefined && taskPolesOn() && (target.pole_id || null) !== (t.pole_id || null)) {
+        changes.pole_id = target.pole_id || null;
+        if (changes.pole_id && t.assignee_email && !inPole(t.assignee_email, changes.pole_id)) changes.assignee_email = null;
+      }
       if (Object.keys(changes).length) patchTask(t, changes);
     },
   };
@@ -10826,8 +10945,19 @@ function tasksView() {
 
   const q = (S.taskFilter || "").trim().toLowerCase();
   const mineOnly = !!S.taskMine;
-  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) &&
+  // Filtre de pôle : "" tous, "mine" mes pôles, sinon l'identifiant d'un pôle
+  const polesOn = taskPolesOn();
+  const myPoleIds = polesOn ? S.poles.filter((p) => inPole(S.me.email, p.id)).map((p) => p.id) : [];
+  if (!polesOn || !S.taskPole || (S.taskPole !== "mine" && !poleById(S.taskPole))) S.taskPole = "";
+  const poleOk = (t) => !S.taskPole || (S.taskPole === "mine" ? myPoleIds.includes(t.pole_id) : t.pole_id === S.taskPole);
+  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) && poleOk(t) &&
     (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q)));
+  const poleChip = (value, label, p) => h("button", { class: "chip-toggle task-pole-chip" + (S.taskPole === value ? " on" : ""), "aria-pressed": String(S.taskPole === value),
+    style: p && S.taskPole === value ? poleStyle(p, true) : null, onclick: () => { S.taskPole = S.taskPole === value ? "" : value; render(); } }, label);
+  const poleFilters = polesOn && h("div", { class: "task-pole-filters", role: "group", "aria-label": "Pôle" },
+    h("span", { class: "small muted" }, "Pôle :"),
+    poleChip("", "Tous"), myPoleIds.length > 0 && poleChip("mine", "Mes pôles"),
+    S.poles.map((p) => poleChip(p.id, p.name, p)));
   taskGuideInit();
   const sprintTasks = visible.filter((t) => t.in_sprint);
   const backlogTasks = visible.filter((t) => !t.in_sprint);
@@ -10847,9 +10977,11 @@ function tasksView() {
         oninput: (e) => { S.taskFilter = e.target.value; render(); const i = document.getElementById("task-filter"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
       h("button", { class: "chip-toggle" + (mineOnly ? " on" : ""), "aria-pressed": String(mineOnly), onclick: () => { S.taskMine = !mineOnly; render(); } },
         "Seulement mes tâches")),
+    poleFilters,
     taskGuideCard(),
     S.taskGuide ? null : taskRightsNote(),
-    S.taskMode === "board" ? taskBoard(sprintTasks) : [taskSprintSection(sprintTasks), taskBacklogSection(backlogTasks), taskExplainSection()],
+    S.taskMode === "board" ? taskBoard(sprintTasks)
+      : [taskSprintSection(sprintTasks), polesOn ? taskPoleBacklogs(backlogTasks, myPoleIds) : taskBacklogSection(backlogTasks), taskExplainSection()],
     S.taskEdit ? taskDialog() : "");
 }
 
@@ -10884,6 +11016,34 @@ function taskBacklogSection(tasks) {
     taskAddRow(false));
 }
 
+// Un backlog par pôle (base v18), puis les tâches sans pôle. Glisser une tâche d'un cadre à l'autre change son pôle.
+function taskPoleBacklogs(tasks, myPoleIds) {
+  const waiting = S.tasks.filter((t) => !t.in_sprint);
+  const shownPoles = S.taskPole === "mine" ? S.poles.filter((p) => myPoleIds.includes(p.id))
+    : S.taskPole ? S.poles.filter((p) => p.id === S.taskPole) : S.poles;
+  // mes pôles d'abord, puis les autres
+  const ordered = [...shownPoles.filter((p) => myPoleIds.includes(p.id)), ...shownPoles.filter((p) => !myPoleIds.includes(p.id))];
+  const known = new Set(S.poles.map((p) => p.id));
+  const block = (p) => {
+    const mine = p ? myPoleIds.includes(p.id) : true;
+    const list = tasks.filter((t) => (p ? t.pole_id === p.id : !t.pole_id || !known.has(t.pole_id)));
+    const total = waiting.filter((t) => (p ? t.pole_id === p.id : !t.pole_id || !known.has(t.pole_id))).length;
+    const free = list.filter((t) => !t.assignee_email && t.status !== "termine").length;
+    return h("section", { class: "card task-block task-pole-block", ...taskDrop({ in_sprint: false, pole_id: p ? p.id : null }) },
+      h("div", { class: "task-block-head" },
+        h("div", {},
+          h("h2", {}, "Backlog ", p ? h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name) : h("span", { class: "muted" }, "sans pôle"),
+            p && mine && h("span", { class: "task-mine-pole" }, "Votre pôle")),
+          h("p", { class: "small muted" }, plural(total, "tâche") + " en attente" +
+            (free ? " · " + plural(free, "tâche") + " libre" + (free > 1 ? "s" : "") : "") +
+            (p ? (mine ? ". Prenez une tâche libre avec « Prendre »." : ". Seuls les membres du pôle peuvent prendre ces tâches.")
+              : ". Ouvrez une tâche pour choisir son pôle, ou glissez-la dans le cadre d'un pôle.")))),
+      taskList(list, false, p ? p.id : null),
+      taskAddRow(false, p ? p.id : null));
+  };
+  return [ordered.map(block), !S.taskPole && block(null)];
+}
+
 // Rappel affiché sous les deux cadres : à quoi servent le sprint et le backlog
 function taskExplainSection() {
   return h("section", { class: "card task-explain" },
@@ -10902,15 +11062,19 @@ function taskExplainSection() {
     h("p", { class: "muted" }, "Le statut (À faire, En cours, Terminé) indique l'avancement d'une tâche. Le sprint et le backlog indiquent quand on s'en occupe."));
 }
 
-function taskList(tasks, inSprint) {
-  if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : "Le backlog est vide.");
+// poleId : backlog d'un pôle (null : sans pôle ; undefined : sprint, le pôle ne change pas au dépôt)
+function taskList(tasks, inSprint, poleId) {
+  if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : poleId !== undefined && taskPolesOn() ? "Aucune tâche en attente ici." : "Le backlog est vide.");
   return h("ul", { class: "task-list" }, tasks.map((t) =>
-    h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (canEditTask(t) ? "" : " locked"), ...taskDraggable(t), ...taskDrop({ in_sprint: inSprint, before: t }),
+    h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (canEditTask(t) ? "" : " locked"), ...taskDraggable(t),
+      ...taskDrop({ in_sprint: inSprint, before: t, ...(poleId !== undefined ? { pole_id: poleId } : {}) }),
       onclick: () => openTask(t) },
       h("span", { class: "task-key" }, taskKey(t)),
       h("span", { class: "task-title" }, t.title),
       taskExtras(t),
+      taskPoleBadge(t),
       t.due_date && dueBadge(t.due_date, t.status === "termine"),
+      taskTakeButton(t),
       taskStatusSelect(t),
       taskAssignee(t),
       !canEditTask(t) ? h("span", { class: "task-lock", title: "Lecture seule : vous ne pouvez pas modifier cette tâche", "aria-label": "Lecture seule" }, icon("eye")) :
@@ -10920,10 +11084,11 @@ function taskList(tasks, inSprint) {
         h("span", { class: inSprint ? "flip" : "" }, icon("arrow"))))));
 }
 
-function taskAddRow(inSprint) {
+function taskAddRow(inSprint, poleId) {
   if (!canAddTask()) return null;
-  const input = h("input", { type: "text", maxLength: 300, placeholder: inSprint ? "Ajouter une tâche au sprint…" : "Ajouter une tâche au backlog…" });
-  return h("form", { class: "task-add", onsubmit: (e) => { e.preventDefault(); const v = input.value; input.value = ""; addTask(v, inSprint); } },
+  const p = poleId ? poleById(poleId) : null;
+  const input = h("input", { type: "text", maxLength: 300, placeholder: inSprint ? "Ajouter une tâche au sprint…" : p ? "Ajouter une tâche au pôle " + p.name + "…" : "Ajouter une tâche au backlog…" });
+  return h("form", { class: "task-add", onsubmit: (e) => { e.preventDefault(); const v = input.value; input.value = ""; addTask(v, inSprint, poleId); } },
     input, h("button", { class: "small" }, icon("plus"), "Ajouter"));
 }
 
@@ -10938,7 +11103,7 @@ function taskBoard(tasks) {
       h("h3", {}, label, h("span", { class: "tab-count" }, col.length)),
       col.map((t) => h("article", { class: "task-card", ...taskDraggable(t), onclick: () => openTask(t) },
         h("div", { class: "task-title" }, t.title),
-        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), taskExtras(t), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskAssignee(t)))),
+        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), taskPoleBadge(t), taskExtras(t), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskTakeButton(t), taskAssignee(t)))),
       col.length === 0 && h("p", { class: "task-empty" }, "Rien ici."));
   }))];
 }
@@ -11060,10 +11225,20 @@ function taskDialog() {
   const title = h("input", { type: "text", id: "task-title", value: T.title, maxLength: 300, required: true, ...set("title") });
   const notes = h("textarea", { id: "task-notes", class: "task-notes", rows: 4, value: T.notes || "", placeholder: "Détails, liens…", ...set("notes") });
   const status = h("select", { id: "task-st", ...set("status") }, TASK_STATUS.map(([v, l]) => h("option", { value: v, selected: T.status === v }, l)));
-  const people = S.taskPeople || [];
+  const polesOn = taskPolesOn();
+  // Tâche d'un pôle : seuls ses membres peuvent la recevoir
+  const people = (S.taskPeople || []).filter((p) => !polesOn || !T.pole_id || inPole(p.email, T.pole_id));
   const who = h("select", { id: "task-who", ...set("assignee_email", (v) => v || null) }, h("option", { value: "" }, "Non attribuée"),
     people.map((p) => h("option", { value: p.email, selected: T.assignee_email === p.email }, taskPersonName(p.email))),
     T.assignee_email && !people.some((p) => p.email === T.assignee_email) && h("option", { value: T.assignee_email, selected: true }, taskPersonName(T.assignee_email)));
+  const pole = polesOn && h("select", { id: "task-pole", disabled: ro,
+    onchange: (e) => {
+      T.pole_id = e.target.value || null;
+      if (T.pole_id && T.assignee_email && !inPole(T.assignee_email, T.pole_id)) T.assignee_email = null;
+      render();
+    } },
+    h("option", { value: "" }, "Aucun pôle"),
+    S.poles.map((p) => h("option", { value: p.id, selected: T.pole_id === p.id }, p.name)));
   const where = h("select", { id: "task-where", ...set("in_sprint", (v) => !!v) }, h("option", { value: "1", selected: T.in_sprint }, "Sprint en cours"), h("option", { value: "", selected: !T.in_sprint }, "Backlog"));
   const due = !S.noV12 && h("input", { type: "date", id: "task-due", value: T.due_date || "", ...set("due_date", (v) => v || null) });
   const repeat = more && h("select", { id: "task-repeat", ...set("recurrence", (v) => v || null) }, h("option", { value: "" }, "Jamais"),
@@ -11078,6 +11253,7 @@ function taskDialog() {
         S.taskEdit = null;
         patchTask(orig, { title: T.title.trim() || orig.title, notes: T.notes || "", status: T.status,
           assignee_email: T.assignee_email || null, in_sprint: !!T.in_sprint, ...(due ? { due_date: T.due_date || null } : {}),
+          ...(pole ? { pole_id: T.pole_id || null } : {}),
           ...(repeat ? { recurrence: T.recurrence || null } : {}) });
       } },
       h("div", { class: "row" }, h("span", { class: "task-key" }, taskKey(T)), h("span", { class: "spacer" }),
@@ -11085,12 +11261,15 @@ function taskDialog() {
       h("label", { htmlFor: "task-title" }, "Titre"), title,
       h("label", { htmlFor: "task-notes" }, "Description"), notes,
       h("div", { class: "task-fields" },
-        field("Statut", status), field("Attribuée à", who), field("Emplacement", where), field("Échéance", due), field("Se répète", repeat)),
+        field("Statut", status), field("Pôle", pole), field("Attribuée à", who), field("Emplacement", where), field("Échéance", due), field("Se répète", repeat)),
       more && [taskStepsSection(T, ro), taskDocSection(T, ro)],
       h("p", { class: "small muted" }, "Créée par " + personName(T.created_by) + " le " + formatDate(T.created_at) + ". ",
         more && T.meeting_id && h("button", { type: "button", class: "link small", onclick: () => { S.taskEdit = null; openMeetingById(T.meeting_id); } }, "Voir la réunion d'où elle vient")),
+      polesOn && T.pole_id && poleById(T.pole_id) && h("p", { class: "small muted" }, "Réservée au pôle " + poleById(T.pole_id).name + " : seuls ses membres peuvent la prendre ou la recevoir."),
       ro && h("p", { class: "info small" }, icon("eye"), "Lecture seule : seules la personne qui a créé cette tâche, celle à qui elle est attribuée, les Travailleurs et les administrateurs peuvent la modifier."),
-      ro ? h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "primary", onclick: close }, "Fermer"))
+      ro ? h("div", { class: "row" }, h("span", { class: "spacer" }),
+          orig && canTakeTask(orig) && h("button", { type: "button", class: "primary", onclick: () => { S.taskEdit = null; takeTask(orig); } }, "Prendre cette tâche"),
+          h("button", { type: "button", class: orig && canTakeTask(orig) ? "ghost" : "primary", onclick: close }, "Fermer"))
       : h("div", { class: "row" },
         h("button", { type: "button", class: "danger", onclick: () => orig && deleteTask(orig) }, icon("trash"), "Supprimer"),
         h("span", { class: "spacer" }),
@@ -13031,8 +13210,9 @@ function canEditSchools() { return canSeeSchools() && taskLevel() !== "lecture";
 
 // Chargé avec le reste des données (voir loadData)
 async function loadV17() {
-  const probe = await S.sb.rpc("supports_v17");
+  const [probe, probe18] = await Promise.all([S.sb.rpc("supports_v17"), S.sb.rpc("supports_v18")]);
   S.noV17 = !!probe.error;
+  S.noV18 = S.noV17 || !!probe18.error; // v18 : tâches rangées par pôle
   if (S.noV17) { S.toRead = []; S.schoolsAccess = false; return; }
   const [reads, access] = await Promise.all([
     S.sb.from("document_reads").select("document_id").eq("reader_email", S.me.email).is("read_at", null),
