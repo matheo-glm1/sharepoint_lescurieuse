@@ -561,8 +561,8 @@ applyTheme(preferredTheme());
   .login-side form > button.primary { margin-top: .4rem; padding: .7rem 1.2rem; }
 
   /* ---------- Apparitions ---------- */
-  .animate .reveal { animation: rise .45s var(--ease) both; animation-delay: calc(min(var(--i, 0), 10) * 30ms); }
-  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .animate .reveal { animation: rise .22s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 15ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     .animate .reveal, .login-display, .login-side .card, .toast { animation: none !important; }
     .fcard:hover { transform: none; }
@@ -3762,6 +3762,10 @@ function layoutFill(el) {
   const low = max > 2 ? Math.max(2, Math.ceil(max / 2)) : max;
   for (let c = max; c >= low; c--) { const hl = (c - n % c) % c; if (hl < holes) { cols = c; holes = hl; } }
   if (holes && max > 2 && (max - n % max) % max < holes) { cols = max; holes = (max - n % max) % max; }
+  // Rien n'a changé : on ne touche pas au style (sinon l'observateur de taille se relance pour rien)
+  const key = cols + ":" + holes + ":" + n;
+  if (el.dataset.fillKey === key) return;
+  el.dataset.fillKey = key;
   el.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
   items.forEach((it) => { it.style.gridColumn = ""; });
   if (holes) items[n - 1].style.gridColumn = "span " + (holes + 1);
@@ -4264,20 +4268,40 @@ function setView(id) {
   S.inviteOpen = false;
   if (!Object.keys(S.tempPw).length) S.invites = []; // un mot de passe non transmis serait perdu
   S.animate = true;
-  if (id === "trash") S.trash = null;
-  if (id === "tasks") { S.tasks = null; S.taskEdit = null; }
-  if (id === "activity") S.activity = null;
-  if (id === "calendar") S.cal = null;
-  if (id === "week") S.week = null;
-  if (id === "meetings") { S.meetings = null; S.meeting = null; }
-  if (id === "schools") { S.schools = null; S.school = null; }
-  if (id === "settings") S.dash = null;
+  if (id === "tasks") S.taskEdit = null;
+  if (id === "meetings") S.meeting = null;
+  if (id === "schools") S.school = null;
   if (id === "users") { S.logins = null; setTimeout(loadLogins); }
   S.listMode = null; S.lockedFolder = null; clearDocSel();
   syncHash(true);
-  if (id === "recent" || id === "docs") return reload();
-  render();
   window.scrollTo({ top: 0 });
+  if (id === "docs") return openFolder(S.folderId, true);
+  if (id === "recent" && !S.recentAll) return reload();
+  // Onglet déjà ouvert une fois : on réaffiche tout de suite ce qu'on avait, et on le met à jour derrière
+  render();
+  refreshTab(id);
+}
+
+// Chargeur de chaque onglet : [donnée dans S, indicateur « en cours », fonction qui la lit]
+const TAB_LOADERS = {
+  trash: ["trash", "trashLoading", () => loadTrash()],
+  tasks: ["tasks", "tasksLoading", () => loadTasks()],
+  activity: ["activity", "actLoading", () => loadActivity()],
+  calendar: ["cal", "calLoading", () => loadCalendar()],
+  week: ["week", "weekLoading", () => loadWeek()],
+  meetings: ["meetings", "meetingsLoading", () => loadMeetings()],
+  schools: ["schools", "schoolsLoading", () => loadSchools()],
+  settings: ["dash", "dashLoading", () => loadDash()],
+  recent: ["recentAll", "recentLoading", async () => {
+    const r = await S.sb.from("documents").select("*").order("created_at", { ascending: false }).limit(50);
+    if (!r.error) S.recentAll = r.data || [];
+  }],
+};
+function refreshTab(id) {
+  const t = TAB_LOADERS[id];
+  if (!t || S[t[0]] == null || S[t[1]]) return; // pas encore chargé : l'écran s'en occupe
+  S[t[1]] = true;
+  t[2]().catch((e) => console.warn(e)).finally(() => { S[t[1]] = false; if (S.view === id) render(); });
 }
 
 // Navigation : chaque dossier et chaque onglet a sa propre adresse (#dossier=… / #vue=…),
@@ -4387,8 +4411,12 @@ async function loadData() {
     : check(p) || [];
   if (S.folderId && !folderById(S.folderId)) S.folderId = null;
 
-  // Pôles (chacun voit tous les noms, et ses propres appartenances ; l'admin voit tout)
-  if (!S.noPoles) {
+  // Tout le reste ne dépend que des dossiers et des droits : les requêtes partent en même temps
+  // (les unes après les autres, l'ouverture d'un dossier prenait plusieurs secondes)
+  const fid = S.folderId, view = S.view;
+  const poles = async () => {
+    // Pôles (chacun voit tous les noms, et ses propres appartenances ; l'admin voit tout)
+    if (S.noPoles) { S.poles = []; S.memberPoles = []; return; }
     const [pl, mp] = await Promise.all([
       sb.from("poles").select("id, name, color").order("name")
         .then((r) => r.error && /color/i.test(r.error.message || "") ? sb.from("poles").select("id, name").order("name") : r),
@@ -4396,27 +4424,20 @@ async function loadData() {
     ]);
     if (pl.error || mp.error) { S.noPoles = true; S.poles = []; S.memberPoles = []; }
     else { S.poles = pl.data || []; S.memberPoles = mp.data || []; }
-  } else { S.poles = []; S.memberPoles = []; }
-
-  let q = sb.from("documents").select("*").order("name");
-  q = S.folderId ? q.eq("folder_id", S.folderId) : q.is("folder_id", null);
-  S.docs = check(await q) || [];
-  // Accueil : les derniers documents ajoutés, dans tous les dossiers accessibles
-  if (!S.folderId) {
-    const r = await sb.from("documents").select("*").order("created_at", { ascending: false }).limit(6);
-    S.recent = r.error ? [] : (r.data || []).filter((d) => d.folder_id);
-  }
-  // Noms de toute l'équipe, pour que personne ne voie une adresse à la place d'un nom
-  const names = await sb.rpc("task_people");
-  if (!names.error) S.names = Object.fromEntries((names.data || []).map((x) => [x.email, x.name]));
-
-  // Onglet Récents : les 50 derniers documents accessibles
-  if (S.view === "recent") {
+  };
+  const names = async () => {
+    // Noms de toute l'équipe, pour que personne ne voie une adresse à la place d'un nom
+    const r = await sb.rpc("task_people");
+    if (!r.error) S.names = Object.fromEntries((r.data || []).map((x) => [x.email, x.name]));
+  };
+  const recentAll = async () => {
+    // Onglet Récents : les 50 derniers documents accessibles
+    if (view !== "recent") return;
     const r = await sb.from("documents").select("*").order("created_at", { ascending: false }).limit(50);
     S.recentAll = r.error ? [] : r.data || [];
-  }
-
-  if (S.me.is_admin) {
+  };
+  const admin = async () => {
+    if (!S.me.is_admin) return;
     const [m, d] = await Promise.all([
       sb.from("members").select("*").order("email"),
       sb.from("documents").select("id, name, folder_id, created_at, size_bytes, uploaded_by_email, storage_path"),
@@ -4426,43 +4447,71 @@ async function loadData() {
     // L'admin a pu modifier son propre statut ailleurs
     const self = S.members.find((x) => x.email === S.me.email);
     if (self) S.me = { email: self.email, is_admin: self.is_admin, grade: self.grade, display_name: self.display_name };
-  }
-  const v8r = await sb.from("document_versions").select("id").limit(1);
-  S.noV8 = !!v8r.error;
-  const fav = await sb.from("favorites").select("kind, item_id, created_at").order("created_at");
-  S.noV9 = !!fav.error;
-  S.favs = fav.error ? [] : fav.data || [];
-  if (!S.noV9) {
-    const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [men, reqs] = await Promise.all([
-      sb.from("document_comments").select("id, document_id, author_email, author_name, body, created_at").contains("mentions", [S.me.email])
-        .gt("created_at", since).order("created_at", { ascending: false }).limit(10),
-      sb.from("access_requests").select("*").order("created_at", { ascending: false }).limit(100),
+  };
+  // Favoris, mentions, demandes, puis ce qui en dépend (validations, modèles, page d'accueil)
+  const chain = async () => {
+    const [v8r, fav] = await Promise.all([
+      sb.from("document_versions").select("id").limit(1),
+      sb.from("favorites").select("kind, item_id, created_at").order("created_at"),
     ]);
-    S.mentions = men.error ? [] : men.data || [];
-    const all = reqs.error ? [] : reqs.data || [];
-    S.accessReqs = S.me.is_admin ? all : [];
-    S.myRequests = all.filter((r) => r.email === S.me.email && r.status === "pending");
-  } else { S.mentions = []; S.accessReqs = []; S.myRequests = []; }
-  if (!S.noV9) { try { await loadV12(); } catch (e) { console.warn(e); S.noV12 = true; S.toApprove = []; } }
-  else { S.noV12 = true; S.toApprove = []; }
-  if (!S.noV12) { try { await loadV14(); } catch (e) { console.warn(e); S.noV14 = true; S.approvalTemplates = []; } }
-  else { S.noV14 = true; S.approvalTemplates = []; }
-  try { await loadV15(); } catch (e) { console.warn(e); S.noV15 = true; }
-  try { check(await S.sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; }
-  try { await loadV17(); } catch (e) { console.warn(e); S.noV17 = true; S.toRead = []; }
-  if (!S.folderId && S.view === "docs") { try { await loadHome(); } catch (e) { console.warn(e); } } else S.home = null;
+    S.noV8 = !!v8r.error;
+    S.noV9 = !!fav.error;
+    S.favs = fav.error ? [] : fav.data || [];
+    if (!S.noV9) {
+      const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      const [men, reqs] = await Promise.all([
+        sb.from("document_comments").select("id, document_id, author_email, author_name, body, created_at").contains("mentions", [S.me.email])
+          .gt("created_at", since).order("created_at", { ascending: false }).limit(10),
+        sb.from("access_requests").select("*").order("created_at", { ascending: false }).limit(100),
+      ]);
+      S.mentions = men.error ? [] : men.data || [];
+      const all = reqs.error ? [] : reqs.data || [];
+      S.accessReqs = S.me.is_admin ? all : [];
+      S.myRequests = all.filter((r) => r.email === S.me.email && r.status === "pending");
+    } else { S.mentions = []; S.accessReqs = []; S.myRequests = []; }
+    if (!S.noV9) { try { await loadV12(); } catch (e) { console.warn(e); S.noV12 = true; S.toApprove = []; } }
+    else { S.noV12 = true; S.toApprove = []; }
+    const tail = [];
+    if (!S.noV12) tail.push(loadV14().catch((e) => { console.warn(e); S.noV14 = true; S.approvalTemplates = []; }));
+    else { S.noV14 = true; S.approvalTemplates = []; }
+    // (S.home est gardé en quittant l'accueil : il s'affiche aussitôt au retour)
+    if (!fid && view === "docs") tail.push(loadHome().catch((e) => console.warn(e)));
+    await Promise.all(tail);
+  };
+  const v15 = () => loadV15().catch((e) => { console.warn(e); S.noV15 = true; });
+  const v16 = async () => { try { check(await sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; } };
+  const v17 = () => loadV17().catch((e) => { console.warn(e); S.noV17 = true; S.toRead = []; });
+
+  await Promise.all([poles(), loadFolderDocs(), names(), recentAll(), admin(), chain(), v15(), v16(), v17(), loadEditing()]);
+}
+
+// Documents du dossier ouvert (et, à l'accueil, les derniers ajouts). Renvoie false si on a changé de dossier entre-temps.
+async function loadFolderDocs() {
+  const sb = S.sb, fid = S.folderId;
+  let q = sb.from("documents").select("*").order("name");
+  q = fid ? q.eq("folder_id", fid) : q.is("folder_id", null);
+  const [docs, recent] = await Promise.all([
+    q,
+    // Accueil : les derniers documents ajoutés, dans tous les dossiers accessibles
+    fid ? null : sb.from("documents").select("*").order("created_at", { ascending: false }).limit(6),
+  ]);
+  if (S.folderId !== fid) return false;
+  S.docs = check(docs) || [];
+  docCache().set(fid || "", S.docs);
+  if (recent) S.recent = recent.error ? [] : (recent.data || []).filter((d) => d.folder_id);
   loadThumbs(S.docs).then(() => { if (S.thumbs && S.docs.some((d) => S.thumbs[d.id])) render(); }).catch(() => {});
-  await loadEditing();
+  return true;
 }
 
 async function reload() {
+  docCache().clear(); // rechargement après une modification : un document a pu changer de dossier, de nom ou d'état
   try {
     await loadData();
   } catch (e) {
     S.error = e.message;
   }
   try { render(); } catch (e) { console.error(e); renderMessage("Erreur d'affichage", e.message || String(e), true); }
+  if (S.view === "docs") prefetchChildren(S.folderId).catch(() => {});
 }
 
 // Exécute une action, affiche son état, puis recharge les données.
@@ -6523,7 +6572,72 @@ async function openFolder(id, fromHistory) {
   S.animate = true;
   S.error = S.notice = null;
   ancestors(id).forEach((f) => S.expanded.add(f.id));
-  await reload();
+  // Données déjà chargées : on ne lit que les documents du dossier, puis le reste en arrière-plan
+  if (!S.folders || (id && !folderById(id))) return reload();
+  // Dossier déjà vu ou préchargé : affiché tout de suite, puis vérifié
+  const cached = docCache().get(id || "");
+  if (cached) { S.docs = cached; paint(); }
+  try {
+    const [ok] = await Promise.all([loadFolderDocs(), id ? null : loadHome().catch((e) => console.warn(e))]);
+    if (!ok) return; // un autre dossier a été ouvert entre-temps
+  } catch (e) {
+    return reload();
+  }
+  if (S.folderId !== id || S.view !== "docs") return;
+  if (!cached || !id || !sameDocs(cached, S.docs)) paint();
+  prefetchChildren(id);
+  refreshSoon();
+}
+
+function paint() {
+  try { render(); } catch (e) { console.error(e); renderMessage("Erreur d'affichage", e.message || String(e), true); }
+}
+
+// Documents déjà lus, par dossier ("" : l'accueil). Vidé après chaque modification (voir run).
+function docCache() { return (S.docCache ??= new Map()); }
+function sameDocs(a, b) {
+  return a.length === b.length && a.every((d, i) => d.id === b[i].id && d.updated_at === b[i].updated_at && d.name === b[i].name && d.status === b[i].status);
+}
+
+// Précharge en une requête les documents des sous-dossiers affichés : les ouvrir est ensuite instantané
+async function prefetchChildren(id) {
+  if (!S.folders || !S.sb) return;
+  const cache = docCache();
+  const kids = S.folders.filter((f) => (f.parent_id || null) === (id || null) && !cache.has(f.id)).map((f) => f.id);
+  if (!kids.length) return;
+  const LIMIT = 1500;
+  const r = await S.sb.from("documents").select("*").in("folder_id", kids.slice(0, 80)).order("name").limit(LIMIT);
+  if (r.error || !r.data || r.data.length >= LIMIT) return; // liste peut-être incomplète : on ne garde rien
+  const by = new Map(kids.slice(0, 80).map((k) => [k, []]));
+  r.data.forEach((d) => { if (by.has(d.folder_id)) by.get(d.folder_id).push(d); });
+  by.forEach((docs, k) => { if (!cache.has(k)) cache.set(k, docs); });
+}
+
+// Remet à jour tout le reste (dossiers, droits, favoris…) peu après la navigation, sans bloquer l'affichage.
+// La page n'est redessinée que si quelque chose a changé, et jamais pendant une saisie.
+function refreshSoon() {
+  clearTimeout(refreshSoon.t);
+  const sb = S.sb;
+  refreshSoon.t = setTimeout(async () => {
+    if (!quietMoment(sb)) return;
+    const at = S.folderId, before = dataSignature();
+    try { await loadData(); } catch (e) { return console.warn(e); }
+    if (S.folderId !== at || !quietMoment(sb) || dataSignature() === before) return;
+    const a = document.activeElement;
+    if (a && a.id !== "search" && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    render();
+  }, 1500);
+}
+// Écran Documents affiché, sans fenêtre, synchronisation, éditeur ni opération en cours
+function quietMoment(sb) {
+  return S.sb === sb && S.me && S.view === "docs" && !S.busy && !$modal.firstChild && !SYNC && !ED.doc &&
+    !S.share && !S.inviteOpen && !S.history && !S.preview && !S.meeting && !S.school && !S.details && !S.newDoc;
+}
+function dataSignature() {
+  const ids = (l) => (l || []).map((d) => d.id + ":" + (d.updated_at || "") + ":" + (d.name || "") + ":" + (d.status || "")).join(",");
+  return JSON.stringify([S.folders, S.perms, ids(S.docs), ids(S.recent), S.favs, S.home && [ids(S.home.news), ids(S.home.review), ids(S.home.pinned), ids(S.home.due)],
+    ids(S.toApprove), ids(S.toRead), (S.mentions || []).length, (S.myRequests || []).length, (S.accessReqs || []).length, S.poles, S.memberPoles,
+    S.me && [S.me.is_admin, S.me.grade, S.me.display_name], S.names]);
 }
 
 function toggleFolder(id) {
@@ -10347,12 +10461,12 @@ const taskKey = (t) => "LC-" + t.num;
 
 // S.tasks : null = pas encore chargé ; S.noV10 : base pas encore mise à jour
 async function loadTasks() {
-  const [t, s, p] = await Promise.all([
+  const [t, s, p, lv] = await Promise.all([
     S.sb.from("tasks").select(v17() ? "*, task_comments(count)" : "*").is("archived_at", null).order("position"),
     S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
     S.sb.rpc("task_people"),
+    S.sb.rpc("task_level"),
   ]);
-  const lv = await S.sb.rpc("task_level");
   S.noV11 = !!lv.error; // base pas encore à jour : tout le monde modifie encore tout
   S.noV10 = !!t.error;
   S.tasks = t.error ? [] : t.data || [];
