@@ -44,7 +44,7 @@ Dans Supabase, ouvrez **Edge Functions › Secrets** et ajoutez ces quatre secre
 | `RESEND_API_KEY` | la clé `re_…` de l'étape 1 |
 | `MAIL_FROM` | `Les Curieuses <documents@lescurieuses.eu>`, avec une adresse du domaine vérifié |
 | `SITE_URL` | `https://matheo-glm1.github.io/sharepoint_lescurieuse/` : lien mis dans les e-mails. Cette adresse redirige vers `https://lescurieuses.eu/` ; elle est gardée tant que le nom de domaine, trop récent, est écarté par les filtres anti-hameçonnage (Microsoft 365) |
-| `CRON_SECRET` | une longue suite de caractères au hasard, par exemple tapée au clavier (40 caractères ou plus) |
+| `CRON_SECRET` | facultatif : sans lui, les fonctions planifiées utilisent le secret que `supabase/taches-planifiees.sql` fait tirer au sort par la base (coffre Vault) |
 
 ### Envoyer par Gmail plutôt que par Resend
 
@@ -94,6 +94,8 @@ npx supabase functions deploy resume-hebdo --no-verify-jwt
 Si ce n'est pas le cas, consultez **Edge Functions › invitation › Logs** dans Supabase.
 
 ## Étape 5 : programmer le résumé du lundi
+
+**Le plus simple** : collez le contenu de `supabase/taches-planifiees.sql` dans **SQL Editor** et cliquez sur Run. Il active pg_cron et pg_net, fait tirer au sort le secret par la base et programme le résumé du lundi et les rappels de validation. La suite de cette étape décrit l'ancienne méthode, avec `CRON_SECRET`.
 
 Dans Supabase, ouvrez **Database › Extensions** et activez **pg_cron** et **pg_net**.
 

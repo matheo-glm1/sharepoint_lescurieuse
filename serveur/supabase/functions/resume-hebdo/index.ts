@@ -1,15 +1,16 @@
 // Fonction « resume-hebdo » : chaque lundi, un e-mail à chaque membre avec ce qui l'attend
 // (nouveaux documents qu'il peut voir, mentions, relectures, validations demandées, échéances proches).
 // Rien à dire = pas d'e-mail.
-// Déclenchée par une tâche planifiée Supabase (pg_cron), protégée par le secret CRON_SECRET.
+// Déclenchée par une tâche planifiée Supabase (pg_cron), protégée par un secret (CRON_SECRET, ou à défaut le secret « cron_secret » du coffre Vault).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { esc, json, layout, sendMail } from "../_commun/mail.ts";
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get("CRON_SECRET");
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Secret partagé avec la tâche planifiée : CRON_SECRET s'il existe, sinon celui que la base garde dans Vault
+  const secret = Deno.env.get("CRON_SECRET") || (await admin.rpc("cron_secret")).data;
   if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "Interdit" }, 403);
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const site = Deno.env.get("SITE_URL") ?? "";
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const { data: members, error } = await admin.from("members").select("email, display_name, weekly_digest");
