@@ -1245,7 +1245,7 @@ applyTheme(preferredTheme());
 
   /* ---------- Tâches (backlog et sprint) ---------- */
   .tasks .task-tools { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
-  .tasks .task-tools input { max-width: 320px; }
+  .tasks .task-tools input { flex: 1 1 280px; max-width: 340px; }
   .tasks .chip-toggle { font-size: .84rem; padding: .35rem .85rem; }
   .task-block-head { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: .8rem; }
   .task-block-head h2 { font-size: 1.15rem; margin-bottom: .15rem; }
@@ -1273,17 +1273,57 @@ applyTheme(preferredTheme());
   .task-status.st-termine { background: #D7EFE3; color: #1f6b47; }
   .task-av { width: 26px; height: 26px; font-size: .64rem; }
   .task-av.none { background: var(--violet-mist); color: var(--muted); border: 1px dashed var(--line-2); }
-  .task-row .flip { display: inline-flex; transform: rotate(180deg); }
   .task-row button.icon.small { width: 30px; height: 30px; }
   .task-empty { color: var(--muted); font-size: .88rem; padding: .7rem .2rem; margin: 0; }
   /* Tâches par pôle (base v18) */
-  .task-pole-filters { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin: -.4rem 0 1rem; }
-  .task-pole-filters .chip-toggle { font-size: .8rem; padding: .25rem .75rem; }
   .task-row .task-pole, .task-card .task-pole { margin-left: 0; flex: none; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .task-block-head h2 .badge.pole { font-size: .8rem; vertical-align: middle; }
   .task-mine-pole { margin-left: .5rem; font-size: .72rem; font-weight: 600; color: var(--muted); vertical-align: middle; }
   .task-take { flex: none; padding: .2rem .7rem; font-size: .76rem; }
   .task-add { display: flex; gap: .5rem; }
+  /* Emplacements : colonne toujours visible, où l'on dépose les tâches */
+  .task-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.4rem; align-items: start; scroll-margin-top: 80px; }
+  .task-main { min-width: 0; }
+  .task-rail { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding: .7rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+  .task-rail h2 { font-family: var(--sans); font-size: .78rem; font-weight: 600; color: var(--muted); margin: .7rem .6rem .25rem; }
+  .task-place { flex: none; width: 100%; justify-content: flex-start; gap: .6rem; min-height: 42px; padding: .4rem .6rem; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--text); font-size: .88rem; white-space: normal; }
+  .task-place .grow, .task-move-menu .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; }
+  .task-place .tab-count { background: var(--violet-mist); color: var(--violet); }
+  .task-place:hover:not(:disabled) { background: var(--violet-mist); }
+  .task-place.on, .task-place.on:hover:not(:disabled) { background: var(--violet-pale); color: var(--violet); font-weight: 600; }
+  .task-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--muted); }
+  .task-dot.pole { border: none; }
+  .task-dot.sprint { background: var(--gold); border-color: var(--gold); }
+  .task-dot.all { border-radius: 3px; }
+  .task-rail-tip { margin: .6rem .6rem .2rem; }
+  .task-rail-tip .busy, .task-dragging .task-rail-tip .idle { display: none; }
+  .task-dragging .task-rail-tip .busy { display: inline; color: var(--violet); font-weight: 600; }
+  .task-dragging .task-place:not(#task-place-all) { border: 1px dashed var(--violet-2); }
+  .task-dragging .task-place.drop-on { outline: none; border-style: solid; background: var(--brand) !important; color: #fff; }
+  .task-row.drop-on { outline: none; box-shadow: inset 0 3px 0 var(--violet-2); }
+  .task-row.selected { background: var(--violet-pale); }
+  .task-check { display: inline-grid; place-items: center; width: 26px; height: 30px; margin: 0 -.35rem 0 -.3rem; cursor: pointer; flex: none; }
+  .task-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--violet-2); cursor: pointer; }
+  .task-move { flex: none; color: var(--violet-2); }
+  .task-selbar { position: sticky; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; padding: .6rem .7rem .6rem 1.1rem; border-radius: 14px; background: var(--brand); color: #fff; box-shadow: var(--shadow-up); }
+  .task-selbar .ghost { color: #fff; border-color: transparent; }
+  .task-selbar .ghost:hover:not(:disabled) { background: rgba(255,255,255,.14); color: #fff; }
+  .task-selbar .task-move-sel, .task-selbar .task-move-sel:hover:not(:disabled) { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+  .task-move-menu { width: 270px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .task-move-menu > p { margin: .3rem .7rem .35rem; }
+  .task-ghost { position: fixed; top: -100px; left: 0; padding: .5rem .9rem; border-radius: 10px; background: #2D1B69; color: #fff; font-weight: 600; }
+  .toast .toast-undo { flex: none; background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
+  .toast .toast-undo:hover:not(:disabled) { background: rgba(255,255,255,.14); color: #fff; }
+  @media (max-width: 1000px) {
+    .task-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .task-rail { position: static; flex-direction: row; max-height: none; overflow-x: auto; padding: .5rem; }
+    .task-rail h2, .task-rail-tip { display: none; }
+    .task-place { width: auto; white-space: nowrap; }
+  }
+  @media (max-width: 760px) {
+    .task-row { flex-wrap: wrap; gap: .45rem .6rem; }
+    .task-row .task-title { flex: 1 1 60%; white-space: normal; }
+  }
   .task-add input { flex: 1; }
   .task-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
   .task-col { background: var(--violet-mist); border: 1px solid var(--line); border-radius: var(--r); padding: .8rem; min-height: 220px; }
@@ -1295,7 +1335,8 @@ applyTheme(preferredTheme());
   .task-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: .65rem .75rem; margin-bottom: .55rem; cursor: grab; box-shadow: var(--shadow); }
   .task-card:hover { border-color: var(--line-2); }
   .task-card .task-title { margin-bottom: .5rem; }
-  .task-card-foot { display: flex; align-items: center; gap: .5rem; }
+  .task-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .task-pole-block .task-row .task-pole { display: none; } /* déjà écrit dans le titre du cadre */
   .task-dialog { max-width: 620px; }
   .task-dialog .task-notes { font: inherit; font-size: .95rem; background: var(--surface); }
   .task-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
@@ -4079,7 +4120,10 @@ function updateToasts() {
   $toasts.replaceChildren(
     S.busy ? h("div", { class: "toast" }, h("span", { class: "spinner" }), h("span", { class: "msg" }, S.busy)) : "",
     S.error ? h("div", { class: "toast err", role: "alert" }, h("span", { class: "msg" }, S.error), close("error")) : "",
-    S.notice ? h("div", { class: "toast ok" }, h("span", { class: "msg" }, S.notice), close("notice")) : "");
+    S.notice ? h("div", { class: "toast ok" }, h("span", { class: "msg" }, S.notice),
+      // « Annuler » : seulement pour le message auquel l'action correspond
+      S.noticeUndo && S.noticeUndo.text === S.notice && h("button", { class: "small toast-undo", onclick: () => { const u = S.noticeUndo; S.notice = S.noticeUndo = null; updateToasts(); u.run(); } }, "Annuler"),
+      close("notice")) : "");
   // Les messages de réussite disparaissent seuls ; les erreurs restent jusqu'à fermeture
   if (S.notice && !S.busy) updateToasts.t = setTimeout(() => { S.notice = null; updateToasts(); }, Math.max(5000, S.notice.length * 70)); // le temps de lire les longs messages
 }
@@ -4365,7 +4409,7 @@ function setView(id) {
   S.inviteOpen = false;
   if (!Object.keys(S.tempPw).length) S.invites = []; // un mot de passe non transmis serait perdu
   S.animate = true;
-  if (id === "tasks") S.taskEdit = null;
+  if (id === "tasks") { S.taskEdit = null; S.taskSel = new Set(); }
   if (id === "meetings") S.meeting = null;
   if (id === "schools") S.school = null;
   if (id === "users") { S.logins = null; setTimeout(loadLogins); }
@@ -7643,7 +7687,7 @@ function render() {
   const keepSearch = active && active.id === "search" ? [active.selectionStart, active.selectionEnd] : null;
   // Même chose pour les champs des fiches (réunion, école, tâche) et leur position de défilement
   const keepField = active && active.id && active.closest(".keep-focus") ? [active.id, active.selectionStart, active.selectionEnd] : null;
-  const keepScroll = [...document.querySelectorAll(".keep-scroll[id]")].map((x) => [x.id, x.scrollTop]);
+  const keepScroll = [...document.querySelectorAll(".keep-scroll[id]")].map((x) => [x.id, x.scrollTop, x.scrollLeft]);
   $app.replaceChildren(
     header(),
     S.view === "users" && S.me.is_admin ? usersView()
@@ -7670,7 +7714,7 @@ function render() {
     const input = document.getElementById("search");
     if (input) { input.focus(); input.setSelectionRange(keepSearch[0], keepSearch[1]); }
   }
-  for (const [id, top] of keepScroll) { const x = document.getElementById(id); if (x) x.scrollTop = top; }
+  for (const [id, top, left] of keepScroll) { const x = document.getElementById(id); if (x) { x.scrollTop = top; x.scrollLeft = left; } }
   if (keepField) {
     const x = document.getElementById(keepField[0]);
     if (x) { x.focus({ preventScroll: true }); if (keepField[1] != null) { try { x.setSelectionRange(keepField[1], keepField[2]); } catch {} } }
@@ -9951,6 +9995,7 @@ const ICONS = {
   book: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.500 0 6.500.5 8.500 2 2-1.5 5-2 8.500-2v-13C17 4.500 14 5 12 6.500z"/><path d="M12 6.500v13"/>',
   repeat: '<path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/>',
   inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+  moveTo: '<path d="M13 5h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><path d="M3 12h11M10 8l4 4-4 4"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 };
@@ -10788,6 +10833,8 @@ init()
 //   - Backlog : tout ce qui reste à faire plus tard
 //   Chaque tâche a un statut (À faire / En cours / Terminé) et une personne.
 //   Deux affichages : Liste (sprint + backlog) et Tableau (colonnes du sprint).
+//   À gauche, les emplacements (sprint et backlogs) restent visibles : on y clique pour les ouvrir,
+//   on y dépose une tâche pour la déplacer. Même chose sans glisser avec le bouton « Déplacer ».
 // ====================================================================
 
 const TASK_STATUS = [["a_faire", "À faire"], ["en_cours", "En cours"], ["termine", "Terminé"]];
@@ -10920,28 +10967,121 @@ async function finishSprint() {
   }, "Sprint terminé. Bravo !");
 }
 
-// ----- Glisser-déposer (changer de colonne, de liste ou d'ordre) -----
-let TASK_DRAG = null;
+// ----- Emplacements : le sprint, puis un backlog par pôle (ou un seul backlog si la base n'a pas de pôles) -----
+//   id : "sprint", "none" (sans pôle) ou l'identifiant du pôle ; dest : ce que devient une tâche déposée là
+function taskPlaces() {
+  const sprint = { id: "sprint", label: sprintActive() ? S.sprint.name : "Sprint en cours", full: "le sprint", dest: { in_sprint: true } };
+  if (!taskPolesOn()) return [sprint, { id: "none", label: "Backlog", full: "le backlog", dest: { in_sprint: false } }];
+  const mine = (p) => inPole(S.me.email, p.id);
+  return [sprint,
+    ...[...S.poles.filter(mine), ...S.poles.filter((p) => !mine(p))].map((p) => ({ id: p.id, pole: p, mine: mine(p), label: p.name, full: "le backlog " + p.name, dest: { in_sprint: false, pole_id: p.id } })),
+    { id: "none", label: "Sans pôle", full: "le backlog sans pôle", dest: { in_sprint: false, pole_id: null } }];
+}
+const taskPlaceId = (t) => (t.in_sprint ? "sprint" : (taskPole(t) || { id: "none" }).id);
+const sameTaskPlace = (t, place) => taskPlaceId(t) === place.id;
+
+// Déplace une ou plusieurs tâches ; before : tâche devant laquelle on les pose (sinon à la fin)
+function moveTasks(tasks, place, before) {
+  const moved = tasks.filter((t) => canEditTask(t) && (before || !sameTaskPlace(t, place)));
+  if (before && moved.some((t) => t.id === before.id)) return;
+  S.taskSel = new Set();
+  if (!moved.length) return render();
+  const there = S.tasks.filter((t) => sameTaskPlace(t, place) && !moved.includes(t)).sort((a, b) => a.position - b.position);
+  // Rangs : entre la tâche visée et celle d'avant, ou après la dernière
+  const at = before ? there.findIndex((t) => t.id === before.id) : -1;
+  const last = there.length ? there[there.length - 1].position : 0;
+  const hi = at >= 0 ? there[at].position : last + moved.length + 1;
+  const lo = at > 0 ? there[at - 1].position : at === 0 ? hi - 1 : last;
+  const step = (hi - lo) / (moved.length + 1);
+  const changedPlace = moved.some((t) => !sameTaskPlace(t, place));
+  let freed = 0;
+  const jobs = moved.map((t, k) => {
+    const changes = { ...place.dest };
+    if (there.length) changes.position = lo + step * (k + 1);
+    // dans le backlog d'un autre pôle, la tâche quitte une personne qui n'en fait pas partie
+    if (changes.pole_id && t.assignee_email && !inPole(t.assignee_email, changes.pole_id)) { changes.assignee_email = null; freed++; }
+    return { id: t.id, changes, old: Object.fromEntries(Object.keys(changes).map((key) => [key, t[key] === undefined ? null : t[key]])) };
+  });
+  const msg = !changedPlace ? null
+    : (moved.length === 1 ? "« " + moved[0].title + " » est maintenant dans " : moved.length + " tâches sont maintenant dans ") + place.full + "." +
+      (!freed ? "" : freed === 1 ? " Une tâche n'est plus attribuée : la personne n'est pas dans ce pôle."
+        : " " + freed + " tâches ne sont plus attribuées : les personnes ne sont pas dans ce pôle.");
+  if (msg) S.noticeUndo = { text: msg, run: () => saveTaskMoves(jobs.map((j) => ({ id: j.id, changes: j.old })), "Déplacement annulé.") };
+  return saveTaskMoves(jobs, msg);
+}
+function saveTaskMoves(jobs, msg) {
+  for (const j of jobs) { const t = (S.tasks || []).find((x) => x.id === j.id); if (t) Object.assign(t, j.changes); } // affichage immédiat
+  if (S.tasks) S.tasks.sort((a, b) => a.position - b.position);
+  render();
+  return taskAction(async () => {
+    const now = new Date().toISOString();
+    (await Promise.all(jobs.map((j) => S.sb.from("tasks").update({ ...j.changes, updated_at: now }).eq("id", j.id)))).forEach(check);
+  }, msg);
+}
+
+// ----- Sélection de plusieurs tâches -----
+const taskSel = () => (S.taskSel ??= new Set());
+const selectedTasks = () => (S.tasks || []).filter((t) => taskSel().has(t.id) && canEditTask(t));
+function taskSelectBar() {
+  const sel = selectedTasks();
+  if (!sel.length) return null;
+  return h("div", { class: "task-selbar", role: "region", "aria-label": "Tâches sélectionnées" },
+    h("strong", {}, plural(sel.length, "tâche") + " sélectionnée" + (sel.length > 1 ? "s" : "")),
+    h("button", { class: "small task-move-sel", "aria-haspopup": "true", onclick: (e) => openMoveMenu(e.currentTarget, sel) }, icon("moveTo"), "Déplacer vers…"),
+    h("button", { class: "small ghost", onclick: () => { S.taskSel = new Set(); render(); } }, "Désélectionner"));
+}
+
+// ----- Menu « Déplacer vers » : fonctionne au clavier et au doigt, sans glisser -----
+function openMoveMenu(btn, tasks) {
+  const menu = h("div", { class: "head-menu task-move-menu", role: "group", "aria-label": "Déplacer vers" },
+    h("p", { class: "small muted" }, "Déplacer vers"),
+    taskPlaces().map((place) => {
+      const here = tasks.every((t) => sameTaskPlace(t, place));
+      return h("button", { type: "button", disabled: here, onclick: () => { menu.hidePopover(); moveTasks(tasks, place); } },
+        taskPlaceDot(place), h("span", { class: "grow" }, place.label), here && h("small", {}, "ici"));
+    }));
+  menu.setAttribute("popover", "auto");
+  menu.addEventListener("toggle", (e) => { if (e.newState === "closed") menu.remove(); });
+  document.body.append(menu);
+  menu.showPopover();
+  // sous le bouton, ou au-dessus s'il n'y a pas la place
+  const r = btn.getBoundingClientRect(), bh = menu.offsetHeight, bw = menu.offsetWidth;
+  const top = r.bottom + 6 + bh <= innerHeight - 8 ? r.bottom + 6 : r.top - 6 - bh;
+  menu.style.top = Math.max(8, Math.min(top, innerHeight - bh - 8)) + "px";
+  menu.style.left = Math.max(8, Math.min(r.right - bw, document.documentElement.clientWidth - bw - 8)) + "px";
+  const first = menu.querySelector("button:not(:disabled)");
+  if (first) first.focus();
+}
+function taskMoveButton(t) {
+  return canEditTask(t) && h("button", { type: "button", class: "icon small task-move", title: "Déplacer vers…", "aria-label": "Déplacer " + taskKey(t), "aria-haspopup": "true",
+    onclick: (e) => { e.stopPropagation(); openMoveMenu(e.currentTarget, [t]); } }, icon("moveTo"));
+}
+function taskPlaceDot(place) {
+  return h("span", { class: "task-dot " + (place.pole ? "pole" : place.id), style: place.pole ? "background:" + poleMainColor(place.pole) : null });
+}
+
+// ----- Glisser-déposer (changer d'emplacement, d'ordre ou de colonne) -----
+let TASK_DRAG = null; // tâches en cours de déplacement
+function clearTaskDrop(except) {
+  document.querySelectorAll(".drop-on").forEach((x) => { if (x !== except) x.classList.remove("drop-on"); });
+}
+function endTaskDrag() {
+  TASK_DRAG = null;
+  clearTaskDrop();
+  document.body.classList.remove("task-dragging");
+}
+// target : { place, before? } pour déplacer, ou { status } dans le tableau
 function taskDrop(target) {
-  // target : { in_sprint?, status? , before? (tâche devant laquelle on dépose) }
   return {
-    ondragover: (e) => { if (!TASK_DRAG) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add("drop-on"); },
+    ondragover: (e) => { if (!TASK_DRAG) return; e.preventDefault(); e.stopPropagation(); clearTaskDrop(e.currentTarget); e.currentTarget.classList.add("drop-on"); },
     ondragleave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("drop-on"); },
     ondrop: (e) => {
       if (!TASK_DRAG) return;
       e.preventDefault(); e.stopPropagation();
-      const t = TASK_DRAG; TASK_DRAG = null;
-      document.querySelectorAll(".drop-on").forEach((x) => x.classList.remove("drop-on"));
-      const changes = {};
-      if (target.in_sprint !== undefined && target.in_sprint !== t.in_sprint) changes.in_sprint = target.in_sprint;
-      if (target.status && target.status !== t.status) changes.status = target.status;
-      if (target.before && target.before.id !== t.id) changes.position = target.before.position - 0.5 + Math.random() * 0.01;
-      // déposée dans le backlog d'un autre pôle : elle change de pôle (et quitte une personne qui n'en fait pas partie)
-      if (target.pole_id !== undefined && taskPolesOn() && (target.pole_id || null) !== (t.pole_id || null)) {
-        changes.pole_id = target.pole_id || null;
-        if (changes.pole_id && t.assignee_email && !inPole(t.assignee_email, changes.pole_id)) changes.assignee_email = null;
-      }
-      if (Object.keys(changes).length) patchTask(t, changes);
+      const tasks = TASK_DRAG;
+      endTaskDrag();
+      if (!target.status) return moveTasks(tasks, target.place, target.before);
+      if (tasks[0].status !== target.status) patchTask(tasks[0], { status: target.status });
     },
   };
 }
@@ -10949,8 +11089,19 @@ function taskDraggable(t) {
   if (!canEditTask(t)) return {};
   return {
     draggable: true,
-    ondragstart: (e) => { TASK_DRAG = t; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.title); },
-    ondragend: () => { TASK_DRAG = null; document.querySelectorAll(".drop-on").forEach((x) => x.classList.remove("drop-on")); },
+    ondragstart: (e) => {
+      // Une tâche cochée emmène toutes les autres tâches cochées (en liste seulement)
+      TASK_DRAG = S.taskMode !== "board" && taskSel().has(t.id) ? selectedTasks() : [t];
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", TASK_DRAG.map((x) => x.title).join("\n"));
+      if (TASK_DRAG.length > 1) {
+        const ghost = document.body.appendChild(h("div", { class: "task-ghost" }, TASK_DRAG.length + " tâches"));
+        e.dataTransfer.setDragImage(ghost, 12, 12);
+        setTimeout(() => ghost.remove());
+      }
+      setTimeout(() => { if (TASK_DRAG) document.body.classList.add("task-dragging"); });
+    },
+    ondragend: endTaskDrag,
   };
 }
 
@@ -10992,22 +11143,26 @@ function tasksView() {
 
   const q = (S.taskFilter || "").trim().toLowerCase();
   const mineOnly = !!S.taskMine;
-  // Filtre de pôle : "" tous, "mine" mes pôles, sinon l'identifiant d'un pôle
   const polesOn = taskPolesOn();
   const myPoleIds = polesOn ? S.poles.filter((p) => inPole(S.me.email, p.id)).map((p) => p.id) : [];
-  if (!polesOn || !S.taskPole || (S.taskPole !== "mine" && !poleById(S.taskPole))) S.taskPole = "";
-  const poleOk = (t) => !S.taskPole || (S.taskPole === "mine" ? myPoleIds.includes(t.pole_id) : t.pole_id === S.taskPole);
-  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) && poleOk(t) &&
-    (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q)));
-  const poleChip = (value, label, p) => h("button", { class: "chip-toggle task-pole-chip" + (S.taskPole === value ? " on" : ""), "aria-pressed": String(S.taskPole === value),
-    style: p && S.taskPole === value ? poleStyle(p, true) : null, onclick: () => { S.taskPole = S.taskPole === value ? "" : value; render(); } }, label);
-  const poleFilters = polesOn && h("div", { class: "task-pole-filters", role: "group", "aria-label": "Pôle" },
-    h("span", { class: "small muted" }, "Pôle :"),
-    poleChip("", "Tous"), myPoleIds.length > 0 && poleChip("mine", "Mes pôles"),
-    S.poles.map((p) => poleChip(p.id, p.name, p)));
+  const myPolesOnly = !!S.taskMyPoles && myPoleIds.length > 0;
+  // Emplacement ouvert : "" = tout, sinon "sprint", "none" ou l'identifiant d'un pôle
+  const places = taskPlaces();
+  if (!places.some((p) => p.id === S.taskPole)) S.taskPole = "";
+  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) && (!myPolesOnly || myPoleIds.includes(t.pole_id)) &&
+    (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q) || (taskPole(t) || { name: "" }).name.toLowerCase().includes(q)));
+  const board = S.taskMode === "board";
+  const at = (place) => visible.filter((t) => sameTaskPlace(t, place));
+  // Filtrer vide la sélection : on ne déplace jamais une tâche cochée qu'on ne voit plus
+  const chip = (key, on, label) => h("button", { class: "chip-toggle" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { S[key] = !on; S.taskSel = new Set(); render(); } }, label);
   taskGuideInit();
-  const sprintTasks = visible.filter((t) => t.in_sprint);
-  const backlogTasks = visible.filter((t) => !t.in_sprint);
+
+  // « Toutes les tâches » : les backlogs vides sont masqués (ils restent dans la colonne de gauche)
+  const opened = S.taskPole ? places.filter((p) => p.id === S.taskPole)
+    : places.filter((p) => p.id === "sprint" || at(p).length || (p.id === "none" && !visible.some((t) => !t.in_sprint)));
+  const content = board ? taskBoard(at(places[0]))
+    : [opened.map((p) => (p.id === "sprint" ? taskSprintSection : taskBacklogSection)(at(p), p)),
+       !S.taskPole && taskExplainSection(), taskSelectBar()];
 
   return h("main", { class: "page tasks" },
     h("div", { class: "mem-head" },
@@ -11017,27 +11172,52 @@ function tasksView() {
       h("button", { class: "small tour-help" + (S.taskGuide ? " on" : ""), "aria-pressed": String(!!S.taskGuide), title: "Afficher ou masquer la prise en main", onclick: () => toggleTaskGuide() },
         icon("help"), "Comment ça marche"),
       h("div", { class: "seg", role: "group", "aria-label": "Affichage" },
-        h("button", { class: S.taskMode === "list" ? "on" : "", "aria-pressed": String(S.taskMode === "list"), onclick: () => setMode("list") }, "Liste"),
-        h("button", { class: S.taskMode === "board" ? "on" : "", "aria-pressed": String(S.taskMode === "board"), onclick: () => setMode("board") }, "Tableau"))),
-    h("div", { class: "task-tools" },
-      h("input", { type: "search", id: "task-filter", placeholder: "Chercher une tâche…", value: S.taskFilter || "",
-        oninput: (e) => { S.taskFilter = e.target.value; render(); const i = document.getElementById("task-filter"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
-      h("button", { class: "chip-toggle" + (mineOnly ? " on" : ""), "aria-pressed": String(mineOnly), onclick: () => { S.taskMine = !mineOnly; render(); } },
-        "Seulement mes tâches")),
-    poleFilters,
+        h("button", { class: !board ? "on" : "", "aria-pressed": String(!board), onclick: () => setMode("list") }, "Liste"),
+        h("button", { class: board ? "on" : "", "aria-pressed": String(board), onclick: () => setMode("board") }, "Tableau"))),
     taskGuideCard(),
     S.taskGuide ? null : taskRightsNote(),
-    S.taskMode === "board" ? taskBoard(sprintTasks)
-      : [taskSprintSection(sprintTasks), polesOn ? taskPoleBacklogs(backlogTasks, myPoleIds) : taskBacklogSection(backlogTasks), taskExplainSection()],
+    h("div", { class: "task-layout" },
+      taskRail(places, visible, board),
+      h("div", { class: "task-main" },
+        h("div", { class: "task-tools" },
+          h("input", { type: "search", id: "task-filter", placeholder: polesOn ? "Chercher une tâche ou un pôle…" : "Chercher une tâche…", value: S.taskFilter || "",
+            oninput: (e) => { S.taskFilter = e.target.value; S.taskSel = new Set(); render(); const i = document.getElementById("task-filter"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }),
+          chip("taskMine", mineOnly, "Seulement mes tâches"),
+          myPoleIds.length > 0 && chip("taskMyPoles", myPolesOnly, "Mes pôles")),
+        content)),
     S.taskEdit ? taskDialog() : "");
 }
 
-function taskSprintSection(tasks) {
+// Colonne des emplacements : toujours à l'écran, on clique pour ouvrir, on dépose pour déplacer
+function taskRail(places, visible, board) {
+  const current = board ? "sprint" : S.taskPole;
+  const go = (id) => {
+    S.taskPole = id;
+    S.taskSel = new Set();
+    if (id !== "sprint") S.taskMode = "list"; // le tableau ne montre que le sprint
+    render();
+    const box = document.querySelector(".task-layout");
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" });
+  };
+  const item = (id, label, count, dot, props) => h("button", { type: "button", id: "task-place-" + (id || "all"), class: "task-place" + (current === id ? " on" : ""),
+    "aria-current": current === id ? "true" : null, onclick: () => go(id), ...props },
+    dot, h("span", { class: "grow" }, label), h("span", { class: "tab-count" }, count));
+  const placeItem = (p) => item(p.id, p.label, visible.filter((t) => sameTaskPlace(t, p)).length, taskPlaceDot(p),
+    { ...taskDrop({ place: p }), title: p.mine ? p.label + " (votre pôle)" : p.label });
+  return h("nav", { class: "task-rail keep-focus keep-scroll", id: "task-rail", "aria-label": "Emplacements des tâches" },
+    item("", "Toutes les tâches", visible.length, h("span", { class: "task-dot all" })),
+    placeItem(places[0]),
+    places.length > 2 && h("h2", {}, "Backlogs"),
+    places.slice(1).map(placeItem),
+    canAddTask() && h("p", { class: "task-rail-tip small muted" }, h("span", { class: "idle" }, "Glissez une tâche ici pour la déplacer."), h("span", { class: "busy" }, "Déposez sur un emplacement.")));
+}
+
+function taskSprintSection(tasks, place) {
   const active = sprintActive();
   const all = S.tasks.filter((t) => t.in_sprint);
   const done = all.filter((t) => t.status === "termine").length;
   const pct = all.length ? Math.round((done / all.length) * 100) : 0;
-  return h("section", { class: "card task-block sprint", ...taskDrop({ in_sprint: true }) },
+  return h("section", { class: "card task-block sprint", ...taskDrop({ place }) },
     h("div", { class: "task-block-head" },
       h("div", {},
         h("h2", {}, active ? S.sprint.name : "Sprint en cours"),
@@ -11050,45 +11230,24 @@ function taskSprintSection(tasks) {
         ? h("button", { class: "small", onclick: finishSprint }, "Terminer le sprint")
         : h("button", { class: "primary small", onclick: startSprint }, "Démarrer un sprint")),
     active && all.length > 0 && h("div", { class: "task-progress", title: pct + " % terminé" }, h("span", { style: "width:" + pct + "%" })),
-    taskList(tasks, true),
+    taskList(tasks, place),
     taskAddRow(true));
 }
 
-function taskBacklogSection(tasks) {
-  return h("section", { class: "card task-block", ...taskDrop({ in_sprint: false }) },
+// Un backlog : celui d'un pôle (base v18), les tâches sans pôle, ou le backlog unique
+function taskBacklogSection(tasks, place) {
+  const p = place.pole, polesOn = taskPolesOn();
+  const free = tasks.filter((t) => !t.assignee_email && t.status !== "termine").length;
+  return h("section", { class: "card task-block" + (polesOn ? " task-pole-block" : ""), ...taskDrop({ place }) },
     h("div", { class: "task-block-head" },
-      h("div", {}, h("h2", {}, "Backlog"),
-        h("p", { class: "small muted" }, plural(S.tasks.filter((t) => !t.in_sprint).length, "tâche") + " en attente. Glissez une tâche vers le sprint, ou utilisez la flèche."))),
-    taskList(tasks, false),
-    taskAddRow(false));
-}
-
-// Un backlog par pôle (base v18), puis les tâches sans pôle. Glisser une tâche d'un cadre à l'autre change son pôle.
-function taskPoleBacklogs(tasks, myPoleIds) {
-  const waiting = S.tasks.filter((t) => !t.in_sprint);
-  const shownPoles = S.taskPole === "mine" ? S.poles.filter((p) => myPoleIds.includes(p.id))
-    : S.taskPole ? S.poles.filter((p) => p.id === S.taskPole) : S.poles;
-  // mes pôles d'abord, puis les autres
-  const ordered = [...shownPoles.filter((p) => myPoleIds.includes(p.id)), ...shownPoles.filter((p) => !myPoleIds.includes(p.id))];
-  const known = new Set(S.poles.map((p) => p.id));
-  const block = (p) => {
-    const mine = p ? myPoleIds.includes(p.id) : true;
-    const list = tasks.filter((t) => (p ? t.pole_id === p.id : !t.pole_id || !known.has(t.pole_id)));
-    const total = waiting.filter((t) => (p ? t.pole_id === p.id : !t.pole_id || !known.has(t.pole_id))).length;
-    const free = list.filter((t) => !t.assignee_email && t.status !== "termine").length;
-    return h("section", { class: "card task-block task-pole-block", ...taskDrop({ in_sprint: false, pole_id: p ? p.id : null }) },
-      h("div", { class: "task-block-head" },
-        h("div", {},
-          h("h2", {}, "Backlog ", p ? h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name) : h("span", { class: "muted" }, "sans pôle"),
-            p && mine && h("span", { class: "task-mine-pole" }, "Votre pôle")),
-          h("p", { class: "small muted" }, plural(total, "tâche") + " en attente" +
-            (free ? " · " + plural(free, "tâche") + " libre" + (free > 1 ? "s" : "") : "") +
-            (p ? (mine ? ". Prenez une tâche libre avec « Prendre »." : ". Seuls les membres du pôle peuvent prendre ces tâches.")
-              : ". Ouvrez une tâche pour choisir son pôle, ou glissez-la dans le cadre d'un pôle.")))),
-      taskList(list, false, p ? p.id : null),
-      taskAddRow(false, p ? p.id : null));
-  };
-  return [ordered.map(block), !S.taskPole && block(null)];
+      h("div", {},
+        h("h2", {}, "Backlog ", p ? h("span", { class: "badge pole", style: poleStyle(p, true) }, p.name) : polesOn && h("span", { class: "muted" }, "sans pôle"),
+          place.mine && h("span", { class: "task-mine-pole" }, "Votre pôle")),
+        h("p", { class: "small muted" }, plural(tasks.length, "tâche") + " en attente" +
+          (polesOn && free ? " · " + plural(free, "tâche") + " libre" + (free > 1 ? "s" : "") : "") +
+          (!p ? "." : place.mine ? ". Prenez une tâche libre avec « Prendre »." : ". Seuls les membres du pôle peuvent prendre ces tâches.")))),
+    taskList(tasks, place),
+    taskAddRow(false, p ? p.id : null));
 }
 
 // Rappel affiché sous les deux cadres : à quoi servent le sprint et le backlog
@@ -11103,32 +11262,34 @@ function taskExplainSection() {
     h("h3", {}, "En pratique"),
     h("ol", {},
       h("li", {}, "On note toutes les idées et les tâches dans le backlog."),
-      h("li", {}, "Au début d'une période, on passe les plus prioritaires dans le sprint, en les glissant ou avec la flèche."),
+      h("li", {}, "Au début d'une période, on passe les plus prioritaires dans le sprint, en les glissant ou avec le bouton « Déplacer »."),
       h("li", {}, "On démarre le sprint et on se concentre sur ces tâches-là."),
       h("li", {}, "À la fin, on fait le point : les tâches finies sont archivées, les autres retournent dans le backlog.")),
     h("p", { class: "muted" }, "Le statut (À faire, En cours, Terminé) indique l'avancement d'une tâche. Le sprint et le backlog indiquent quand on s'en occupe."));
 }
 
-// poleId : backlog d'un pôle (null : sans pôle ; undefined : sprint, le pôle ne change pas au dépôt)
-function taskList(tasks, inSprint, poleId) {
-  if (!tasks.length) return h("p", { class: "task-empty" }, inSprint ? "Aucune tâche dans le sprint." : poleId !== undefined && taskPolesOn() ? "Aucune tâche en attente ici." : "Le backlog est vide.");
-  return h("ul", { class: "task-list" }, tasks.map((t) =>
-    h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (canEditTask(t) ? "" : " locked"), ...taskDraggable(t),
-      ...taskDrop({ in_sprint: inSprint, before: t, ...(poleId !== undefined ? { pole_id: poleId } : {}) }),
+function taskList(tasks, place) {
+  if (!tasks.length) return h("p", { class: "task-empty" }, place.id === "sprint" ? "Aucune tâche dans le sprint." : taskPolesOn() ? "Aucune tâche en attente ici." : "Le backlog est vide.");
+  const sel = taskSel();
+  return h("ul", { class: "task-list keep-focus" }, tasks.map((t) => {
+    const edit = canEditTask(t);
+    return h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (edit ? "" : " locked") + (edit && sel.has(t.id) ? " selected" : ""), ...taskDraggable(t),
+      ...taskDrop({ place, before: t }),
       onclick: () => openTask(t) },
+      edit && h("label", { class: "task-check", title: "Sélectionner", onclick: (e) => e.stopPropagation() },
+        h("input", { type: "checkbox", id: "task-sel-" + t.id, checked: sel.has(t.id), "aria-label": "Sélectionner " + taskKey(t),
+          onchange: (e) => { if (e.target.checked) sel.add(t.id); else sel.delete(t.id); render(); } })),
       h("span", { class: "task-key" }, taskKey(t)),
-      h("span", { class: "task-title" }, t.title),
+      h("span", { class: "task-title", title: t.title }, t.title),
       taskExtras(t),
       taskPoleBadge(t),
       t.due_date && dueBadge(t.due_date, t.status === "termine"),
       taskTakeButton(t),
       taskStatusSelect(t),
       taskAssignee(t),
-      !canEditTask(t) ? h("span", { class: "task-lock", title: "Lecture seule : vous ne pouvez pas modifier cette tâche", "aria-label": "Lecture seule" }, icon("eye")) :
-      h("button", { class: "icon small", title: inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
-        "aria-label": inSprint ? "Renvoyer dans le backlog" : "Mettre dans le sprint",
-        onclick: (e) => { e.stopPropagation(); patchTask(t, { in_sprint: !inSprint }); } },
-        h("span", { class: inSprint ? "flip" : "" }, icon("arrow"))))));
+      edit ? taskMoveButton(t)
+        : h("span", { class: "task-lock", title: "Lecture seule : vous ne pouvez pas modifier cette tâche", "aria-label": "Lecture seule" }, icon("eye")));
+  }));
 }
 
 function taskAddRow(inSprint, poleId) {
@@ -11142,15 +11303,15 @@ function taskAddRow(inSprint, poleId) {
 function taskBoard(tasks) {
   const head = sprintActive()
     ? h("p", { class: "small muted" }, S.sprint.name + (S.sprint.end_date ? " · jusqu'au " + formatDate(S.sprint.end_date) : "") +
-        ". Glissez une carte d'une colonne à l'autre pour changer son statut.")
-    : h("p", { class: "small muted" }, "Le tableau montre les tâches du sprint. Glissez une carte d'une colonne à l'autre pour changer son statut.");
+        ". Glissez une carte d'une colonne à l'autre pour changer son statut, ou sur un backlog pour la sortir du sprint.")
+    : h("p", { class: "small muted" }, "Le tableau montre les tâches du sprint. Glissez une carte d'une colonne à l'autre pour changer son statut, ou sur un backlog pour la sortir du sprint.");
   return [head, h("div", { class: "task-board" }, TASK_STATUS.map(([st, label]) => {
     const col = tasks.filter((t) => t.status === st);
-    return h("section", { class: "task-col col-" + st, ...taskDrop({ status: st, in_sprint: true }) },
+    return h("section", { class: "task-col col-" + st, ...taskDrop({ status: st }) },
       h("h3", {}, label, h("span", { class: "tab-count" }, col.length)),
       col.map((t) => h("article", { class: "task-card", ...taskDraggable(t), onclick: () => openTask(t) },
         h("div", { class: "task-title" }, t.title),
-        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), taskPoleBadge(t), taskExtras(t), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskTakeButton(t), taskAssignee(t)))),
+        h("div", { class: "task-card-foot" }, h("span", { class: "task-key" }, taskKey(t)), taskPoleBadge(t), taskExtras(t), t.due_date && dueBadge(t.due_date, t.status === "termine"), h("span", { class: "spacer" }), taskTakeButton(t), taskAssignee(t), taskMoveButton(t)))),
       col.length === 0 && h("p", { class: "task-empty" }, "Rien ici."));
   }))];
 }
@@ -11446,8 +11607,8 @@ function taskTourSeen() {
 }
 
 function startTaskTour() {
-  const mode = S.taskMode || "list";
-  const setMode = (m) => { if (S.taskMode !== m) { S.taskMode = m; render(); } };
+  const mode = S.taskMode || "list", place = S.taskPole || "";
+  const setMode = (m) => { if (S.taskMode !== m || S.taskPole) { S.taskMode = m; S.taskPole = ""; render(); } };
   const list = () => setMode("list");
   const b = (t) => h("strong", {}, t);
   const flow = h("div", { class: "tour-flow", "aria-label": "Parcours d'une tâche" },
@@ -11466,7 +11627,7 @@ function startTaskTour() {
     { before: list, target: ".task-block:not(.sprint) .task-add", when: canAddTask, title: "Ajouter une tâche",
       body: [h("p", {}, "Tapez un titre court (« Relancer l'école Jules Ferry »), puis ", b("Entrée"), " ou ", b("Ajouter"), ". Chaque tâche reçoit un numéro, par exemple LC-12.")] },
     { before: list, target: ".task-block.sprint", title: "Le sprint, ce qu'on fait maintenant",
-      body: [h("p", {}, "Choisissez quelques tâches du backlog pour les prochains jours : ", b("glissez-les"), " dans ce cadre, ou cliquez sur la ", b("flèche"), " au bout de leur ligne."),
+      body: [h("p", {}, "Choisissez quelques tâches du backlog pour les prochains jours : ", b("glissez-les"), " dans ce cadre, ou utilisez le bouton ", b("Déplacer"), " au bout de leur ligne."),
         h("p", { class: "small muted" }, "Mieux vaut peu de tâches finies que beaucoup de tâches commencées.")] },
     { before: list, target: ".task-block.sprint .task-block-head button", when: canManageSprint, title: "Démarrer et terminer un sprint",
       body: [h("p", {}, b("Démarrer un sprint"), " lui donne un nom et une date de fin (souvent dans 2 semaines). Une barre montre alors l'avancement."),
@@ -11474,8 +11635,11 @@ function startTaskTour() {
     { before: list, target: ".task-row", title: "Une ligne, une tâche",
       body: [h("p", {}, "Sur chaque ligne : le ", b("statut"), " (À faire, En cours, Terminé) se change d'un clic, et la pastille ronde montre qui s'en occupe (« ? » si personne)."),
         h("p", {}, b("Cliquez sur la ligne"), " pour ouvrir sa fiche : description, personne responsable, emplacement, suppression.")] },
+    { before: list, target: ".task-rail", title: "Déplacer une tâche",
+      body: () => [h("p", {}, "Tous les emplacements restent visibles ici. ", b("Cliquez"), " sur l'un d'eux pour n'afficher que ses tâches."),
+        canAddTask() && h("p", {}, b("Glissez une tâche"), " dessus pour la déplacer. Cochez plusieurs tâches pour les déplacer ensemble. En cas d'erreur, cliquez sur ", b("Annuler"), ".")] },
     { before: list, target: ".tasks .seg", title: "Liste ou tableau",
-      body: [h("p", {}, "La ", b("liste"), " sert à préparer : backlog et sprint côte à côte. Le ", b("tableau"), " sert au quotidien : voyons-le.")] },
+      body: [h("p", {}, "La ", b("liste"), " sert à préparer : le sprint, puis les backlogs. Le ", b("tableau"), " sert au quotidien : voyons-le.")] },
     { before: () => setMode("board"), target: ".task-board", title: "Le tableau du sprint",
       body: [h("p", {}, "Les tâches du sprint, rangées en trois colonnes. ", b("Glissez une carte"), " d'une colonne à l'autre pour changer son statut, par exemple quand vous commencez ou finissez une tâche.")] },
     { before: list, target: ".tasks .task-tools", title: "Retrouver une tâche",
@@ -11486,7 +11650,7 @@ function startTaskTour() {
   startTour(steps.filter((s) => !s.when || s.when()), {
     onEnd: () => {
       try { localStorage.setItem(TASK_TOUR_KEY + ":" + S.me.email, "1"); } catch {}
-      if (S.taskMode !== mode) { S.taskMode = mode; render(); }
+      if (S.taskMode !== mode || S.taskPole !== place) { S.taskMode = mode; S.taskPole = place; render(); }
     },
   });
 }
@@ -11513,7 +11677,8 @@ function taskGuideCard() {
   else steps.push(item("Le backlog", " regroupe tout ce qu'il faudra faire un jour : idées, demandes, oublis."));
   steps.push(item("Choisissez le sprint", lv === "lecture"
     ? " : c'est le petit groupe de tâches sur lequel l'équipe travaille en ce moment."
-    : " : glissez une tâche du backlog vers le cadre « Sprint en cours », ou cliquez sur la flèche au bout de sa ligne."));
+    : " : glissez une tâche du backlog vers le sprint, ou utilisez le bouton « Déplacer » au bout de sa ligne."));
+  if (lv !== "lecture") steps.push(item("Déplacez", " une tâche d'un backlog à l'autre en la glissant sur la colonne des emplacements. Cochez-en plusieurs pour les déplacer ensemble."));
   if (canManageSprint()) steps.push(item("Démarrez le sprint", " avec le bouton « Démarrer un sprint » : un nom et une date de fin, souvent dans 2 semaines. Une barre montre l'avancement."));
   steps.push(item("Faites avancer", lv === "lecture"
     ? " : chaque tâche passe de « À faire » à « En cours » puis « Terminé ». Le mode « Tableau » montre ces trois colonnes."
@@ -11780,7 +11945,7 @@ function openCalItem(x) {
   if (x.kind === "meeting") return openMeetingById(x.item.id);
   if (x.kind === "school" || x.kind === "visit") return openSchoolById(x.item.id);
   if (x.kind === "doc") return openDetails(x.item, "meta");
-  S.view = "tasks"; S.tasks = null; S.taskFilter = x.kind === "task" ? taskKey(x.item) : ""; S.taskEdit = null;
+  S.view = "tasks"; S.tasks = null; S.taskPole = ""; S.taskMine = S.taskMyPoles = false; S.taskFilter = x.kind === "task" ? taskKey(x.item) : ""; S.taskEdit = null;
   syncHash(true); render();
 }
 function calChip(x, withDate) {
