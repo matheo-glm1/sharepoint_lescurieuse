@@ -1264,7 +1264,6 @@ applyTheme(preferredTheme());
   .task-row { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; background: var(--surface); border-top: 1px solid var(--line); cursor: pointer; }
   .task-row:first-child { border-top: none; }
   .task-row:hover { background: var(--violet-mist); }
-  .task-row.done .task-title { color: var(--muted); text-decoration: line-through; }
   .task-key { font-size: .74rem; font-weight: 600; color: var(--muted); white-space: nowrap; min-width: 3.4rem; }
   .task-row .task-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .task-status { width: auto; padding: .2rem 1.6rem .2rem .6rem; border-radius: 999px; border: none; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
@@ -1295,6 +1294,12 @@ applyTheme(preferredTheme());
   .task-dot.pole { border: none; }
   .task-dot.sprint { background: var(--gold); border-color: var(--gold); }
   .task-dot.all { border-radius: 3px; }
+  .task-rail-end { flex: none; margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  .task-dot-ic { flex: none; display: inline-grid; width: 16px; margin: 0 -3px; color: var(--muted); }
+  .task-dot-ic svg.i { width: 16px; height: 16px; }
+  .drop-on .task-dot-ic { color: inherit; }
+  .task-when { flex: none; white-space: nowrap; }
+  .task-reopen { flex: none; padding: .2rem .7rem; font-size: .76rem; }
   .task-rail-tip { margin: .6rem .6rem .2rem; }
   .task-rail-tip .busy, .task-dragging .task-rail-tip .idle { display: none; }
   .task-dragging .task-rail-tip .busy { display: inline; color: var(--violet); font-weight: 600; }
@@ -1318,6 +1323,7 @@ applyTheme(preferredTheme());
     .task-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .task-rail { position: static; flex-direction: row; max-height: none; overflow-x: auto; padding: .5rem; }
     .task-rail h2, .task-rail-tip { display: none; }
+    .task-rail-end { margin: 0; padding: 0; border: none; }
     .task-place { width: auto; white-space: nowrap; }
   }
   @media (max-width: 760px) {
@@ -10832,6 +10838,7 @@ init()
 //   - Sprint en cours : ce sur quoi l'équipe travaille maintenant
 //   - Backlog : tout ce qui reste à faire plus tard
 //   Chaque tâche a un statut (À faire / En cours / Terminé) et une personne.
+//   Une tâche terminée quitte les listes et se range dans « Tâches archivées » : rien n'est supprimé, on peut la rouvrir.
 //   Deux affichages : Liste (sprint + backlog) et Tableau (colonnes du sprint).
 //   À gauche, les emplacements (sprint et backlogs) restent visibles : on y clique pour les ouvrir,
 //   on y dépose une tâche pour la déplacer. Même chose sans glisser avec le bouton « Déplacer ».
@@ -10842,10 +10849,12 @@ const taskStatusLabel = Object.fromEntries(TASK_STATUS);
 const TASK_MODE_KEY = "depot-documents-taches-affichage";
 const taskKey = (t) => "LC-" + t.num;
 
-// S.tasks : null = pas encore chargé ; S.noV10 : base pas encore mise à jour
+// S.tasks : null = pas encore chargé ; S.taskArchive : tâches des sprints déjà clos (archived_at) ; S.noV10 : base pas encore mise à jour
 async function loadTasks() {
-  const [t, s, p, lv] = await Promise.all([
-    S.sb.from("tasks").select(v17() ? "*, task_comments(count)" : "*").is("archived_at", null).order("position"),
+  const cols = v17() ? "*, task_comments(count)" : "*";
+  const [t, old, s, p, lv] = await Promise.all([
+    S.sb.from("tasks").select(cols).is("archived_at", null).order("position"),
+    S.sb.from("tasks").select(cols).not("archived_at", "is", null).order("archived_at", { ascending: false }).limit(1000),
     S.sb.from("task_sprint").select("*").eq("id", 1).maybeSingle(),
     S.sb.rpc("task_people"),
     S.sb.rpc("task_level"),
@@ -10853,9 +10862,13 @@ async function loadTasks() {
   S.noV11 = !!lv.error; // base pas encore à jour : tout le monde modifie encore tout
   S.noV10 = !!t.error;
   S.tasks = t.error ? [] : t.data || [];
+  S.taskArchive = old.error ? [] : old.data || [];
+  if (old.error && !t.error) S.error = "Les anciennes tâches archivées n'ont pas pu être chargées : " + old.error.message;
   S.sprint = s.error ? null : s.data;
   S.taskPeople = p.error ? [] : p.data || [];
 }
+const allTasks = () => [...(S.tasks || []), ...(S.taskArchive || [])];
+const taskFinished = (t) => t.status === "termine" || !!t.archived_at;
 function refreshTasks() { return loadTasks().catch((e) => { S.error = e.message; }).then(() => render()); }
 
 // Petite action sur les tâches : affichage immédiat, enregistrement, puis relecture
@@ -10871,12 +10884,21 @@ async function taskAction(fn, okMsg) {
 }
 function patchTask(t, changes) {
   if (!canEditTask(t)) { S.error = "Vous n'avez pas le droit de modifier cette tâche."; return render(); }
+  // Rouvrir une tâche d'un sprint déjà clos : elle revient dans le backlog
+  if (t.archived_at && changes.status && changes.status !== "termine") {
+    changes = { ...changes, archived_at: null };
+    if (changes.in_sprint === undefined || changes.in_sprint === t.in_sprint) changes.in_sprint = false;
+  }
+  const before = t.status;
+  const ends = changes.status === "termine" && before !== "termine";
   const repeats = changes.status === "termine" && t.status !== "termine" && (changes.recurrence !== undefined ? changes.recurrence : t.recurrence);
+  const endMsg = ends ? "« " + (changes.title || t.title) + " » est terminée et rangée dans les tâches archivées." : null;
+  if (endMsg) S.noticeUndo = { text: endMsg, run: () => saveTaskMoves([{ id: t.id, changes: { status: before } }], "La tâche est de nouveau « " + taskStatusLabel[before] + " ».") };
   Object.assign(t, changes); // affichage immédiat
   render();
   return taskAction(async () => {
     check(await S.sb.from("tasks").update({ ...changes, updated_at: new Date().toISOString() }).eq("id", t.id));
-  }, repeats ? "Tâche terminée. La prochaine est déjà dans le backlog (" + TASK_REPEAT_LABEL[repeats].toLowerCase() + ")." : null);
+  }, repeats ? "Tâche terminée. La prochaine est déjà dans le backlog (" + TASK_REPEAT_LABEL[repeats].toLowerCase() + ")." : endMsg);
 }
 function addTask(title, inSprint, poleId) {
   title = title.trim();
@@ -10977,7 +10999,9 @@ function taskPlaces() {
     ...[...S.poles.filter(mine), ...S.poles.filter((p) => !mine(p))].map((p) => ({ id: p.id, pole: p, mine: mine(p), label: p.name, full: "le backlog " + p.name, dest: { in_sprint: false, pole_id: p.id } })),
     { id: "none", label: "Sans pôle", full: "le backlog sans pôle", dest: { in_sprint: false, pole_id: null } }];
 }
-const taskPlaceId = (t) => (t.in_sprint ? "sprint" : (taskPole(t) || { id: "none" }).id);
+// Les tâches terminées, quel que soit leur backlog d'origine
+const taskArchivePlace = () => ({ id: "archive", label: "Tâches archivées", full: "les tâches archivées", dest: { status: "termine" } });
+const taskPlaceId = (t) => (taskFinished(t) ? "archive" : t.in_sprint ? "sprint" : (taskPole(t) || { id: "none" }).id);
 const sameTaskPlace = (t, place) => taskPlaceId(t) === place.id;
 
 // Déplace une ou plusieurs tâches ; before : tâche devant laquelle on les pose (sinon à la fin)
@@ -10994,10 +11018,13 @@ function moveTasks(tasks, place, before) {
   const lo = at > 0 ? there[at - 1].position : at === 0 ? hi - 1 : last;
   const step = (hi - lo) / (moved.length + 1);
   const changedPlace = moved.some((t) => !sameTaskPlace(t, place));
+  const archive = place.id === "archive";
+  const repeats = archive && moved.some((t) => t.recurrence && t.status !== "termine"); // la base crée alors la prochaine
   let freed = 0;
   const jobs = moved.map((t, k) => {
     const changes = { ...place.dest };
-    if (there.length) changes.position = lo + step * (k + 1);
+    if (!archive && taskFinished(t)) { changes.status = "a_faire"; changes.archived_at = null; } // on la rouvre
+    if (!archive && there.length) changes.position = lo + step * (k + 1);
     // dans le backlog d'un autre pôle, la tâche quitte une personne qui n'en fait pas partie
     if (changes.pole_id && t.assignee_email && !inPole(t.assignee_email, changes.pole_id)) { changes.assignee_email = null; freed++; }
     return { id: t.id, changes, old: Object.fromEntries(Object.keys(changes).map((key) => [key, t[key] === undefined ? null : t[key]])) };
@@ -11005,12 +11032,13 @@ function moveTasks(tasks, place, before) {
   const msg = !changedPlace ? null
     : (moved.length === 1 ? "« " + moved[0].title + " » est maintenant dans " : moved.length + " tâches sont maintenant dans ") + place.full + "." +
       (!freed ? "" : freed === 1 ? " Une tâche n'est plus attribuée : la personne n'est pas dans ce pôle."
-        : " " + freed + " tâches ne sont plus attribuées : les personnes ne sont pas dans ce pôle.");
-  if (msg) S.noticeUndo = { text: msg, run: () => saveTaskMoves(jobs.map((j) => ({ id: j.id, changes: j.old })), "Déplacement annulé.") };
+        : " " + freed + " tâches ne sont plus attribuées : les personnes ne sont pas dans ce pôle.") +
+      (repeats ? " La prochaine répétition est déjà dans le backlog." : "");
+  if (msg && !repeats) S.noticeUndo = { text: msg, run: () => saveTaskMoves(jobs.map((j) => ({ id: j.id, changes: j.old })), "Déplacement annulé.") };
   return saveTaskMoves(jobs, msg);
 }
 function saveTaskMoves(jobs, msg) {
-  for (const j of jobs) { const t = (S.tasks || []).find((x) => x.id === j.id); if (t) Object.assign(t, j.changes); } // affichage immédiat
+  for (const j of jobs) { const t = allTasks().find((x) => x.id === j.id); if (t) Object.assign(t, j.changes); } // affichage immédiat
   if (S.tasks) S.tasks.sort((a, b) => a.position - b.position);
   render();
   return taskAction(async () => {
@@ -11021,7 +11049,7 @@ function saveTaskMoves(jobs, msg) {
 
 // ----- Sélection de plusieurs tâches -----
 const taskSel = () => (S.taskSel ??= new Set());
-const selectedTasks = () => (S.tasks || []).filter((t) => taskSel().has(t.id) && canEditTask(t));
+const selectedTasks = () => allTasks().filter((t) => taskSel().has(t.id) && canEditTask(t));
 function taskSelectBar() {
   const sel = selectedTasks();
   if (!sel.length) return null;
@@ -11035,7 +11063,7 @@ function taskSelectBar() {
 function openMoveMenu(btn, tasks) {
   const menu = h("div", { class: "head-menu task-move-menu", role: "group", "aria-label": "Déplacer vers" },
     h("p", { class: "small muted" }, "Déplacer vers"),
-    taskPlaces().map((place) => {
+    [...taskPlaces(), taskArchivePlace()].map((place) => {
       const here = tasks.every((t) => sameTaskPlace(t, place));
       return h("button", { type: "button", disabled: here, onclick: () => { menu.hidePopover(); moveTasks(tasks, place); } },
         taskPlaceDot(place), h("span", { class: "grow" }, place.label), here && h("small", {}, "ici"));
@@ -11057,7 +11085,7 @@ function taskMoveButton(t) {
     onclick: (e) => { e.stopPropagation(); openMoveMenu(e.currentTarget, [t]); } }, icon("moveTo"));
 }
 function taskPlaceDot(place) {
-  return h("span", { class: "task-dot " + (place.pole ? "pole" : place.id), style: place.pole ? "background:" + poleMainColor(place.pole) : null });
+  return place.id === "archive" ? h("span", { class: "task-dot-ic" }, icon("inbox")) : h("span", { class: "task-dot " + (place.pole ? "pole" : place.id), style: place.pole ? "background:" + poleMainColor(place.pole) : null });
 }
 
 // ----- Glisser-déposer (changer d'emplacement, d'ordre ou de colonne) -----
@@ -11147,9 +11175,9 @@ function tasksView() {
   const myPoleIds = polesOn ? S.poles.filter((p) => inPole(S.me.email, p.id)).map((p) => p.id) : [];
   const myPolesOnly = !!S.taskMyPoles && myPoleIds.length > 0;
   // Emplacement ouvert : "" = tout, sinon "sprint", "none" ou l'identifiant d'un pôle
-  const places = taskPlaces();
+  const places = [...taskPlaces(), taskArchivePlace()];
   if (!places.some((p) => p.id === S.taskPole)) S.taskPole = "";
-  const visible = S.tasks.filter((t) => (!mineOnly || t.assignee_email === S.me.email) && (!myPolesOnly || myPoleIds.includes(t.pole_id)) &&
+  const visible = allTasks().filter((t) => (!mineOnly || t.assignee_email === S.me.email) && (!myPolesOnly || myPoleIds.includes(t.pole_id)) &&
     (!q || t.title.toLowerCase().includes(q) || taskKey(t).toLowerCase().includes(q) || (taskPole(t) || { name: "" }).name.toLowerCase().includes(q)));
   const board = S.taskMode === "board";
   const at = (place) => visible.filter((t) => sameTaskPlace(t, place));
@@ -11157,11 +11185,12 @@ function tasksView() {
   const chip = (key, on, label) => h("button", { class: "chip-toggle" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { S[key] = !on; S.taskSel = new Set(); render(); } }, label);
   taskGuideInit();
 
-  // « Toutes les tâches » : les backlogs vides sont masqués (ils restent dans la colonne de gauche)
+  // « Toutes les tâches » : les backlogs vides sont masqués (ils restent dans la colonne de gauche),
+  // et les tâches archivées n'apparaissent que si on les cherche
   const opened = S.taskPole ? places.filter((p) => p.id === S.taskPole)
-    : places.filter((p) => p.id === "sprint" || at(p).length || (p.id === "none" && !visible.some((t) => !t.in_sprint)));
-  const content = board ? taskBoard(at(places[0]))
-    : [opened.map((p) => (p.id === "sprint" ? taskSprintSection : taskBacklogSection)(at(p), p)),
+    : places.filter((p) => p.id === "sprint" || (at(p).length && (p.id !== "archive" || q)) || (p.id === "none" && !visible.some((t) => !t.in_sprint && !taskFinished(t))));
+  const content = board ? taskBoard(visible.filter((t) => t.in_sprint && !t.archived_at))
+    : [opened.map((p) => (p.id === "sprint" ? taskSprintSection : p.id === "archive" ? taskArchiveSection : taskBacklogSection)(at(p), p)),
        !S.taskPole && taskExplainSection(), taskSelectBar()];
 
   return h("main", { class: "page tasks" },
@@ -11205,10 +11234,11 @@ function taskRail(places, visible, board) {
   const placeItem = (p) => item(p.id, p.label, visible.filter((t) => sameTaskPlace(t, p)).length, taskPlaceDot(p),
     { ...taskDrop({ place: p }), title: p.mine ? p.label + " (votre pôle)" : p.label });
   return h("nav", { class: "task-rail keep-focus keep-scroll", id: "task-rail", "aria-label": "Emplacements des tâches" },
-    item("", "Toutes les tâches", visible.length, h("span", { class: "task-dot all" })),
+    item("", "Toutes les tâches", visible.filter((t) => !taskFinished(t)).length, h("span", { class: "task-dot all" })),
     placeItem(places[0]),
-    places.length > 2 && h("h2", {}, "Backlogs"),
-    places.slice(1).map(placeItem),
+    places.length > 3 && h("h2", {}, "Backlogs"),
+    places.slice(1, -1).map(placeItem),
+    h("div", { class: "task-rail-end" }, placeItem(places[places.length - 1])),
     canAddTask() && h("p", { class: "task-rail-tip small muted" }, h("span", { class: "idle" }, "Glissez une tâche ici pour la déplacer."), h("span", { class: "busy" }, "Déposez sur un emplacement.")));
 }
 
@@ -11250,6 +11280,30 @@ function taskBacklogSection(tasks, place) {
     taskAddRow(false, p ? p.id : null));
 }
 
+// Tâches archivées : toutes les tâches terminées, la dernière modifiée en premier. On les consulte ou on les rouvre.
+function taskArchiveSection(tasks, place) {
+  const sel = taskSel();
+  const list = [...tasks].sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+  return h("section", { class: "card task-block task-archive", ...taskDrop({ place }) },
+    h("div", { class: "task-block-head" },
+      h("div", {}, h("h2", {}, "Tâches archivées"),
+        h("p", { class: "small muted" }, "Les tâches terminées sont gardées ici. « Rouvrir » les remet à faire."))),
+    !list.length ? h("p", { class: "task-empty" }, "Aucune tâche archivée.")
+      : h("ul", { class: "task-list keep-focus" }, list.map((t) => {
+        const edit = canEditTask(t);
+        return h("li", { class: "task-row" + (edit ? "" : " locked") + (edit && sel.has(t.id) ? " selected" : ""), ...taskDraggable(t), onclick: () => openTask(t) },
+          edit && taskCheckbox(t, sel),
+          h("span", { class: "task-key" }, taskKey(t)),
+          h("span", { class: "task-title", title: t.title }, t.title),
+          taskExtras(t),
+          taskPoleBadge(t),
+          t.updated_at && h("span", { class: "small muted task-when", title: "Dernière modification" }, formatDate(t.updated_at)),
+          taskAssignee(t),
+          edit ? [h("button", { class: "small task-reopen", onclick: (e) => { e.stopPropagation(); patchTask(t, { status: "a_faire" }); } }, "Rouvrir"), taskMoveButton(t)]
+            : h("span", { class: "task-lock", title: "Lecture seule : vous ne pouvez pas modifier cette tâche", "aria-label": "Lecture seule" }, icon("eye")));
+      })));
+}
+
 // Rappel affiché sous les deux cadres : à quoi servent le sprint et le backlog
 function taskExplainSection() {
   return h("section", { class: "card task-explain" },
@@ -11264,21 +11318,24 @@ function taskExplainSection() {
       h("li", {}, "On note toutes les idées et les tâches dans le backlog."),
       h("li", {}, "Au début d'une période, on passe les plus prioritaires dans le sprint, en les glissant ou avec le bouton « Déplacer »."),
       h("li", {}, "On démarre le sprint et on se concentre sur ces tâches-là."),
-      h("li", {}, "À la fin, on fait le point : les tâches finies sont archivées, les autres retournent dans le backlog.")),
+      h("li", {}, "Une tâche terminée quitte la liste et se range dans « Tâches archivées ». À la fin du sprint, les autres retournent dans le backlog.")),
     h("p", { class: "muted" }, "Le statut (À faire, En cours, Terminé) indique l'avancement d'une tâche. Le sprint et le backlog indiquent quand on s'en occupe."));
 }
 
+function taskCheckbox(t, sel) {
+  return h("label", { class: "task-check", title: "Sélectionner", onclick: (e) => e.stopPropagation() },
+    h("input", { type: "checkbox", id: "task-sel-" + t.id, checked: sel.has(t.id), "aria-label": "Sélectionner " + taskKey(t),
+      onchange: (e) => { if (e.target.checked) sel.add(t.id); else sel.delete(t.id); render(); } }));
+}
 function taskList(tasks, place) {
   if (!tasks.length) return h("p", { class: "task-empty" }, place.id === "sprint" ? "Aucune tâche dans le sprint." : taskPolesOn() ? "Aucune tâche en attente ici." : "Le backlog est vide.");
   const sel = taskSel();
   return h("ul", { class: "task-list keep-focus" }, tasks.map((t) => {
     const edit = canEditTask(t);
-    return h("li", { class: "task-row" + (t.status === "termine" ? " done" : "") + (edit ? "" : " locked") + (edit && sel.has(t.id) ? " selected" : ""), ...taskDraggable(t),
+    return h("li", { class: "task-row" + (edit ? "" : " locked") + (edit && sel.has(t.id) ? " selected" : ""), ...taskDraggable(t),
       ...taskDrop({ place, before: t }),
       onclick: () => openTask(t) },
-      edit && h("label", { class: "task-check", title: "Sélectionner", onclick: (e) => e.stopPropagation() },
-        h("input", { type: "checkbox", id: "task-sel-" + t.id, checked: sel.has(t.id), "aria-label": "Sélectionner " + taskKey(t),
-          onchange: (e) => { if (e.target.checked) sel.add(t.id); else sel.delete(t.id); render(); } })),
+      edit && taskCheckbox(t, sel),
       h("span", { class: "task-key" }, taskKey(t)),
       h("span", { class: "task-title", title: t.title }, t.title),
       taskExtras(t),
@@ -11343,11 +11400,11 @@ async function openTask(t) {
 }
 // Les cases et le document s'enregistrent tout de suite, sans attendre « Enregistrer »
 async function patchOpenTask(changes) {
-  const T = S.taskEdit, t = S.tasks.find((x) => x.id === T.id);
+  const T = S.taskEdit, t = allTasks().find((x) => x.id === T.id);
   if (!t) return;
   Object.assign(T, changes);
   await patchTask(t, changes);
-  const now = (S.tasks || []).find((x) => x.id === T.id); // relu dans la base : montre ce qui est vraiment enregistré
+  const now = allTasks().find((x) => x.id === T.id); // relu dans la base : montre ce qui est vraiment enregistré
   if (now && S.taskEdit === T) { for (const k of Object.keys(changes)) T[k] = now[k]; render(); }
 }
 async function postTaskComment() {
@@ -11424,7 +11481,7 @@ function taskCommentsSection(T) {
 // ----- Fenêtre de détail d'une tâche -----
 function taskDialog() {
   const T = S.taskEdit;
-  const orig = S.tasks.find((t) => t.id === T.id);
+  const orig = allTasks().find((t) => t.id === T.id);
   const close = () => { S.taskEdit = null; render(); };
   const ro = !orig || !canEditTask(orig);
   const more = v17() && T.comments !== undefined;
@@ -11682,7 +11739,7 @@ function taskGuideCard() {
   if (canManageSprint()) steps.push(item("Démarrez le sprint", " avec le bouton « Démarrer un sprint » : un nom et une date de fin, souvent dans 2 semaines. Une barre montre l'avancement."));
   steps.push(item("Faites avancer", lv === "lecture"
     ? " : chaque tâche passe de « À faire » à « En cours » puis « Terminé ». Le mode « Tableau » montre ces trois colonnes."
-    : " : changez le statut sur la ligne (À faire, En cours, Terminé), ou passez en mode « Tableau » et glissez la carte d'une colonne à l'autre."));
+    : " : changez le statut sur la ligne (À faire, En cours, Terminé), ou passez en mode « Tableau » et glissez la carte d'une colonne à l'autre. Une tâche terminée quitte la liste et se range dans « Tâches archivées », d'où vous pouvez la rouvrir."));
   steps.push(item("Ouvrez une tâche", " en cliquant dessus : description, personne responsable, emplacement" + (lv === "lecture" ? "." : ", suppression.")));
   steps.push(item("Retrouvez", " une tâche par mot ou par numéro avec la recherche. « Seulement mes tâches » n'affiche que celles qui vous sont attribuées."));
   if (canManageSprint()) steps.push(item("Terminez le sprint", " à la date prévue : les tâches finies sont archivées, les autres retournent dans le backlog."));
