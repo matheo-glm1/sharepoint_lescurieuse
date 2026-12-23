@@ -1724,7 +1724,7 @@ applyTheme(preferredTheme());
   .sign-text { height: min(62vh, 640px); overflow: auto; padding: 1.2rem 1.4rem; background: var(--violet-mist); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: .9rem; overflow-wrap: anywhere; }
   .sign-text h1 { font-size: 1.25rem; margin: 1.2rem 0 .4rem; }
   .sign-text img { max-width: 100%; }
-  .file-badges .sign-btn { padding: .2rem .7rem; font-size: .8rem; }
+  .file-badges .sign-btn { padding: .2rem .7rem; font-size: .8rem; white-space: nowrap; }
   .sign-field { display: flex; flex-direction: column; gap: .3rem; }
   .sign-field input { width: 100%; }
   .sign-label { font-size: .88rem; font-weight: 500; color: var(--violet); }
@@ -3580,6 +3580,116 @@ create or replace function public.supports_v19() returns boolean language sql im
 grant execute on function public.supports_v19() to authenticated;
 notify pgrst, 'reload schema';
 </script>
+<script type="text/plain" id="sql-v20">-- =====================================================================
+-- Mise à jour v20 : le bureau valide les chartes signées
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v19.
+--   Le bureau (administrateurs, et membres d'un pôle nommé « Bureau » qui voient la copie) signe à son tour.
+--   Une charte signée ne se modifie plus : seule la signature du bureau peut encore y être ajoutée, une seule fois.
+-- =====================================================================
+alter table public.document_signatures add column if not exists bureau_email text;
+alter table public.document_signatures add column if not exists bureau_name  text;
+alter table public.document_signatures add column if not exists bureau_at    timestamptz;
+alter table public.document_signatures add column if not exists bureau_path  text;
+
+create or replace function public.is_bureau() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (
+    select 1 from public.member_poles mp join public.poles p on p.id = mp.pole_id
+    where mp.email = public.my_email() and lower(trim(p.name)) = 'bureau');
+$$;
+
+-- Voir l'état d'une signature : aussi toute personne qui voit la copie signée
+drop policy if exists document_signatures_select on public.document_signatures;
+create policy document_signatures_select on public.document_signatures for select to authenticated
+  using (signer_email = public.my_email() or public.doc_role(signed_document_id) is not null
+         or (document_id is not null and public.doc_role(document_id) = 'editor'));
+
+-- Le fichier appartient-il à une charte signée ?
+create or replace function public.is_signed_path(p_path text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.document_signatures where signed_document_id::text = split_part(p_path, '/', 1));
+$$;
+
+-- Envois permis : la copie du signataire (une fois), puis celle du bureau tant que la charte n'est pas validée
+create or replace function public.can_upload_signed(p_path text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.document_signatures s join public.documents d on d.id = s.signed_document_id
+    where s.signed_document_id::text = split_part(p_path, '/', 1) and s.bureau_at is null
+      and ((d.storage_path = p_path and s.signer_email = public.my_email() and s.signed_at > now() - interval '1 hour')
+        or (split_part(p_path, '/', 2) ~ '^charte-validee-[0-9a-f-]{36}\.docx$' and p_path <> d.storage_path
+            and public.is_bureau() and public.doc_role(d.id) is not null)));
+$$;
+-- Règles restrictives : elles s'imposent aussi aux administrateurs
+drop policy if exists documents_files_signed_insert_lock on storage.objects;
+create policy documents_files_signed_insert_lock on storage.objects as restrictive for insert to authenticated
+  with check (bucket_id <> 'documents' or not public.is_signed_path(name) or public.can_upload_signed(name));
+drop policy if exists documents_files_signed_update_lock on storage.objects;
+create policy documents_files_signed_update_lock on storage.objects as restrictive for update to authenticated
+  using (bucket_id <> 'documents' or not public.is_signed_path(name))
+  with check (bucket_id <> 'documents' or not public.is_signed_path(name));
+
+-- Contenu et nom figés. Seule exception : le passage au fichier validé par countersign_document.
+create or replace function public.documents_signed_lock() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s public.document_signatures%rowtype;
+begin
+  if new.storage_path is not distinct from old.storage_path and new.name is not distinct from old.name
+     and new.size_bytes is not distinct from old.size_bytes and new.mime_type is not distinct from old.mime_type then
+    return new;
+  end if;
+  select * into s from public.document_signatures where signed_document_id = old.id;
+  if not found then return new; end if;
+  if new.name = old.name and new.storage_path is distinct from old.storage_path and new.storage_path = s.bureau_path then
+    return new;
+  end if;
+  raise exception 'Cette charte est signée : elle ne peut plus être modifiée.' using errcode = 'P0001';
+end $$;
+drop trigger if exists documents_signed_lock on public.documents;
+create trigger documents_signed_lock before update on public.documents
+  for each row execute function public.documents_signed_lock();
+
+-- Enregistre la signature du bureau, une fois le fichier envoyé
+create or replace function public.countersign_document(p_copy uuid, p_path text, p_size bigint, p_signer text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  s public.document_signatures%rowtype;
+  d public.documents%rowtype;
+begin
+  select * into s from public.document_signatures where signed_document_id = p_copy for update;
+  if not found or public.doc_role(p_copy) is null then
+    raise exception 'Charte signée introuvable.' using errcode = 'P0001';
+  end if;
+  if not public.is_bureau() then
+    raise exception 'Seul le bureau peut valider une charte.' using errcode = 'P0001';
+  end if;
+  if s.bureau_at is not null then
+    raise exception 'Cette charte est déjà validée par le bureau.' using errcode = 'P0001';
+  end if;
+  if length(trim(coalesce(p_signer, ''))) not between 2 and 120 then
+    raise exception 'Indiquez votre nom et votre prénom.' using errcode = 'P0001';
+  end if;
+  if p_size is null or p_size <= 0 or p_path is null or not public.can_upload_signed(p_path)
+     or split_part(p_path, '/', 1) <> p_copy::text or split_part(p_path, '/', 2) not like 'charte-validee-%'
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'documents' and o.name = p_path) then
+    raise exception 'Fichier signé introuvable.' using errcode = 'P0001';
+  end if;
+  update public.document_signatures
+    set bureau_email = public.my_email(), bureau_name = trim(p_signer), bureau_at = now(), bureau_path = p_path
+    where id = s.id;
+  update public.documents set storage_path = p_path, size_bytes = p_size, updated_at = now() where id = p_copy
+    returning * into d;
+  perform public.log_activity('valide_charte', 'document', d.id, d.name, d.folder_id, null);
+end $$;
+
+revoke all on function public.countersign_document(uuid, text, bigint, text), public.is_bureau(), public.is_signed_path(text), public.can_upload_signed(text) from public, anon;
+grant execute on function public.countersign_document(uuid, text, bigint, text), public.is_bureau(), public.is_signed_path(text), public.can_upload_signed(text) to authenticated;
+
+-- Le site vérifie avec cette fonction que la base est à jour
+create or replace function public.supports_v20() returns boolean language sql immutable as $$ select true $$;
+grant execute on function public.supports_v20() to authenticated;
+notify pgrst, 'reload schema';
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -4758,7 +4868,7 @@ async function loadData() {
   const v15 = () => loadV15().catch((e) => { console.warn(e); S.noV15 = true; });
   const v16 = async () => { try { check(await sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; } };
   const v17 = () => loadV17().catch((e) => { console.warn(e); S.noV17 = true; S.noV18 = true; S.toRead = []; });
-  const v19 = () => loadV19().catch((e) => { console.warn(e); S.noV19 = true; S.mySigs = []; });
+  const v19 = () => loadV19().catch((e) => { console.warn(e); S.noV19 = S.noV20 = true; S.sigs = []; S.mySigs = []; });
 
   await Promise.all([poles(), loadFolderDocs(), names(), recentAll(), admin(), chain(), v15(), v16(), v17(), v19(), loadEditing()]);
 }
@@ -4936,6 +5046,7 @@ async function signalEditing(docId, first) {
 // Word (.docx), Excel (.xlsx, .xls, .ods, .csv) et texte s'ouvrent dans l'éditeur du site ;
 // les autres fichiers (PDF, PowerPoint, images…) se modifient sur l'ordinateur comme avant.
 function startEdit(d) {
+  if (isSignedCopy(d)) { S.error = "Cette charte est signée : elle ne peut plus être modifiée."; return updateToasts(); }
   const kind = editorKind(d);
   return kind ? openSimpleEditor(d, kind) : startLocalEdit(d);
 }
@@ -8993,7 +9104,7 @@ function historyDialog() {
             versions.map((v, i) => vRow("Version " + (versions.length - i), v.saved_at || v.replaced_at, v.author_email, v.size_bytes,
               h("span", { class: "row" },
                 h("button", { class: "small ghost", title: "Télécharger cette version", "aria-label": "Télécharger cette version", onclick: () => downloadVersion(doc, v) }, icon("download")),
-                role === "editor" && h("button", { class: "small", onclick: () => restoreVersion(doc, v) }, icon("restore"), "Restaurer")))),
+                role === "editor" && !isSignedCopy(doc) && h("button", { class: "small", onclick: () => restoreVersion(doc, v) }, icon("restore"), "Restaurer")))),
             versions.length === 0 && h("li", { class: "muted small" }, "Pas encore d'ancienne version : elles apparaîtront ici à chaque nouvel enregistrement.")),
       h("h3", {}, "Activité"),
       events == null ? h("p", { class: "muted small" }, "Chargement…")
@@ -9048,6 +9159,7 @@ function actSentence(e) {
     case "desepingle": return ["a désépinglé ", e.kind === "folder" ? "le dossier " : "", q(e.target_name)];
     case "echeance": return d.date ? ["a fixé l'échéance de ", q(e.target_name), " au ", h("strong", {}, formatDate(d.date))] : ["a retiré l'échéance de ", q(e.target_name)];
     case "validation_demandee": return ["a demandé à ", h("strong", {}, personName(d.qui)), " de valider ", q(e.target_name)];
+    case "valide_charte": return ["a validé pour le bureau ", q(e.target_name)];
     case "signe": return ["a signé ", q(e.target_name)];
     case "lecture_demandee": return ["a demandé à ", h("strong", {}, personName(d.qui)), " de lire ", q(e.target_name)];
     case "lu": return ["a lu et compris ", q(e.target_name)];
@@ -9441,7 +9553,7 @@ function previewDialog() {
     h("p", {}, "Pas d'aperçu pour ce type de fichier."),
     h("div", { class: "row" },
       signButton(d, "primary", closePreview),
-      role === "editor" && editorKind(d) && h("button", { class: canSign(d) ? "" : "primary", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Ouvrir dans l'éditeur"),
+      role === "editor" && !isSignedCopy(d) && editorKind(d) && h("button", { class: canSign(d) ? "" : "primary", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Ouvrir dans l'éditeur"),
       h("button", { onclick: () => downloadDoc(d) }, icon("download"), "Télécharger")));
   else if (!p.url || (p.kind === "text" && p.text == null)) body = h("div", { class: "pv-msg" }, h("p", { class: "muted" }, "Chargement de l'aperçu…"));
   else {
@@ -9465,7 +9577,7 @@ function previewDialog() {
         favButton("document", d),
         v8() && h("button", { class: "icon", title: "Détails, commentaires et versions", "aria-label": "Détails", onclick: () => { closePreview(); openDetails(d, "comments"); } }, icon("comment")),
         signButton(d, "small", closePreview),
-        role === "editor" && editorKind(d) && h("button", { class: "small", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Modifier"),
+        role === "editor" && !isSignedCopy(d) && editorKind(d) && h("button", { class: "small", onclick: () => { closePreview(); startEdit(d); } }, icon("pencil"), "Modifier"),
         h("button", { class: "small", onclick: () => downloadDoc(d) }, icon("download"), "Télécharger"),
         h("button", { class: "icon", title: "Ouvrir dans un nouvel onglet", "aria-label": "Ouvrir dans un nouvel onglet", onclick: () => openDocTab(d) }, icon("link")),
         h("button", { class: "icon", "aria-label": "Fermer (Échap)", title: "Fermer (Échap)", onclick: closePreview }, "✕")),
@@ -10252,9 +10364,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17", "sql-v18", "sql-v19"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17", "sql-v18", "sql-v19", "sql-v20"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17 || S.noV18 || S.noV19; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17 || S.noV18 || S.noV19 || S.noV20; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -10442,7 +10554,7 @@ function docsView() {
           h("div", { class: "file-name" },
             h("span", { class: "file-title" }, d.pinned_at && v12() && h("span", { class: "pin-mark", title: "Épinglé pour toute l'équipe" }, icon("pin")),
               h("button", { class: "link", title: "Aperçu", onclick: () => openPreview(d, list) }, d.name)),
-            (d.status || d.due_date || canSign(d) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
+            (d.status || d.due_date || canSign(d) || signatureOf(d) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
             d.snippet && h("span", { class: "snippet" }, "… " + d.snippet.trim() + " …"),
             withLocation && h("button", { class: "link loc", title: "Ouvrir le dossier", onclick: () => openFolder(d.folder_id || null) },
               "Dans : " + (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil")),
@@ -10453,7 +10565,7 @@ function docsView() {
       h("td", { class: "hide-sm muted" }, formatDate(d.created_at)),
       h("td", { class: "hide-sm hide-md muted", title: personName(d.uploaded_by_email) }, personName(d.uploaded_by_email)),
       h("td", { class: "row-actions" },
-        role === "editor" && editorKind(d) && (EDIT_SESSIONS.has(d.id)
+        role === "editor" && !isSignedCopy(d) && editorKind(d) && (EDIT_SESSIONS.has(d.id)
           ? h("button", { class: "small primary edit-btn", title: "Envoyer la dernière version et libérer le document", onclick: () => stopEdit(d.id) }, "J'ai fini")
           : h("button", { class: "small edit-btn", title: "Modifier ce document : les autres verront que vous le modifiez", onclick: () => startEdit(d) }, "Modifier")),
         h("span", { class: "icons" },
@@ -10470,7 +10582,7 @@ function docsView() {
           favButton("document", d),
           v9() && h("button", { class: "icon", title: "Commentaires, statut, échéance et validation", "aria-label": "Détails de " + d.name, onclick: () => openDetails(d) }, icon("comment")),
           v8() && h("button", { class: "icon", title: "Historique et versions", "aria-label": "Historique de " + d.name, onclick: () => openHistory(d) }, icon("history")),
-          role === "editor" && h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer", onclick: () => renameDoc(d) }, icon("pencil")),
+          role === "editor" && !isSignedCopy(d) && h("button", { class: "icon", title: "Renommer", "aria-label": "Renommer", onclick: () => renameDoc(d) }, icon("pencil")),
           role === "editor" && h("button", { class: "icon danger", title: "Supprimer", "aria-label": "Supprimer", onclick: () => deleteDoc(d) }, icon("trash")))));
   };
 
@@ -14286,20 +14398,35 @@ const XML_NS = "http://www.w3.org/XML/1998/namespace";
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 async function loadV19() {
-  const probe = await S.sb.rpc("supports_v19");
+  const [probe, probe20] = await Promise.all([S.sb.rpc("supports_v19"), S.sb.rpc("supports_v20")]);
   S.noV19 = !!probe.error;
-  if (S.noV19) { S.mySigs = []; return; }
-  const r = await S.sb.from("document_signatures").select("document_id, signed_document_id, signed_at").eq("signer_email", S.me.email).order("signed_at", { ascending: false });
-  S.mySigs = r.error ? [] : r.data || [];
+  S.noV20 = S.noV19 || !!probe20.error; // v20 : validation par le bureau
+  if (S.noV19) { S.sigs = []; S.mySigs = []; return; }
+  // La base ne renvoie que les signatures que l'on a le droit de voir
+  const r = await S.sb.from("document_signatures").select("*").order("signed_at", { ascending: false });
+  S.sigs = r.error ? [] : r.data || [];
+  S.mySigs = S.sigs.filter((x) => x.signer_email === S.me.email);
 }
-function isSignedCopy(d) { return /\(signée par /i.test(d.name.normalize("NFC")) || (S.mySigs || []).some((x) => x.signed_document_id === d.id); }
+// La signature dont ce document est la copie signée
+function signatureOf(d) { return (S.sigs || []).find((x) => x.signed_document_id === d.id) || null; }
+// Une copie signée ne se modifie plus (la base le refuse aussi)
+function isSignedCopy(d) { return !!signatureOf(d) || (/charte/i.test(d.name) && /\(signée par /i.test(d.name.normalize("NFC"))); }
+// Le bureau : administrateurs et membres d'un pôle nommé « Bureau »
+function inBureau() { return S.me.is_admin || polesOf(S.me.email).some((p) => p.name.trim().toLowerCase() === "bureau"); }
+function canValidate(d) { const x = signatureOf(d); return S.noV20 === false && !!x && !x.bureau_at && inBureau(); }
 function canSign(d) { return S.noV19 === false && extOf(d.name) === "docx" && /charte/i.test(d.name) && !isSignedCopy(d); }
 function mySignature(d) { return (S.mySigs || []).find((x) => x.document_id === d.id) || null; }
 function signButton(d, cls, before) {
+  if (canValidate(d)) return h("button", { class: cls || "small", title: "Signer au nom du bureau : la charte sera validée et ne pourra plus changer",
+    onclick: () => { if (before) before(); openSign(d, true); } }, icon("sign"), "Signer pour le bureau");
   return canSign(d) && h("button", { class: cls || "small", title: "Compléter et signer une copie : l'original n'est pas modifié",
     onclick: () => { if (before) before(); openSign(d); } }, icon("sign"), "Signer");
 }
 function signedBadge(d) {
+  const copy = signatureOf(d);
+  if (copy) return copy.bureau_at
+    ? h("span", { class: "badge st st-ok", title: "Signée pour le bureau par " + copy.bureau_name }, "Validée le " + formatDate(copy.bureau_at))
+    : S.noV20 === false && h("span", { class: "badge st st-review" }, "À valider par le bureau");
   const x = canSign(d) && mySignature(d);
   return x && h("span", { class: "badge st st-ok", title: "Votre copie est dans « Chartes signées »" }, "Signée le " + formatDate(x.signed_at));
 }
@@ -14352,8 +14479,9 @@ function clearBlank(xml, p) {
     t.setAttributeNS(XML_NS, "xml:space", "preserve");
   });
 }
-// values : une valeur par ligne ; image : { rid, cx, cy } de la signature ; proof : mention ajoutée à la fin
-function fillCharter(xml, fields, values, image, proof) {
+// values : une valeur par ligne ; image : { rid, cx, cy } de la signature ; proof : mention ajoutée à la fin ;
+// bureau : nom de la personne qui signe pour le bureau (seule la ligne « Pour le bureau » est alors remplie)
+function fillCharter(xml, fields, values, image, proof, bureau) {
   const body = xml.getElementsByTagNameNS(W_NS, "body")[0];
   const addPara = (text) => {
     const p = wEl(xml, "p"), last = [...body.childNodes].reverse().find((n) => n.localName === "sectPr");
@@ -14361,18 +14489,20 @@ function fillCharter(xml, fields, values, image, proof) {
     body.insertBefore(p, last || null);
     return p;
   };
-  fields.forEach((f, i) => {
+  if (!bureau) fields.forEach((f, i) => {
     if (f.type === "bureau" || f.type === "signature") return;
     clearBlank(xml, f.p);
     addRun(xml, f.p, textNode(xml, values[i]));
   });
-  const sig = fields.find((f) => f.type === "signature");
-  const target = sig ? sig.p : addPara("Signature :\u00a0");
+  const sig = fields.find((f) => f.type === (bureau ? "bureau" : "signature"));
+  const target = sig ? sig.p : addPara(bureau ? "Pour le bureau (nom et signature) :\u00a0" : "Signature :\u00a0");
   if (sig) clearBlank(xml, target);
+  if (bureau) addRun(xml, target, textNode(xml, bureau + "\u00a0\u00a0"));
+  const pid = bureau ? "9002" : "9001";
   const A = "http://schemas.openxmlformats.org/drawingml/2006/", ext = 'cx="' + image.cx + '" cy="' + image.cy + '"';
   const drawing = parseXml('<w:drawing xmlns:w="' + W_NS + '" xmlns:wp="' + A + 'wordprocessingDrawing" xmlns:a="' + A + 'main" xmlns:pic="' + A + 'picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-    '<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent ' + ext + '/><wp:docPr id="9001" name="Signature" descr="Signature manuscrite"/>' +
-    '<a:graphic><a:graphicData uri="' + A + 'picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="9001" name="Signature"/><pic:cNvPicPr/></pic:nvPicPr>' +
+    '<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent ' + ext + '/><wp:docPr id="' + pid + '" name="Signature" descr="Signature manuscrite"/>' +
+    '<a:graphic><a:graphicData uri="' + A + 'picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + pid + '" name="Signature"/><pic:cNvPicPr/></pic:nvPicPr>' +
     '<pic:blipFill><a:blip r:embed="' + image.rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
     '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ' + ext + '/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>');
   addRun(xml, target, xml.importNode(drawing.documentElement, true));
@@ -14401,14 +14531,15 @@ async function openCharter(buf) {
   const xml = parseXml(await main.async("string"));
   return { zip, xml, ...charterFields(xml) };
 }
-// png : { bytes, w, h } ; renvoie le nouveau fichier Word
-async function signCharter(buf, values, png, proof) {
+// png : { bytes, w, h } ; bureau : nom de la personne qui signe pour le bureau. Renvoie le nouveau fichier Word
+async function signCharter(buf, values, png, proof, bureau) {
+  const img = bureau ? "signature-bureau" : "signature", rid = bureau ? "rIdSignatureBureau" : "rIdSignature";
   const { zip, xml, fields } = await openCharter(buf);
   const relPath = "word/_rels/document.xml.rels", REL = "http://schemas.openxmlformats.org/package/2006/relationships";
   const relFile = zip.file(relPath);
   const rels = parseXml(relFile ? await relFile.async("string") : '<Relationships xmlns="' + REL + '"/>');
   const rel = rels.createElementNS(REL, "Relationship");
-  for (const [k, v] of [["Id", "rIdSignature"], ["Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"], ["Target", "media/signature.png"]]) rel.setAttribute(k, v);
+  for (const [k, v] of [["Id", rid], ["Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"], ["Target", "media/" + img + ".png"]]) rel.setAttribute(k, v);
   rels.documentElement.append(rel);
   const types = parseXml(await zip.file("[Content_Types].xml").async("string"));
   if (![...types.getElementsByTagName("Default")].some((x) => (x.getAttribute("Extension") || "").toLowerCase() === "png")) {
@@ -14418,8 +14549,8 @@ async function signCharter(buf, values, png, proof) {
   }
   // 5 cm de large et 1,3 cm de haut au plus : la page de signature ne déborde pas
   const k = Math.min(1800000 / png.w, 468000 / png.h);
-  fillCharter(xml, fields, values, { rid: "rIdSignature", cx: Math.round(png.w * k), cy: Math.round(png.h * k) }, proof);
-  zip.file("word/media/signature.png", png.bytes);
+  fillCharter(xml, fields, values, { rid, cx: Math.round(png.w * k), cy: Math.round(png.h * k) }, proof, bureau);
+  zip.file("word/media/" + img + ".png", png.bytes);
   zip.file("word/document.xml", xmlText(xml));
   zip.file(relPath, xmlText(rels));
   zip.file("[Content_Types].xml", xmlText(types));
@@ -14470,15 +14601,16 @@ function closeSign() {
   const o = document.getElementById("sign-overlay");
   if (o) { document.removeEventListener("keydown", o.onEsc, true); o.remove(); }
 }
-async function openSign(d) {
+async function openSign(d, bureau) {
   closeSign();
   const text = h("div", { class: "sign-text", tabIndex: 0, role: "region", "aria-label": "Texte de la charte", lang: "fr" }, h("p", { class: "muted" }, "Ouverture de la charte…"));
   const side = h("div", { class: "sign-side stack" });
   const overlay = h("div", { id: "sign-overlay", class: "overlay" },
     h("div", { class: "dialog sign-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Signer " + d.name },
-      h("div", { class: "dialog-head" }, h("h2", {}, "Signer la charte"),
+      h("div", { class: "dialog-head" }, h("h2", {}, bureau ? "Signer pour le bureau" : "Signer la charte"),
         h("button", { class: "icon", "aria-label": "Fermer", title: "Fermer", onclick: closeSign }, "✕")),
-      h("p", { class: "small muted" }, "Une copie complétée et signée sera créée à votre nom. « " + d.name + " » ne sera pas modifié."),
+      h("p", { class: "small muted" }, bureau ? "Votre signature valide « " + d.name + " » au nom du bureau. Ensuite, la charte ne pourra plus être signée ni modifiée."
+        : "Une copie complétée et signée sera créée à votre nom. « " + d.name + " » ne sera pas modifié."),
       h("div", { class: "sign-cols" }, text, side)));
   overlay.onEsc = (e) => { if (e.key === "Escape" && !$modal.childElementCount && !overlay.dataset.busy) { e.stopPropagation(); closeSign(); } };
   document.addEventListener("keydown", overlay.onEsc, true);
@@ -14492,12 +14624,12 @@ async function openSign(d) {
     const html = await mammoth.convertToHtml({ arrayBuffer: buf });
     if (!overlay.isConnected) return;
     text.replaceChildren(cleanWordHtml(html.value));
-    signForm(overlay, side, row, buf, charter);
+    signForm(overlay, side, row, buf, bureau ? { fields: [{ label: "Nom et prénom", type: "name" }], pledge: "Au nom du bureau, je valide cette charte." } : charter, bureau);
   } catch (e) {
     text.replaceChildren(h("p", { class: "error" }, "Impossible d'ouvrir cette charte : " + (e.message || e)));
   }
 }
-function signForm(overlay, side, d, buf, charter) {
+function signForm(overlay, side, d, buf, charter, bureau) {
   const poles = polesOf(S.me.email), prev = mySignature(d);
   const inputs = charter.fields.map((f, i) => {
     if (f.type === "bureau" || f.type === "signature") return null;
@@ -14528,9 +14660,10 @@ function signForm(overlay, side, d, buf, charter) {
     const values = inputs.map((x) => !x ? "" : x.type === "date" ? x.value.split("-").reverse().join("/") : x.value.trim());
     overlay.dataset.busy = "1"; ok.disabled = true; msg.textContent = "Création de votre copie signée…";
     try {
-      const name = await sendSigned(d, buf, values, signer(), await pad.png());
+      const png = await pad.png();
+      const name = bureau ? await sendValidated(d, buf, signer(), png) : await sendSigned(d, buf, values, signer(), png);
       closeSign();
-      S.notice = "C'est signé. Votre copie « " + name + " » est dans « Chartes signées ».";
+      S.notice = bureau ? "« " + name + " » est validée par le bureau. Elle ne peut plus être modifiée." : "C'est signé. Votre copie « " + name + " » est dans « Chartes signées ».";
       await reload();
       updateToasts();
     } catch (err) {
@@ -14544,9 +14677,9 @@ function signForm(overlay, side, d, buf, charter) {
       h("div", { class: "row" }, bDraw, bType, h("span", { class: "spacer" }),
         h("button", { type: "button", class: "link small", onclick: () => { typed.value = ""; pad.clear(); } }, "Effacer")),
       typed, pad.el),
-    charter.fields.some((f) => f.type === "bureau") && h("p", { class: "small muted" }, "La ligne « Pour le bureau » reste vide : le bureau la complète ensuite."),
+    charter.fields.some((f) => f.type === "bureau") && h("p", { class: "small muted" }, "La ligne « Pour le bureau » reste vide : un membre du bureau la signe ensuite."),
     h("label", { class: "sign-agree" }, agree, h("span", {}, charter.pledge)),
-    h("p", { class: "small muted" }, "Votre adresse, la date et l'heure sont enregistrées avec la signature. Les administrateurs voient votre copie."),
+    h("p", { class: "small muted" }, "Votre adresse, la date et l'heure sont enregistrées avec la signature." + (bureau ? "" : " Les administrateurs voient votre copie.")),
     msg,
     h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "ghost", onclick: closeSign }, "Annuler"), ok));
   side.replaceChildren(form);
@@ -14564,6 +14697,17 @@ async function sendSigned(d, buf, values, signer, png) {
     throw new Error(up.error.message);
   }
   return name;
+}
+// Signature du bureau : ajoutée au fichier déjà signé, que la base fige ensuite
+async function sendValidated(d, buf, signer, png) {
+  const proof = "Validé pour le bureau : signé électroniquement par " + signer + " (" + S.me.email + ") le " + whenFr(new Date().toISOString());
+  const blob = await signCharter(buf, [], png, proof, signer);
+  const path = d.id + "/charte-validee-" + crypto.randomUUID() + ".docx", store = S.sb.storage.from("documents");
+  const up = await store.upload(path, blob, { contentType: DOCX_MIME });
+  if (up.error) throw new Error(up.error.message);
+  const r = await S.sb.rpc("countersign_document", { p_copy: d.id, p_path: path, p_size: blob.size, p_signer: signer });
+  if (r.error) { await store.remove([path]); throw new Error(r.error.message); }
+  return d.name;
 }
 </script>
 </body>
