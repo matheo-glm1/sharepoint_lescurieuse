@@ -3583,7 +3583,8 @@ notify pgrst, 'reload schema';
 <script type="text/plain" id="sql-v20">-- =====================================================================
 -- Mise à jour v20 : le bureau valide les chartes signées
 -- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v19.
---   Le bureau (administrateurs, et membres d'un pôle nommé « Bureau » qui voient la copie) signe à son tour.
+--   Seuls le président et la vice-présidente (pôles « Président » et « Vice-président ») signent pour le bureau,
+--   ainsi que les comptes inscrits dans charter_signers (compte commun de l'association). Être administrateur ne suffit pas.
 --   Une charte signée ne se modifie plus : seule la signature du bureau peut encore y être ajoutée, une seule fois.
 -- =====================================================================
 alter table public.document_signatures add column if not exists bureau_email text;
@@ -3591,11 +3592,19 @@ alter table public.document_signatures add column if not exists bureau_name  tex
 alter table public.document_signatures add column if not exists bureau_at    timestamptz;
 alter table public.document_signatures add column if not exists bureau_path  text;
 
+-- Comptes autorisés en plus des deux pôles. Aucune règle d'accès : la liste ne se change que depuis Supabase.
+create table if not exists public.charter_signers (email text primary key);
+alter table public.charter_signers enable row level security;
+revoke all on public.charter_signers from public, anon, authenticated;
+
 create or replace function public.is_bureau() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin() or exists (
+  select exists (
     select 1 from public.member_poles mp join public.poles p on p.id = mp.pole_id
-    where mp.email = public.my_email() and lower(trim(p.name)) = 'bureau');
+    where mp.email = public.my_email()
+      and regexp_replace(lower(normalize(trim(p.name), NFC)), '[\s-]+', '-', 'g')
+          in ('président', 'présidente', 'vice-président', 'vice-présidente'))
+  or exists (select 1 from public.charter_signers c join public.members m on m.email = c.email where c.email = public.my_email());
 $$;
 
 -- Voir l'état d'une signature : aussi toute personne qui voit la copie signée
@@ -3661,7 +3670,7 @@ begin
     raise exception 'Charte signée introuvable.' using errcode = 'P0001';
   end if;
   if not public.is_bureau() then
-    raise exception 'Seul le bureau peut valider une charte.' using errcode = 'P0001';
+    raise exception 'Seuls le président et la vice-présidente peuvent valider une charte.' using errcode = 'P0001';
   end if;
   if s.bureau_at is not null then
     raise exception 'Cette charte est déjà validée par le bureau.' using errcode = 'P0001';
@@ -14392,13 +14401,14 @@ function schoolDialog() {
 // Signer une charte : une copie complétée et signée est créée, l'original n'est jamais modifié
 // ====================================================================
 // La copie est faite dans le navigateur à partir du fichier Word d'origine (mise en page gardée),
-// puis rangée dans « Chartes signées ». La base note qui a signé, quand, et l'empreinte de l'original.
+// puis rangée dans le dossier des chartes signées (repère « signatures » dans la base). La base note qui a signé, quand, et l'empreinte de l'original.
 const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML_NS = "http://www.w3.org/XML/1998/namespace";
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 async function loadV19() {
-  const [probe, probe20] = await Promise.all([S.sb.rpc("supports_v19"), S.sb.rpc("supports_v20")]);
+  const [probe, probe20, bureau] = await Promise.all([S.sb.rpc("supports_v19"), S.sb.rpc("supports_v20"), S.sb.rpc("is_bureau")]);
+  S.inBureau = !bureau.error && bureau.data === true; // président, vice-présidente ou compte de l'association : la base décide
   S.noV19 = !!probe.error;
   S.noV20 = S.noV19 || !!probe20.error; // v20 : validation par le bureau
   if (S.noV19) { S.sigs = []; S.mySigs = []; return; }
@@ -14411,9 +14421,7 @@ async function loadV19() {
 function signatureOf(d) { return (S.sigs || []).find((x) => x.signed_document_id === d.id) || null; }
 // Une copie signée ne se modifie plus (la base le refuse aussi)
 function isSignedCopy(d) { return !!signatureOf(d) || (/charte/i.test(d.name) && /\(signée par /i.test(d.name.normalize("NFC"))); }
-// Le bureau : administrateurs et membres d'un pôle nommé « Bureau »
-function inBureau() { return S.me.is_admin || polesOf(S.me.email).some((p) => p.name.trim().toLowerCase() === "bureau"); }
-function canValidate(d) { const x = signatureOf(d); return S.noV20 === false && !!x && !x.bureau_at && inBureau(); }
+function canValidate(d) { const x = signatureOf(d); return S.noV20 === false && !!x && !x.bureau_at && S.inBureau === true; }
 function canSign(d) { return S.noV19 === false && extOf(d.name) === "docx" && /charte/i.test(d.name) && !isSignedCopy(d); }
 function mySignature(d) { return (S.mySigs || []).find((x) => x.document_id === d.id) || null; }
 function signButton(d, cls, before) {
@@ -14422,13 +14430,13 @@ function signButton(d, cls, before) {
   return canSign(d) && h("button", { class: cls || "small", title: "Compléter et signer une copie : l'original n'est pas modifié",
     onclick: () => { if (before) before(); openSign(d); } }, icon("sign"), "Signer");
 }
+// État d'une copie signée : en attente du bureau, ou validée
 function signedBadge(d) {
   const copy = signatureOf(d);
   if (copy) return copy.bureau_at
     ? h("span", { class: "badge st st-ok", title: "Signée pour le bureau par " + copy.bureau_name }, "Validée le " + formatDate(copy.bureau_at))
     : S.noV20 === false && h("span", { class: "badge st st-review" }, "À valider par le bureau");
-  const x = canSign(d) && mySignature(d);
-  return x && h("span", { class: "badge st st-ok", title: "Votre copie est dans « Chartes signées »" }, "Signée le " + formatDate(x.signed_at));
+  return null;
 }
 
 // ----- Lire et remplir le document Word -----
@@ -14663,7 +14671,7 @@ function signForm(overlay, side, d, buf, charter, bureau) {
       const png = await pad.png();
       const name = bureau ? await sendValidated(d, buf, signer(), png) : await sendSigned(d, buf, values, signer(), png);
       closeSign();
-      S.notice = bureau ? "« " + name + " » est validée par le bureau. Elle ne peut plus être modifiée." : "C'est signé. Votre copie « " + name + " » est dans « Chartes signées ».";
+      S.notice = bureau ? "« " + name + " » est validée par le bureau. Elle ne peut plus être modifiée." : "C'est signé. Votre copie « " + name + " » est dans le dossier des chartes signées.";
       await reload();
       updateToasts();
     } catch (err) {
