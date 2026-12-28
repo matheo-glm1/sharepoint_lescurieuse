@@ -10822,7 +10822,7 @@ function docsView() {
           h("div", { class: "file-name" },
             h("span", { class: "file-title" }, d.pinned_at && v12() && h("span", { class: "pin-mark", title: "Épinglé pour toute l'équipe" }, icon("pin")),
               h("button", { class: "link", title: "Aperçu", onclick: () => openPreview(d, list) }, d.name)),
-            (d.status || d.due_date || canSign(d) || signatureOf(d) || requestOf(d) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
+            (d.status || d.due_date || canSign(d) || signatureOf(d) || requestOf(d) || (canRequest(d) && toSignFolder(d)) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), askSignButton(d), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
             d.snippet && h("span", { class: "snippet" }, "… " + d.snippet.trim() + " …"),
             withLocation && h("button", { class: "link loc", title: "Ouvrir le dossier", onclick: () => openFolder(d.folder_id || null) },
               "Dans : " + (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil")),
@@ -10846,6 +10846,7 @@ function docsView() {
             S.share = { kind: "document", id: d.id, name: d.name, folderId: d.folder_id };
             render();
           } }, icon("share")),
+          askSignIcon(d),
           canPin("document", d) && pinButton("document", d),
           favButton("document", d),
           v9() && h("button", { class: "icon", title: "Commentaires, statut, échéance et validation", "aria-label": "Détails de " + d.name, onclick: () => openDetails(d) }, icon("comment")),
@@ -15287,6 +15288,14 @@ function requestTools(d, before) {
   const r = requestOf(d);
   if (r) return h("button", { class: "small", onclick: () => { before(); openRequestState(d, r); } }, icon("sign"), "Signatures " + signedCount(r));
   return canRequest(d) && h("button", { class: "small", title: "Demander à plusieurs personnes de signer ce document", onclick: () => { before(); openRequest(d); } }, icon("sign"), "Faire signer");
+}
+// Dans la liste : un bouton en toutes lettres dans un dossier « … à signer », une simple icône ailleurs
+function toSignFolder(d) { const f = d.folder_id && folderById(d.folder_id); return !!f && /à signer/i.test(f.name.normalize("NFC")); }
+function askSignButton(d) {
+  return canRequest(d) && toSignFolder(d) && h("button", { class: "small sign-btn", title: "Choisir les personnes qui doivent signer ce document", onclick: () => openRequest(d) }, icon("sign"), "Faire signer");
+}
+function askSignIcon(d) {
+  return canRequest(d) && !toSignFolder(d) && h("button", { class: "icon", title: "Faire signer par plusieurs personnes", "aria-label": "Faire signer " + d.name, onclick: () => openRequest(d) }, icon("sign"));
 }
 const signedCount = (r) => r.signers.filter((x) => x.signed_at).length + "/" + r.signers.length;
 function requestBadge(d) {
