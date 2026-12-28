@@ -1763,6 +1763,8 @@ applyTheme(preferredTheme());
   .sign-paper td { border: 1px solid var(--line-2); padding: .2rem; vertical-align: top; }
   .sign-mark { display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; padding: .1rem .5rem; border: 1px solid var(--violet); border-radius: 99px; font-size: .78rem; font-weight: 500; color: var(--violet); }
   .sign-mark.on { background: var(--violet); color: var(--violet-mist); }
+  .sign-space { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; padding: .6rem .7rem; border: 1.5px dashed var(--violet); border-radius: var(--r-sm); color: var(--violet); font-weight: 500; }
+  .sign-space.on { background: color-mix(in srgb, var(--violet) 14%, transparent); }
   .sign-who { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
   .sign-who.on { border-color: var(--violet); }
   .sign-who select { width: 100%; }
@@ -15510,6 +15512,28 @@ async function readOriginal(d) {
 }
 
 // ----- La copie finale -----
+// Un endroit est le numéro d'un paragraphe du Word, ou un espace de signature à créer :
+// NEW_SPACE + n = juste sous le paragraphe n ; SPACE_END = à la fin du document. L'original n'est jamais modifié.
+const NEW_SPACE = 500000, SPACE_END = 999999;
+const isSpace = (n) => n >= NEW_SPACE;
+// Ajoute « Signature de … : » et une ligne vide pour l'image ; renvoie cette ligne
+function addSpace(xml, paras, n, name, tails) {
+  const from = n === SPACE_END ? null : paras[n - NEW_SPACE];
+  if (n !== SPACE_END && !from) return null;
+  const title = addPara(xml, "Signature de " + name + " :"), line = addPara(xml, "");
+  // Même police et même taille que le texte voisin
+  const near = (from ? [from] : []).concat([...paras].reverse()).find((p) => wText(p).trim());
+  const run = near && [...near.getElementsByTagNameNS(W_NS, "r")].find((r) => wText(r).trim()), old = run && [...run.childNodes].find((x) => x.localName === "rPr");
+  if (old) {
+    const pr = wEl(xml, "rPr");
+    [...old.childNodes].filter((x) => ["rFonts", "sz", "szCs"].includes(x.localName)).forEach((x) => pr.append(x.cloneNode(true)));
+    title.getElementsByTagNameNS(W_NS, "r")[0].prepend(pr);
+  }
+  const pPr = wEl(xml, "pPr"), gap = wEl(xml, "spacing");
+  gap.setAttributeNS(W_NS, "w:before", "240"); pPr.append(wEl(xml, "keepNext"), gap); title.prepend(pPr);
+  if (from) { const after = tails.get(from) || from; after.after(title, line); tails.set(from, line); }
+  return line;
+}
 // Largeur utile de la case du tableau, en unités Word (null si elle n'est pas indiquée)
 function cellWidth(p) {
   let tc = p.parentNode;
@@ -15520,9 +15544,9 @@ function cellWidth(p) {
 }
 // signs : [{ slot_name, signer_email, signed_at, places, png: { bytes, w, h } }]
 async function signShared(buf, signs, source, sha) {
-  const { zip, xml } = await openCharter(buf), slots = signatureSlots(xml), paras = [...xml.getElementsByTagNameNS(W_NS, "p")];
+  const { zip, xml } = await openCharter(buf), slots = signatureSlots(xml), paras = [...xml.getElementsByTagNameNS(W_NS, "p")], tails = new Map();
   for (const [i, s] of signs.entries()) {
-    const mine = s.places && s.places.length ? s.places.map((n) => ({ p: paras[n], cell: paras[n] && inTable(paras[n]) }))
+    const mine = s.places && s.places.length ? s.places.map((n) => { const p = isSpace(n) ? addSpace(xml, paras, n, s.slot_name, tails) : paras[n]; return { p, cell: p && inTable(p) }; })
       : slots.filter((x) => nameKey(x.name) === nameKey(s.slot_name));
     if (!mine.length || mine.some((x) => !x.p)) throw new Error("L'emplacement de signature de " + s.slot_name + " est introuvable.");
     const rid = "rIdSignataire" + (i + 1), size = signatureSize(s.png);
@@ -15632,14 +15656,28 @@ async function openRequest(d) {
     const msg = h("p", { class: "small sign-msg", role: "alert" }), list = h("div", { class: "stack" }), hint = h("p", { class: "small", role: "status" });
     const paper = signPaper(xml, paras, (i) => {
       if (!active) return;
+      if (active.moving != null) { // un espace vient d'être créé : la ligne choisie est celle au-dessus
+        const at = active.places.indexOf(active.moving);
+        if (at >= 0 && !active.places.includes(NEW_SPACE + i)) active.places[at] = NEW_SPACE + i;
+        active.moving = null; refresh(); return;
+      }
       const k = active.places.indexOf(i);
       if (k >= 0) active.places.splice(k, 1);
       else if (active.places.length < 20) active.places.push(i);
       msg.textContent = ""; refresh();
     });
     const refresh = () => {
-      hint.textContent = active ? "Cliquez dans le document à l'endroit où « " + label(active) + " » doit signer. Cliquez à nouveau pour retirer." : "Ajoutez une personne pour commencer.";
-      paper.el.querySelectorAll(".sign-mark").forEach((m) => m.remove());
+      hint.textContent = active && active.moving != null ? "Espace créé pour « " + label(active) + " ». Pour le déplacer, cliquez sur la ligne sous laquelle il doit être placé."
+        : active ? "Cliquez dans le document à l'endroit où « " + label(active) + " » doit signer. Cliquez à nouveau pour retirer." : "Ajoutez une personne pour commencer.";
+      paper.el.querySelectorAll(".sign-mark, .sign-space").forEach((m) => m.remove());
+      const last = new Map(); // plusieurs espaces sous la même ligne : dans l'ordre des personnes
+      for (const r of rows) for (const n of r.places.filter(isSpace)) {
+        const box = h("div", { class: "sign-space" + (r === active ? " on" : "") }, icon("sign"), h("span", { class: "grow" }, "Signature de " + label(r)),
+          h("button", { type: "button", class: "small", onclick: () => { active = r; r.moving = n; refresh(); } }, "Déplacer"),
+          h("button", { type: "button", class: "icon", title: "Retirer cet espace", "aria-label": "Retirer l'espace de " + label(r), onclick: () => { r.places.splice(r.places.indexOf(n), 1); r.moving = null; refresh(); } }, "✕"));
+        const l = n === SPACE_END ? null : last.get(n) || paper.lines.get(n - NEW_SPACE);
+        if (l) { l.after(box); last.set(n, box); } else paper.el.append(box);
+      }
       for (const r of rows) for (const i of r.places) { const l = paper.lines.get(i); if (l) l.append(h("span", { class: "sign-mark" + (r === active ? " on" : "") }, icon("sign"), label(r))); }
       list.replaceChildren(...rows.map((r, i) => {
         const pick = h("select", { id: "sign-who" + i, onchange: (e) => { r.email = e.target.value; active = r; refresh(); } }, h("option", { value: "" }, "Choisir un membre…"),
@@ -15649,11 +15687,17 @@ async function openRequest(d) {
           h("div", { class: "row" }, h("label", { class: "grow", htmlFor: "sign-who" + i }, r.name || "Personne " + (i + 1)),
             h("button", { type: "button", class: "icon", title: "Retirer cette personne", "aria-label": "Retirer " + label(r), onclick: () => { rows.splice(i, 1); if (active === r) active = rows[0] || null; refresh(); } }, "✕")),
           pick,
-          h("div", { class: "row" }, h("span", { class: "small grow " + (r.places.length ? "muted" : "sign-todo") }, r.places.length ? "Signe à " + plural(r.places.length, "endroit") : "Endroit à choisir"),
+          h("div", { class: "row wrap" }, h("span", { class: "small grow " + (r.places.length ? "muted" : "sign-todo") }, r.places.length ? "Signe à " + plural(r.places.length, "endroit") : "Endroit à choisir"),
             h("button", { type: "button", class: "small", "aria-pressed": String(r === active), onclick: () => {
-              active = r; refresh();
+              active = r; r.moving = null; refresh();
               const l = paper.lines.get(r.places[0]); if (l) l.scrollIntoView({ block: "center" });
-            } }, r.places.length ? "Changer l'endroit" : "Choisir l'endroit")));
+            } }, r.places.length ? "Changer l'endroit" : "Choisir l'endroit"),
+            h("button", { type: "button", class: "small", title: "Ajouter dans le document un nouvel emplacement au nom de cette personne", onclick: () => {
+              active = r; msg.textContent = "";
+              if (!r.places.includes(SPACE_END) && r.places.length < 20) r.places.push(SPACE_END);
+              r.moving = r.places.includes(SPACE_END) ? SPACE_END : null; refresh();
+              const box = paper.el.querySelector(".sign-space.on:last-child"); if (box) paper.el.scrollTop = paper.el.scrollHeight;
+            } }, icon("plus"), "Créer un espace")));
       }));
     };
     const ok = h("button", { type: "submit", class: "primary" }, icon("sign"), "Demander les signatures");
@@ -15664,7 +15708,7 @@ async function openRequest(d) {
       if (!rows.length) return stop(null, "Ajoutez au moins une personne.");
       if (noWho) return stop(noWho, "Choisissez un membre pour chaque personne, ou retirez-la avec ✕. Une personne absente de la liste doit d'abord être invitée sur le site.");
       if (new Set(rows.map((r) => r.email)).size < rows.length) return stop(null, "Choisissez un membre différent à chaque fois.");
-      if (noPlace) return stop(noPlace, "Cliquez dans le document à l'endroit où « " + label(noPlace) + " » doit signer.");
+      if (noPlace) return stop(noPlace, "Cliquez dans le document à l'endroit où « " + label(noPlace) + " » doit signer, ou créez un espace de signature.");
       ok.disabled = true;
       const r = await S.sb.rpc("request_signatures", { p_document: d.id, p_sha256: sha, p_signers: rows.map((x) => ({ email: x.email, name: label(x), places: x.places })) });
       if (r.error) { ok.disabled = false; msg.textContent = r.error.message; return; }
@@ -15672,7 +15716,7 @@ async function openRequest(d) {
       const req = requestOf(d);
       if (req) openRequestState(d, req); else closeSign();
     } },
-      h("p", { class: "small muted" }, found ? "Ces personnes ont été trouvées dans le document. Vérifiez leur compte, retirez ou ajoutez quelqu'un si besoin." : "Aucun emplacement prévu n'a été trouvé : choisissez qui signe, puis où."),
+      h("p", { class: "small muted" }, found ? "Ces personnes ont été trouvées dans le document. Vérifiez leur compte, retirez ou ajoutez quelqu'un si besoin." : "Aucun emplacement prévu n'a été trouvé : choisissez qui signe, puis cliquez dans le document ou créez un espace de signature."),
       list,
       h("div", {}, h("button", { type: "button", class: "small", onclick: () => { active = { name: "", email: "", places: [] }; rows.push(active); msg.textContent = ""; refresh(); list.lastElementChild.querySelector("select").focus(); } }, icon("plus"), "Ajouter une personne")),
       h("p", { class: "small muted" }, "« Signer » apparaîtra seulement pour ces personnes. Ne modifiez plus le document ensuite : tout le monde doit signer la même version."),
