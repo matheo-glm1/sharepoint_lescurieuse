@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10000),
     });
-    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GoatCounter refuse la clé (GOATCOUNTER_TOKEN)" : `GoatCounter ${r.status}`);
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "GoatCounter refuse la clé (GOATCOUNTER_TOKEN)" : `GoatCounter ${r.status} (${chemin}) ${(await r.text()).slice(0, 200)}`);
     return await r.json();
   };
 
