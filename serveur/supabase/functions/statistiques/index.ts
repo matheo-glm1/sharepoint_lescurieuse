@@ -2,7 +2,14 @@
 // et les rend à l'onglet Administration › Statistiques.
 // La clé GoatCounter reste dans les secrets de Supabase (GOATCOUNTER_TOKEN) : elle n'est jamais envoyée à la page.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { CORS, json } from "../_commun/mail.ts";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const SITE = "https://lescurieuses.goatcounter.com";
 const PERIODES = [7, 30, 90];

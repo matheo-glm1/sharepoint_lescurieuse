@@ -174,12 +174,12 @@ L'onglet Administration › Statistiques affiche les visites de `lescurieuses.or
 
 1. Sur https://lescurieuses.goatcounter.com, cliquez sur votre adresse en haut, puis **API**. Créez une clé avec le seul droit de lecture des statistiques (« Read statistics ») et copiez-la.
 2. Dans Supabase, ouvrez **Edge Functions › Secrets** et ajoutez `GOATCOUNTER_TOKEN` avec cette clé.
-3. Déployez la fonction **`statistiques`** (`supabase/functions/statistiques/index.ts`) comme à l'étape 3, Option A : `mail.ts` à côté, et `"../_commun/mail.ts"` remplacé par `"./mail.ts"`. Désactivez « Enforce JWT verification » : la fonction vérifie elle-même que la personne est administratrice.
+3. Déployez la fonction **`statistiques`** (`supabase/functions/statistiques/index.ts`) depuis le navigateur (étape 3, Option A) : un seul fichier à coller, sans `mail.ts`. Laissez « Verify JWT » activé : la fonction vérifie en plus que la personne est administratrice.
 
 Avec l'outil en ligne de commande :
 
 ```
-npx supabase functions deploy statistiques --no-verify-jwt
+npx supabase functions deploy statistiques
 ```
 
 ## Mot de passe oublié
