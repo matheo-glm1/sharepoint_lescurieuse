@@ -1111,6 +1111,32 @@ applyTheme(preferredTheme());
   .act-modifie .act-ic, .act-renomme .act-ic { background: var(--gold-pale); color: #7a5f08; }
   .act-corbeille .act-ic, .act-supprime .act-ic, .act-retire .act-ic, .act-acces_retire .act-ic { background: var(--rose-pale); color: var(--danger); }
   .act-time { white-space: nowrap; }
+  /* ---------- Statistiques du site public ---------- */
+  .stats .card { margin-bottom: 1.2rem; }
+  .stats .st-grid { margin-bottom: 1.2rem; }
+  .stats .st-grid .card { margin: 0; }
+  .st-max { font-size: .75rem; color: var(--muted); }
+  .st-bars { display: flex; gap: 2px; height: 180px; border-top: 1px dashed var(--line); border-bottom: 1px solid var(--line-2); }
+  .st-bars.dense { gap: 1px; }
+  .st-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .st-col > span { width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: var(--violet-2); }
+  .st-bars.dense .st-col > span { border-radius: 2px 2px 0 0; }
+  .st-col:hover { background: var(--violet-mist); }
+  .st-col:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; padding: .35rem .65rem; border-radius: 8px; background: var(--brand); color: #fff; font-size: .78rem; white-space: nowrap; pointer-events: none; }
+  .st-col.left:hover::after { left: 0; transform: none; }
+  .st-col.right:hover::after { left: auto; right: 0; transform: none; }
+  .st-axis { display: flex; justify-content: space-between; margin-top: .4rem; font-size: .75rem; color: var(--muted); }
+  .st-table { margin-top: 1rem; font-size: .88rem; }
+  .st-table table { width: 100%; max-width: 420px; margin-top: .6rem; border-collapse: collapse; }
+  .st-table th, .st-table td { padding: .35rem .2rem; border-bottom: 1px solid var(--line); text-align: left; }
+  .st-table th:last-child, .st-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.2rem; }
+  .st-list { list-style: none; margin: 0; padding: 0; }
+  .st-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; padding: .5rem 0; font-size: .9rem; }
+  .st-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-list strong { font-variant-numeric: tabular-nums; }
+  .st-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--violet-mist); overflow: hidden; }
+  .st-track > span { display: block; height: 100%; border-radius: 3px; background: var(--violet-2); }
   /* ===== Lots 2 à 4 ===== */
   .file-icon.small-tile { width: 30px; height: 30px; border-radius: 8px; font-size: .52rem; }
   .file-icon.small-tile svg.i { width: 16px; height: 16px; }
@@ -5034,6 +5060,7 @@ const VIEWS = [
   { id: "schools",  slug: "ecoles",        label: "Écoles",        icon: "school", show: () => canSeeSchools() },
   { id: "trash",    slug: "corbeille",     label: "Corbeille",     icon: "trash",  show: () => canSeeTrash() },
   { id: "activity", slug: "activite",      label: "Activité",      icon: "pulse",  admin: true, show: () => v8() },
+  { id: "stats",    slug: "statistiques",  label: "Statistiques",  icon: "chart",  admin: true },
   { id: "grades",   slug: "autorisations", label: "Autorisations", icon: "shield", admin: true },
   { id: "users",    slug: "membres",       label: "Membres",       icon: "users",  admin: true },
   { id: "settings", slug: "parametres",    label: "Paramètres",    icon: "gear",   admin: true },
@@ -5076,6 +5103,7 @@ const TAB_LOADERS = {
   trash: ["trash", "trashLoading", () => loadTrash()],
   tasks: ["tasks", "tasksLoading", () => loadTasks()],
   activity: ["activity", "actLoading", () => loadActivity()],
+  stats: ["stats", "statsLoading", () => loadStats()],
   calendar: ["cal", "calLoading", () => loadCalendar()],
   week: ["week", "weekLoading", () => loadWeek()],
   meetings: ["meetings", "meetingsLoading", () => loadMeetings()],
@@ -8358,6 +8386,7 @@ function render() {
       : S.view === "meetings" ? meetingsView()
       : S.view === "schools" && canSeeSchools() ? schoolsView()
       : S.view === "activity" && S.me.is_admin ? activityView()
+      : S.view === "stats" && S.me.is_admin ? statsView()
       : docsView(),
     S.share && S.me.is_admin ? shareDialog() : "",
     S.inviteOpen && S.me.is_admin ? inviteDialog() : "",
@@ -10669,6 +10698,7 @@ const ICONS = {
   crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
   restore: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
   history: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+  chart: '<path d="M4 20h16"/><path d="M7 20v-6"/><path d="M12 20V6"/><path d="M17 20v-9"/>',
   pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   comment: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -15759,6 +15789,103 @@ function openRequestState(d, r) {
       h("span", { class: "spacer" }),
       h("button", { class: "small", onclick: async () => { await toClipboard(itemLink(d.folder_id, d.id)); S.notice = "Lien copié : envoyez-le aux signataires."; updateToasts(); } }, icon("link"), "Copier le lien"),
       requestButton(d, "small primary", closeSign))));
+}
+// ====================================================================
+// Statistiques : visites du site public (lescurieuses.org), lues chez GoatCounter
+// par la fonction « statistiques » (la clé GoatCounter reste sur le serveur)
+// ====================================================================
+const STATS_URL = "https://lescurieuses.goatcounter.com/";
+const STAT_PERIODS = [[7, "7 jours"], [30, "30 jours"], [90, "90 jours"]];
+
+async function loadStats() {
+  const days = (S.statDays ??= 30);
+  const call = () => S.sb.functions.invoke("statistiques", { body: { days } });
+  let r = await call(), out;
+  if (r.error && r.error.context && r.error.context.status === 401 && !(await S.sb.auth.refreshSession()).error) r = await call();
+  if (r.error) {
+    const res = r.error.context;
+    let d = null;
+    try { d = await res.json(); } catch {}
+    const status = res && res.status;
+    out = { error: (d && d.error) || "Le serveur ne répond pas. Réessayez dans un instant.", setup: status === 404 || !!(d && d.setup) };
+  } else out = r.data;
+  if (days === S.statDays) S.stats = out; // la période a pu changer pendant le chargement
+}
+
+function statDay(day, long) {
+  return new Date(day + "T12:00:00").toLocaleDateString("fr-FR", long ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" });
+}
+// GoatCounter donne les pays en anglais, avec leur code (FR, ES…)
+function statCountry(p) {
+  try { if (/^[A-Z]{2}$/.test(p.id || "")) return new Intl.DisplayNames("fr", { type: "region" }).of(p.id); } catch {}
+  return p.name || "Inconnu";
+}
+const visits = (n) => n.toLocaleString("fr-FR") + (n > 1 ? " visites" : " visite");
+
+// Une barre par jour : le détail s'affiche au survol, et le tableau en dessous donne tous les chiffres
+function statChart(byDay) {
+  const max = Math.max(1, ...byDay.map((d) => d.count)), n = byDay.length;
+  return h("div", { class: "st-chart" },
+    h("div", { class: "st-max" }, max.toLocaleString("fr-FR")),
+    h("div", { class: "st-bars" + (n > 60 ? " dense" : ""), role: "img", "aria-label": "Visites par jour, " + max + " au maximum. Les chiffres sont dans le tableau ci-dessous." },
+      byDay.map((d, i) => h("div", { class: "st-col" + (i < n / 3 ? " left" : i > (n * 2) / 3 ? " right" : ""), "data-tip": statDay(d.day, true) + " : " + visits(d.count) },
+        h("span", { style: "height:" + (d.count ? Math.max(2, (d.count / max) * 100) : 0) + "%" })))),
+    h("div", { class: "st-axis" }, h("span", {}, statDay(byDay[0].day)), h("span", {}, statDay(byDay[n - 1].day))));
+}
+
+function statList(title, rows, empty) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  return h("section", { class: "card" }, h("h2", {}, title),
+    rows.length === 0 ? h("p", { class: "muted small" }, empty)
+      : h("ul", { class: "st-list" }, rows.map((r) => h("li", {},
+          h("span", { class: "st-name", title: r.name }, r.name), h("strong", {}, r.count.toLocaleString("fr-FR")),
+          h("span", { class: "st-track" }, h("span", { style: "width:" + (r.count / max) * 100 + "%" }))))));
+}
+
+function statsView() {
+  S.statDays ??= 30;
+  const reload = () => { S.stats = null; S.statsLoading = false; render(); };
+  const open = h("a", { class: "small", href: STATS_URL, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir GoatCounter");
+  const head = h("div", { class: "mem-head" },
+    h("div", {}, h("h1", {}, "Statistiques"), h("p", { class: "muted" }, "Les visites du site public lescurieuses.org, comptées sans cookie.")),
+    h("span", { class: "spacer" }),
+    h("div", { class: "seg", role: "group", "aria-label": "Période" }, STAT_PERIODS.map(([n, label]) =>
+      h("button", { type: "button", class: S.statDays === n ? "on" : "", "aria-pressed": String(S.statDays === n), onclick: () => { S.statDays = n; reload(); } }, label))),
+    h("button", { class: "ghost small", onclick: reload }, "Actualiser"));
+  const page = (...body) => h("main", { class: "page stats" }, head, ...body);
+  if (S.stats == null) {
+    if (!S.statsLoading) {
+      const days = S.statDays;
+      S.statsLoading = true;
+      loadStats().catch((e) => { if (days === S.statDays) S.stats = { error: e.message }; })
+        .finally(() => { if (days !== S.statDays) return; S.statsLoading = false; if (S.view === "stats") render(); });
+    }
+    return page(h("div", { class: "card" }, h("p", { class: "muted" }, "Chargement…")));
+  }
+  const s = S.stats;
+  if (s.error) return page(h("div", { class: "card stack" },
+    h("h2", {}, s.setup ? "Il reste à relier GoatCounter" : "Statistiques indisponibles"),
+    h("p", {}, s.setup ? "La fonction « statistiques » ou sa clé GOATCOUNTER_TOKEN n'est pas encore installée sur Supabase. La marche à suivre est dans serveur/LISEZ-MOI.md." : s.error),
+    h("p", {}, "En attendant, les chiffres sont visibles sur GoatCounter, avec le compte de l'association."), h("div", {}, open)));
+  const best = s.byDay.reduce((a, d) => (d.count > a.count ? d : a), s.byDay[0]);
+  const today = s.byDay[s.byDay.length - 1];
+  const stat = (n, label) => h("div", { class: "perm-stat" }, h("strong", {}, n), h("span", {}, label));
+  return page(
+    h("div", { class: "perm-stats act-stats" },
+      stat(s.total.toLocaleString("fr-FR"), "visites en " + s.days + " jours"),
+      stat(today.count.toLocaleString("fr-FR"), "aujourd'hui"),
+      stat((s.total / s.days).toLocaleString("fr-FR", { maximumFractionDigits: 1 }), "par jour en moyenne"),
+      stat(best.count ? statDay(best.day) : "–", best.count ? "meilleur jour (" + visits(best.count) + ")" : "meilleur jour")),
+    h("section", { class: "card" }, h("h2", {}, "Visites par jour"),
+      s.total === 0 ? h("p", { class: "muted small" }, "Aucune visite comptée sur cette période.") : statChart(s.byDay),
+      s.total > 0 && h("details", { class: "st-table" }, h("summary", {}, "Voir les chiffres par jour"),
+        h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Jour"), h("th", { scope: "col" }, "Visites"))),
+          h("tbody", {}, [...s.byDay].reverse().map((d) => h("tr", {}, h("td", {}, statDay(d.day, true)), h("td", {}, d.count.toLocaleString("fr-FR")))))))),
+    h("div", { class: "st-grid" },
+      statList("Pages les plus vues", s.pages.map((p) => ({ name: p.path === "/" ? "Accueil" : p.title.split(" | ")[0] || p.path, count: p.count })), "Aucune page vue."),
+      statList("D'où viennent les visites", s.refs.map((r) => ({ name: r.name || "Accès direct ou inconnu", count: r.count })), "Aucune provenance connue."),
+      statList("Pays", s.places.map((p) => ({ name: statCountry(p), count: p.count })), "Aucun pays connu.")),
+    h("p", { class: "muted small" }, "Jours comptés en heure universelle (UTC). ", open));
 }
 </script>
 </body>

@@ -168,6 +168,20 @@ select cron.schedule(
 
 Pour arrêter : `select cron.unschedule('relance-validation');`
 
+## Statistiques du site public (GoatCounter)
+
+L'onglet Administration › Statistiques affiche les visites de `lescurieuses.org`, comptées par GoatCounter (compte `lescurieuses`). La clé reste sur le serveur : la page ne la voit jamais.
+
+1. Sur https://lescurieuses.goatcounter.com, cliquez sur votre adresse en haut, puis **API**. Créez une clé avec le seul droit de lecture des statistiques (« Read statistics ») et copiez-la.
+2. Dans Supabase, ouvrez **Edge Functions › Secrets** et ajoutez `GOATCOUNTER_TOKEN` avec cette clé.
+3. Déployez la fonction **`statistiques`** (`supabase/functions/statistiques/index.ts`) comme à l'étape 3, Option A : `mail.ts` à côté, et `"../_commun/mail.ts"` remplacé par `"./mail.ts"`. Désactivez « Enforce JWT verification » : la fonction vérifie elle-même que la personne est administratrice.
+
+Avec l'outil en ligne de commande :
+
+```
+npx supabase functions deploy statistiques --no-verify-jwt
+```
+
 ## Mot de passe oublié
 
 Le lien « Mot de passe oublié ? » de la page de connexion demande à Supabase d'envoyer un e-mail. Par défaut, Supabase n'écrit **qu'aux adresses de l'équipe du projet** : il faut donc lui indiquer le compte Resend de l'étape 1, une seule fois.
