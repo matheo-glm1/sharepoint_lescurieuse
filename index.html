@@ -15807,7 +15807,8 @@ async function loadStats() {
     let d = null;
     try { d = await res.json(); } catch {}
     const status = res && res.status;
-    out = { error: (d && d.error) || "Le serveur ne répond pas. Réessayez dans un instant.", setup: status === 404 || !!(d && d.setup) };
+    out = { error: (d && d.error) || "Le serveur ne répond pas. Réessayez dans un instant.", // Fonction pas installée : le navigateur bloque la réponse 404 de Supabase, l'erreur arrive sans statut
+      setup: status === 404 || (!status && navigator.onLine) || !!(d && d.setup) };
   } else out = r.data;
   if (days === S.statDays) S.stats = out; // la période a pu changer pendant le chargement
 }
