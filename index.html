@@ -1755,6 +1755,18 @@ applyTheme(preferredTheme());
   .sign-agree input { width: auto; flex-shrink: 0; margin-top: .3rem; }
   .sign-msg { color: var(--danger); font-weight: 500; margin: 0; }
   .sign-msg:empty { display: none; }
+  .sign-paper .sign-line { padding: .2rem .4rem; border-radius: 6px; cursor: pointer; min-height: 1.7em; }
+  .sign-paper .sign-line:hover, .sign-paper .sign-line:focus-visible { background: color-mix(in srgb, var(--violet) 16%, transparent); outline: 1px dashed var(--violet); }
+  .sign-paper .strong { font-weight: 600; }
+  .sign-paper .center { text-align: center; }
+  .sign-paper table { width: 100%; border-collapse: collapse; margin: .5rem 0; table-layout: fixed; }
+  .sign-paper td { border: 1px solid var(--line-2); padding: .2rem; vertical-align: top; }
+  .sign-mark { display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; padding: .1rem .5rem; border: 1px solid var(--violet); border-radius: 99px; font-size: .78rem; font-weight: 500; color: var(--violet); }
+  .sign-mark.on { background: var(--violet); color: var(--violet-mist); }
+  .sign-who { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
+  .sign-who.on { border-color: var(--violet); }
+  .sign-who select { width: 100%; }
+  .sign-todo { color: var(--danger); font-weight: 500; }
   @media (max-width: 760px) { .sign-cols { grid-template-columns: minmax(0, 1fr); } .sign-text { height: 38vh; } }
 </style>
 </head>
@@ -3931,6 +3943,153 @@ create or replace function public.supports_v21() returns boolean language sql im
 grant execute on function public.supports_v21() to authenticated;
 notify pgrst, 'reload schema';
 </script>
+<script type="text/plain" id="sql-v22">-- =====================================================================
+-- Mise à jour v22 : tout le monde peut faire signer un document Word, et choisit où chaque personne signe
+-- Peut être exécutée plusieurs fois sans risque. Nécessite la mise à jour v21.
+--   Les demandes déjà en cours continuent : sans endroit choisi, il est cherché dans le document comme avant.
+-- =====================================================================
+-- Endroits choisis : numéros des paragraphes du document (l'original ne change pas pendant la demande)
+alter table public.signature_request_signers add column if not exists places int[];
+grant select (places) on public.signature_request_signers to authenticated;
+
+create or replace function public.valid_places(p jsonb) returns boolean
+language sql immutable as $$
+  select case when p is null or jsonb_typeof(p) <> 'array' then false
+              when jsonb_array_length(p) not between 1 and 20 then false
+              else (select bool_and(jsonb_typeof(e) = 'number' and e::text ~ '^[0-9]{1,6}$') from jsonb_array_elements(p) e) end;
+$$;
+
+-- Cette personne peut-elle déjà lire ce document ? (mêmes règles que doc_role, pour quelqu'un d'autre que soi)
+create or replace function public.member_can_read(p_email text, p_document uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.members m where m.email = p_email and (m.is_admin or exists (
+      select 1 from (
+        select p.email, p.grade, p.pole_id from public.permissions p where p.document_id = p_document and p.role <> 'none'
+        union all
+        select fp.email, fp.grade, fp.pole_id from public.documents d, lateral public.folder_perms(d.folder_id) fp
+          where d.id = p_document and d.folder_id is not null
+      ) a
+      where a.email = m.email or a.grade = m.grade
+         or a.pole_id in (select mp.pole_id from public.member_poles mp where mp.email = m.email))));
+$$;
+
+-- La personne qui a fait la demande peut toujours la suivre
+create or replace function public.can_see_signature_request(p_request uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.signature_request_signers where request_id = p_request and signer_email = public.my_email())
+      or exists (select 1 from public.signature_requests r where r.id = p_request
+                   and (r.requested_by = public.my_email() or public.doc_role(r.document_id) = 'editor' or public.doc_role(r.signed_document_id) is not null));
+$$;
+
+-- Demander les signatures. p_signers : [{ "email": …, "name": nom affiché, "places": [numéros de paragraphe] }]
+create or replace function public.request_signatures(p_document uuid, p_sha256 text, p_signers jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  src public.documents%rowtype;
+  req uuid;
+  n   int;
+  who text;
+begin
+  perform pg_advisory_xact_lock(hashtext('signatures-' || p_document));
+  select * into src from public.documents where id = p_document and deleted_at is null;
+  if not found or public.doc_role(p_document) is null
+     or (src.folder_id is not null and public.folder_in_trash(src.folder_id)) then
+    raise exception 'Il faut avoir accès à ce document pour le faire signer.' using errcode = 'P0001';
+  end if;
+  if src.name !~* '\.docx$' or exists (select 1 from public.document_signatures where signed_document_id = p_document) then
+    raise exception 'Seul un document Word (.docx) pas encore signé peut être envoyé en signature.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.signature_requests where document_id = p_document and signed_document_id is null) then
+    raise exception 'Ce document est déjà en cours de signature.' using errcode = 'P0001';
+  end if;
+  if p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' or p_signers is null or jsonb_typeof(p_signers) <> 'array' then
+    raise exception 'Demande de signature invalide.' using errcode = 'P0001';
+  end if;
+  n := jsonb_array_length(p_signers);
+  if n not between 1 and 20
+     or n <> (select count(distinct m.email) from jsonb_array_elements(p_signers) x join public.members m on m.email = lower(x ->> 'email'))
+     or n <> (select count(distinct x ->> 'name') from jsonb_array_elements(p_signers) x where length(trim(x ->> 'name')) between 2 and 120) then
+    raise exception 'Choisissez un membre différent pour chaque nom du document.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_signers) x where not public.valid_places(x -> 'places')) then
+    raise exception 'Indiquez où chaque personne doit signer.' using errcode = 'P0001';
+  end if;
+  -- Seule une personne qui peut modifier le document peut l'ouvrir à quelqu'un qui n'y a pas accès
+  if public.doc_role(p_document) <> 'editor' then
+    select string_agg(trim(x ->> 'name'), ', ') into who from jsonb_array_elements(p_signers) x
+      where not public.member_can_read(lower(x ->> 'email'), p_document);
+    if who is not null then
+      raise exception 'Pas d''accès à ce document pour : %. Demandez à une personne qui peut le modifier de le partager d''abord.', who using errcode = 'P0001';
+    end if;
+  end if;
+  insert into public.signature_requests (document_id, source_name, source_sha256, requested_by)
+    values (p_document, src.name, p_sha256, public.my_email()) returning id into req;
+  insert into public.signature_request_signers (request_id, signer_email, slot_name, places)
+    select req, lower(x ->> 'email'), trim(x ->> 'name'), array(select e::int from jsonb_array_elements_text(x -> 'places') e) from jsonb_array_elements(p_signers) x;
+  -- Chaque signataire doit pouvoir lire ce qu'il signe
+  insert into public.permissions (email, document_id, role)
+    select signer_email, p_document, 'viewer' from public.signature_request_signers where request_id = req and not public.member_can_read(signer_email, p_document)
+    on conflict do nothing;
+  perform public.log_activity('signature_demandee', 'document', src.id, src.name, src.folder_id, null);
+  return req;
+end $$;
+
+-- La copie signée est aussi lisible par la personne qui l'a demandée
+create or replace function public.finish_signature_request(p_request uuid, p_name text, p_size bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  me   text := public.my_email();
+  r    public.signature_requests%rowtype;
+  dest uuid;
+  copy_id uuid := gen_random_uuid();
+  path text;
+begin
+  select * into r from public.signature_requests where id = p_request for update;
+  if not found or not exists (select 1 from public.signature_request_signers where request_id = p_request and signer_email = me) then
+    raise exception 'Demande de signature introuvable.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.signature_request_signers where request_id = p_request and signed_at is null) then
+    raise exception 'Tout le monde n''a pas encore signé.' using errcode = 'P0001';
+  end if;
+  if r.signed_document_id is not null then
+    raise exception 'La copie signée existe déjà.' using errcode = 'P0001';
+  end if;
+  if p_name is null or length(p_name) > 250 or p_name !~* '\.docx$' or p_name ~ '[/\\]' or p_size is null or p_size <= 0 then
+    raise exception 'Copie signée invalide.' using errcode = 'P0001';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('chartes-signees'));
+  select id into dest from public.folders
+    where purpose = 'signatures' and not public.folder_in_trash(id) order by created_at limit 1;
+  if dest is null then
+    insert into public.folders (name, parent_id, purpose) values ('Chartes signées', null, 'signatures') returning id into dest;
+    delete from public.permissions where folder_id = dest;
+  end if;
+
+  path := copy_id || '/document-signe.docx';
+  insert into public.documents (id, folder_id, name, storage_path, size_bytes, mime_type, uploaded_by_email)
+  values (copy_id, dest, p_name, path, p_size,
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document', me);
+  insert into public.permissions (email, document_id, role)
+    select signer_email, copy_id, 'viewer' from public.signature_request_signers where request_id = p_request
+    union select r.requested_by, copy_id, 'viewer' where exists (select 1 from public.members where email = r.requested_by)
+    on conflict do nothing;
+  -- Cette ligne fige la copie (verrous de la v20)
+  insert into public.document_signatures (document_id, signed_document_id, source_name, source_sha256, signer_email, signer_name, request_id)
+  values (r.document_id, copy_id, r.source_name, r.source_sha256, me,
+          (select string_agg(slot_name, ', ' order by signed_at) from public.signature_request_signers where request_id = p_request), p_request);
+  update public.signature_requests set signed_document_id = copy_id where id = p_request;
+  return jsonb_build_object('id', copy_id, 'path', path);
+end $$;
+
+revoke all on function public.member_can_read(text, uuid), public.valid_places(jsonb) from public, anon, authenticated;
+
+-- Le site vérifie avec cette fonction que la base est à jour
+create or replace function public.supports_v22() returns boolean language sql immutable as $$ select true $$;
+grant execute on function public.supports_v22() to authenticated;
+notify pgrst, 'reload schema';
+</script>
 
 <script type="text/plain" id="sql-v8">
 -- =====================================================================
@@ -5109,7 +5268,7 @@ async function loadData() {
   const v15 = () => loadV15().catch((e) => { console.warn(e); S.noV15 = true; });
   const v16 = async () => { try { check(await sb.rpc("supports_perm_none")); S.noV16 = false; } catch (e) { S.noV16 = true; } };
   const v17 = () => loadV17().catch((e) => { console.warn(e); S.noV17 = true; S.noV18 = true; S.toRead = []; });
-  const v19 = () => loadV19().then(loadV21).catch((e) => { console.warn(e); S.noV19 = S.noV20 = S.noV21 = true; S.sigs = []; S.mySigs = []; S.sigReqs = []; S.toSign = []; });
+  const v19 = () => loadV19().then(loadV21).catch((e) => { console.warn(e); S.noV19 = S.noV20 = S.noV21 = S.noV22 = true; S.sigs = []; S.mySigs = []; S.sigReqs = []; S.toSign = []; });
 
   await Promise.all([poles(), loadFolderDocs(), names(), recentAll(), admin(), chain(), v15(), v16(), v17(), v19(), loadEditing()]);
 }
@@ -10631,9 +10790,9 @@ function header() {
 
 // Scripts de mise à jour, dans l'ordre (chacun peut être relancé sans risque)
 function updateSql() {
-  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17", "sql-v18", "sql-v19", "sql-v20", "sql-v21"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
+  return ["sql-v2", "sql-v3", "sql-v4", "sql-v5", "sql-v8", "sql-v9", "sql-v10", "sql-v11", "sql-v12", "sql-v13", "sql-v14", "sql-v15", "sql-v16", "sql-v17", "sql-v18", "sql-v19", "sql-v20", "sql-v21", "sql-v22"].map((id) => document.getElementById(id).textContent.trim()).join("\n\n");
 }
-function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17 || S.noV18 || S.noV19 || S.noV20 || S.noV21; }
+function needsUpdate() { return S.needsMigration || S.noPoles || S.noV8 || S.noV9 || S.noV12 || S.noV14 || S.noV15 || S.noV16 || S.noV17 || S.noV18 || S.noV19 || S.noV20 || S.noV21 || S.noV22; }
 
 // Encadré affiché à l'admin tant que la base n'est pas à jour (sous-dossiers, grades, pôles)
 function migrationBanner() {
@@ -10647,7 +10806,8 @@ function migrationBanner() {
         : S.noV17 ? "Mise à jour de la base disponible : réunions, suivi des écoles, tâches enrichies et « Lu et compris »"
         : S.noV18 ? "Mise à jour de la base disponible : tâches rangées par pôle"
         : S.noV19 || S.noV20 ? "Mise à jour de la base disponible : signature des chartes"
-        : "Mise à jour de la base disponible : signature d'un document par plusieurs personnes")),
+        : S.noV21 ? "Mise à jour de la base disponible : signature d'un document par plusieurs personnes"
+        : "Mise à jour de la base disponible : choisir qui signe un document, et à quel endroit")),
     h("span", { class: "small" },
       "Copiez ce script, collez-le dans Supabase › SQL Editor, cliquez sur Run, puis rechargez cette page (Ctrl+F5). " +
       "Vos dossiers et documents actuels sont conservés."),
@@ -10822,7 +10982,7 @@ function docsView() {
           h("div", { class: "file-name" },
             h("span", { class: "file-title" }, d.pinned_at && v12() && h("span", { class: "pin-mark", title: "Épinglé pour toute l'équipe" }, icon("pin")),
               h("button", { class: "link", title: "Aperçu", onclick: () => openPreview(d, list) }, d.name)),
-            (d.status || d.due_date || canSign(d) || signatureOf(d) || requestOf(d) || (canRequest(d) && toSignFolder(d)) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), askSignButton(d), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
+            (d.status || d.due_date || canSign(d) || signatureOf(d) || requestOf(d) || canAskInList(d) || (d.tags || []).length > 0) && h("span", { class: "file-badges" }, signButton(d, "small sign-btn"), askSignButton(d), signedBadge(d), statusBadge(d), v12() && dueBadge(d.due_date, docDone(d)), tagChips(d)),
             d.snippet && h("span", { class: "snippet" }, "… " + d.snippet.trim() + " …"),
             withLocation && h("button", { class: "link loc", title: "Ouvrir le dossier", onclick: () => openFolder(d.folder_id || null) },
               "Dans : " + (d.folder_id && folderById(d.folder_id) ? folderPath(d.folder_id) : "Accueil")),
@@ -10846,7 +11006,6 @@ function docsView() {
             S.share = { kind: "document", id: d.id, name: d.name, folderId: d.folder_id };
             render();
           } }, icon("share")),
-          askSignIcon(d),
           canPin("document", d) && pinButton("document", d),
           favButton("document", d),
           v9() && h("button", { class: "icon", title: "Commentaires, statut, échéance et validation", "aria-label": "Détails de " + d.name, onclick: () => openDetails(d) }, icon("comment")),
@@ -15250,16 +15409,17 @@ async function pvAuto(buf, d) {
 // ====================================================================
 // Faire signer un document par plusieurs personnes (statuts, procès-verbal…)
 // ====================================================================
-// Les signataires sont lus dans le Word. Chacun signe le même original, qui ne change pas : la base garde les signatures.
+// Quelqu'un choisit les signataires et l'endroit où chacun signe (proposés d'après le Word). Chacun signe le même original, qui ne change pas : la base garde les signatures.
 // À la dernière signature, une seule copie portant toutes les signatures est créée et rangée avec les chartes signées.
 async function loadV21() {
   S.sigReqs = []; S.toSign = [];
   const probe = await S.sb.rpc("supports_v21");
   S.noV21 = S.noV20 !== false || !!probe.error;
+  S.noV22 = S.noV21 || !!(await S.sb.rpc("supports_v22")).error;
   if (S.noV21) return;
   const [reqs, signers] = await Promise.all([
     S.sb.from("signature_requests").select("*").order("created_at", { ascending: false }),
-    S.sb.from("signature_request_signers").select("request_id, signer_email, slot_name, signed_at"),
+    S.sb.from("signature_request_signers").select("request_id, signer_email, slot_name, signed_at" + (S.noV22 ? "" : ", places")),
   ]);
   if (reqs.error || signers.error) return;
   S.sigReqs = (reqs.data || []).map((r) => ({ ...r, signers: (signers.data || []).filter((x) => x.request_id === r.id) }));
@@ -15273,9 +15433,9 @@ const awaitsMe = (r) => !r.signed_document_id && !!inRequest(r) && !inRequest(r)
 const toFinish = (r) => !r.signed_document_id && !!inRequest(r) && r.signers.every((x) => x.signed_at);
 // La demande de signatures en cours sur ce document
 function requestOf(d) { return (S.sigReqs || []).find((r) => r.document_id === d.id && !r.signed_document_id) || null; }
+// Toute personne qui voit un document Word peut le faire signer (les chartes ont leur propre bouton)
 function canRequest(d) {
-  return S.noV21 === false && extOf(d.name) === "docx" && !/charte/i.test(d.name) && !isSignedCopy(d) && !requestOf(d)
-    && (S.me.is_admin || docRole(d) === "editor");
+  return S.noV22 === false && extOf(d.name) === "docx" && !/charte/i.test(d.name) && !isSignedCopy(d) && !requestOf(d);
 }
 function requestButton(d, cls, before) {
   const r = requestOf(d), go = (f) => () => { if (before) before(); f(); };
@@ -15289,13 +15449,12 @@ function requestTools(d, before) {
   if (r) return h("button", { class: "small", onclick: () => { before(); openRequestState(d, r); } }, icon("sign"), "Signatures " + signedCount(r));
   return canRequest(d) && h("button", { class: "small", title: "Demander à plusieurs personnes de signer ce document", onclick: () => { before(); openRequest(d); } }, icon("sign"), "Faire signer");
 }
-// Dans la liste : un bouton en toutes lettres dans un dossier « … à signer », une simple icône ailleurs
+// Dans la liste, « Faire signer » n'est proposé que dans un dossier « … à signer », à qui peut modifier le document.
+// Ailleurs, il se trouve dans l'aperçu : rien n'apparaît sur un document tant que personne n'a demandé de signature.
 function toSignFolder(d) { const f = d.folder_id && folderById(d.folder_id); return !!f && /à signer/i.test(f.name.normalize("NFC")); }
+function canAskInList(d) { return canRequest(d) && toSignFolder(d) && docRole(d) === "editor"; }
 function askSignButton(d) {
-  return canRequest(d) && toSignFolder(d) && h("button", { class: "small sign-btn", title: "Choisir les personnes qui doivent signer ce document", onclick: () => openRequest(d) }, icon("sign"), "Faire signer");
-}
-function askSignIcon(d) {
-  return canRequest(d) && !toSignFolder(d) && h("button", { class: "icon", title: "Faire signer par plusieurs personnes", "aria-label": "Faire signer " + d.name, onclick: () => openRequest(d) }, icon("sign"));
+  return canAskInList(d) && h("button", { class: "small sign-btn", title: "Choisir qui doit signer ce document, et où", onclick: () => openRequest(d) }, icon("sign"), "Faire signer");
 }
 const signedCount = (r) => r.signers.filter((x) => x.signed_at).length + "/" + r.signers.length;
 function requestBadge(d) {
@@ -15307,12 +15466,11 @@ function requestBadge(d) {
 // « Guillemin Mathéo » et « Mathéo GUILLEMIN » désignent la même personne
 const nameKey = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(Boolean).sort().join(" ");
 const isFullName = (s) => /^\p{Lu}[\p{L}'’-]*(\s+\p{Lu}[\p{L}'’-]*){1,4}$/u.test(s);
-// Deux présentations : un tableau (« Nom, prénom : … » puis « Signature : » dans la même colonne),
-// ou des noms, un par ligne, sous un titre « Signatures »
+// Trois présentations : un tableau (« Nom, prénom : … » puis « Signature : » dans la même colonne),
+// une feuille de présence (colonnes « Nom » et « Signature »), ou des noms, un par ligne, sous un titre « Signatures »
 function signatureSlots(xml) {
   const kids = (n, name) => [...n.childNodes].filter((x) => x.localName === name && x.namespaceURI === W_NS);
   const clean = (p) => wText(p).normalize("NFC").replace(/\s+/g, " ").trim(), slots = [];
-  const inTable = (p) => { for (let n = p.parentNode; n; n = n.parentNode) if (n.localName === "tbl") return true; return false; };
   for (const tbl of xml.getElementsByTagNameNS(W_NS, "tbl")) {
     const names = {};
     for (const tr of kids(tbl, "tr")) kids(tr, "tc").forEach((tc, col) => kids(tc, "p").forEach((p) => {
@@ -15320,17 +15478,24 @@ function signatureSlots(xml) {
       if (m && isFullName(m[1])) names[col] = m[1];
       else if (/^Signature\s*:/i.test(t) && names[col]) { slots.push({ name: names[col], p, cell: true }); delete names[col]; }
     }));
+    const [head, ...lines] = kids(tbl, "tr").map((tr) => kids(tr, "tc").map((tc) => kids(tc, "p")));
+    const col = (re) => (head || []).findIndex((ps) => re.test(ps.map(clean).join(" ").trim())), who = col(/^noms?\b[^:]*$/i), where = col(/^signatures?$/i);
+    if (who >= 0 && where >= 0) for (const cells of lines) {
+      const name = cells[who] ? cells[who].map(clean).join(" ").trim() : "";
+      if (isFullName(name) && cells[where] && cells[where][0]) slots.push({ name, p: cells[where][0], cell: true });
+    }
   }
   let under = false;
   for (const p of xml.getElementsByTagNameNS(W_NS, "p")) {
     if (inTable(p)) continue;
     const t = clean(p);
-    if (/^signatures?$/i.test(t)) { under = true; continue; }
+    if (/^(signatures?|certifiée? .{0,20}exacte? par .{2,40} ?:)$/i.test(t)) { under = true; continue; }
     const name = t.replace(/^[^:]{2,60}:\s*/, "");
     if (under && isFullName(name)) slots.push({ name, p });
   }
   return slots;
 }
+const inTable = (p) => { for (let n = p.parentNode; n; n = n.parentNode) if (n.localName === "tbl") return true; return false; };
 // Une entrée par personne : une même signature remplit tous ses emplacements
 function slotPeople(slots) {
   const by = new Map();
@@ -15345,21 +15510,34 @@ async function readOriginal(d) {
 }
 
 // ----- La copie finale -----
-// signs : [{ slot_name, signer_email, signed_at, png: { bytes, w, h } }]
+// Largeur utile de la case du tableau, en unités Word (null si elle n'est pas indiquée)
+function cellWidth(p) {
+  let tc = p.parentNode;
+  while (tc && tc.localName !== "tc") tc = tc.parentNode;
+  const w = tc && tc.getElementsByTagNameNS(W_NS, "tcW")[0];
+  const n = w && w.getAttributeNS(W_NS, "type") === "dxa" ? Number(w.getAttributeNS(W_NS, "w")) : 0;
+  return n > 500 ? (n - 230) * 635 : null;
+}
+// signs : [{ slot_name, signer_email, signed_at, places, png: { bytes, w, h } }]
 async function signShared(buf, signs, source, sha) {
-  const { zip, xml } = await openCharter(buf), slots = signatureSlots(xml);
+  const { zip, xml } = await openCharter(buf), slots = signatureSlots(xml), paras = [...xml.getElementsByTagNameNS(W_NS, "p")];
   for (const [i, s] of signs.entries()) {
-    const mine = slots.filter((x) => nameKey(x.name) === nameKey(s.slot_name));
-    if (!mine.length) throw new Error("L'emplacement de signature de " + s.slot_name + " est introuvable.");
+    const mine = s.places && s.places.length ? s.places.map((n) => ({ p: paras[n], cell: paras[n] && inTable(paras[n]) }))
+      : slots.filter((x) => nameKey(x.name) === nameKey(s.slot_name));
+    if (!mine.length || mine.some((x) => !x.p)) throw new Error("L'emplacement de signature de " + s.slot_name + " est introuvable.");
     const rid = "rIdSignataire" + (i + 1), size = signatureSize(s.png);
     await addPicture(zip, rid, "signataire-" + (i + 1), s.png.bytes);
     mine.forEach((x, k) => {
-      const run = (child) => { const r = wEl(xml, "r"); r.append(child); x.p.append(r); };
-      if (x.cell) { // les lignes vides réservées à la signature laissent la place à l'image
-        [...x.p.getElementsByTagNameNS(W_NS, "br")].forEach((b) => b.remove());
-        run(wEl(xml, "br"));
-      } else run(textNode(xml, "\u00a0\u00a0\u00a0"));
-      run(signatureDrawing(xml, { rid, ...size }, 9100 + i * 20 + k));
+      const run = (child) => { const r = wEl(xml, "r"); r.append(child); x.p.append(r); }, text = wText(x.p).trim();
+      let { cx, cy } = size;
+      if (x.cell) {
+        // les lignes vides réservées à la signature laissent la place à l'image
+        if (/^Signature\s*:/i.test(text)) [...x.p.getElementsByTagNameNS(W_NS, "br")].forEach((b) => b.remove());
+        if (text) run(wEl(xml, "br"));
+        const room = cellWidth(x.p); // l'image ne dépasse pas de sa colonne
+        if (room && cx > room) { cy = Math.round(cy * room / cx); cx = room; }
+      } else if (text) run(textNode(xml, "\u00a0\u00a0\u00a0"));
+      run(signatureDrawing(xml, { rid, cx, cy }, 9100 + i * 20 + k));
     });
   }
   signs.forEach((s, i) => addProof(xml, "Signé électroniquement par " + s.slot_name + " (" + s.signer_email + ") le " + whenFr(s.signed_at) + "." +
@@ -15376,7 +15554,7 @@ function toBase64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 81
 async function finishRequest(d, buf, sha, r) {
   if (sha !== r.source_sha256) throw new Error("Le document a changé depuis la demande : il faut annuler la demande et la refaire.");
   const rows = check(await S.sb.rpc("request_images", { p_request: r.id }));
-  const blob = await signShared(buf, rows.map((x) => ({ ...x, png: pngFromBase64(x.image) })), r.source_name, sha);
+  const blob = await signShared(buf, rows.map((x) => ({ ...x, places: (r.signers.find((y) => y.signer_email === x.signer_email) || {}).places, png: pngFromBase64(x.image) })), r.source_name, sha);
   const name = sharedName(d.name);
   const res = check(await S.sb.rpc("finish_signature_request", { p_request: r.id, p_name: name, p_size: blob.size }));
   const up = await S.sb.storage.from("documents").upload(res.path, blob, { contentType: DOCX_MIME });
@@ -15415,39 +15593,95 @@ function requestDialog(d, title, body) {
   document.body.append(overlay);
   return overlay;
 }
+// Le document, ligne par ligne : cliquer sur une ligne (ou une case de tableau) y place une signature.
+// Les numéros sont ceux des paragraphes du Word ; onPick(numéro) est appelé à chaque clic.
+function signPaper(xml, paras, onPick) {
+  const lines = new Map(), num = new Map(paras.map((p, i) => [p, i]));
+  const line = (p) => {
+    const i = num.get(p), text = wText(p), pPr = [...p.childNodes].find((n) => n.localName === "pPr");
+    const val = (name) => { const e = pPr && pPr.getElementsByTagNameNS(W_NS, name)[0]; return e ? e.getAttributeNS(W_NS, "val") || "" : ""; };
+    const runs = [...p.getElementsByTagNameNS(W_NS, "r")].filter((r) => wText(r).trim());
+    const strong = /^(title|titre|heading)/i.test(val("pStyle")) || (runs.length > 0 && runs.every((r) => r.getElementsByTagNameNS(W_NS, "b").length));
+    const el = h("div", { class: "sign-line" + (strong ? " strong" : "") + (val("jc") === "center" || /^(title|titre)$/i.test(val("pStyle")) ? " center" : ""), role: "button", tabIndex: 0,
+      "aria-label": "Placer la signature ici : " + (text.trim() || "ligne vide"), onclick: () => onPick(i),
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(i); } } }, text || "\u00a0");
+    lines.set(i, el);
+    return el;
+  };
+  const kids = (n, name) => [...n.childNodes].filter((x) => x.localName === name);
+  const blocks = (node) => [...node.childNodes].flatMap((n) => n.localName === "p" ? [line(n)]
+    : n.localName === "tbl" ? [h("table", {}, h("tbody", {}, kids(n, "tr").map((tr) => h("tr", {}, kids(tr, "tc").map((tc) => h("td", {}, blocks(tc)))))))]
+    : n.localName === "sdt" ? kids(n, "sdtContent").flatMap(blocks) : []);
+  return { el: h("div", { class: "sign-text sign-paper", role: "group", "aria-label": "Document", lang: "fr" }, blocks(xml.getElementsByTagNameNS(W_NS, "body")[0])), lines };
+}
 async function openRequest(d) {
-  const body = h("div", { class: "stack" }, h("p", { class: "muted" }, "Recherche des signataires dans le document…"));
-  requestDialog(d, "Faire signer", body);
+  const body = h("div", { class: "stack" }, h("p", { class: "muted" }, "Ouverture du document…"));
+  const overlay = requestDialog(d, "Faire signer", body);
   try {
-    const { buf, sha } = await readOriginal(d);
-    const people = slotPeople(signatureSlots((await openCharter(buf)).xml));
-    if (!people.length) throw new Error("aucun emplacement de signature trouvé. Le document doit contenir un titre « Signatures » suivi des noms, ou un tableau avec « Nom, prénom : » et « Signature : ».");
+    const { buf, sha } = await readOriginal(d), { xml } = await openCharter(buf);
+    if (!overlay.isConnected) return;
+    const paras = [...xml.getElementsByTagNameNS(W_NS, "p")], slots = signatureSlots(xml);
     const emails = [...new Set([S.me.email, ...(S.members || []).map((m) => m.email), ...Object.keys(S.names || {})])];
-    const selects = people.map((p, i) => {
-      const guess = emails.find((e) => nameKey(personName(e)) === nameKey(p.name)) || "";
-      const s = h("select", { id: "sign-who" + i }, h("option", { value: "" }, "Choisir un membre…"),
-        emails.map((e) => h("option", { value: e }, personName(e) + " (" + e + ")")));
-      s.value = guess;
-      return s;
+    // Les noms et emplacements trouvés dans le document sont proposés d'avance ; tout peut être changé
+    const rows = slotPeople(slots).map((p) => ({ name: p.name, email: emails.find((e) => nameKey(personName(e)) === nameKey(p.name)) || "",
+      places: slots.filter((x) => nameKey(x.name) === nameKey(p.name)).map((x) => paras.indexOf(x.p)) }));
+    const found = rows.length;
+    if (!found) rows.push({ name: "", email: "", places: [] });
+    let active = rows.find((r) => !r.places.length) || rows[0];
+    const label = (r) => r.name || (r.email ? personName(r.email) : "Personne " + (rows.indexOf(r) + 1));
+    const msg = h("p", { class: "small sign-msg", role: "alert" }), list = h("div", { class: "stack" }), hint = h("p", { class: "small", role: "status" });
+    const paper = signPaper(xml, paras, (i) => {
+      if (!active) return;
+      const k = active.places.indexOf(i);
+      if (k >= 0) active.places.splice(k, 1);
+      else if (active.places.length < 20) active.places.push(i);
+      msg.textContent = ""; refresh();
     });
-    const msg = h("p", { class: "small sign-msg", role: "alert" });
+    const refresh = () => {
+      hint.textContent = active ? "Cliquez dans le document à l'endroit où « " + label(active) + " » doit signer. Cliquez à nouveau pour retirer." : "Ajoutez une personne pour commencer.";
+      paper.el.querySelectorAll(".sign-mark").forEach((m) => m.remove());
+      for (const r of rows) for (const i of r.places) { const l = paper.lines.get(i); if (l) l.append(h("span", { class: "sign-mark" + (r === active ? " on" : "") }, icon("sign"), label(r))); }
+      list.replaceChildren(...rows.map((r, i) => {
+        const pick = h("select", { id: "sign-who" + i, onchange: (e) => { r.email = e.target.value; active = r; refresh(); } }, h("option", { value: "" }, "Choisir un membre…"),
+          emails.map((e) => h("option", { value: e }, personName(e) + " (" + e + ")")));
+        pick.value = r.email;
+        return h("div", { class: "sign-who" + (r === active ? " on" : "") },
+          h("div", { class: "row" }, h("label", { class: "grow", htmlFor: "sign-who" + i }, r.name || "Personne " + (i + 1)),
+            h("button", { type: "button", class: "icon", title: "Retirer cette personne", "aria-label": "Retirer " + label(r), onclick: () => { rows.splice(i, 1); if (active === r) active = rows[0] || null; refresh(); } }, "✕")),
+          pick,
+          h("div", { class: "row" }, h("span", { class: "small grow " + (r.places.length ? "muted" : "sign-todo") }, r.places.length ? "Signe à " + plural(r.places.length, "endroit") : "Endroit à choisir"),
+            h("button", { type: "button", class: "small", "aria-pressed": String(r === active), onclick: () => {
+              active = r; refresh();
+              const l = paper.lines.get(r.places[0]); if (l) l.scrollIntoView({ block: "center" });
+            } }, r.places.length ? "Changer l'endroit" : "Choisir l'endroit")));
+      }));
+    };
     const ok = h("button", { type: "submit", class: "primary" }, icon("sign"), "Demander les signatures");
-    body.replaceChildren(h("form", { class: "stack", noValidate: true, onsubmit: async (e) => {
+    const form = h("form", { class: "sign-side stack", noValidate: true, onsubmit: async (e) => {
       e.preventDefault();
-      const chosen = selects.map((s) => s.value);
-      if (chosen.some((x) => !x)) { msg.textContent = "Choisissez un membre pour chaque nom. Une personne absente de la liste doit d'abord être invitée sur le site."; return; }
-      if (new Set(chosen).size < chosen.length) { msg.textContent = "Choisissez un membre différent pour chaque nom."; return; }
+      const stop = (r, text) => { if (r) active = r; refresh(); msg.textContent = text; };
+      const noWho = rows.find((r) => !r.email), noPlace = rows.find((r) => !r.places.length);
+      if (!rows.length) return stop(null, "Ajoutez au moins une personne.");
+      if (noWho) return stop(noWho, "Choisissez un membre pour chaque personne, ou retirez-la avec ✕. Une personne absente de la liste doit d'abord être invitée sur le site.");
+      if (new Set(rows.map((r) => r.email)).size < rows.length) return stop(null, "Choisissez un membre différent à chaque fois.");
+      if (noPlace) return stop(noPlace, "Cliquez dans le document à l'endroit où « " + label(noPlace) + " » doit signer.");
       ok.disabled = true;
-      const r = await S.sb.rpc("request_signatures", { p_document: d.id, p_sha256: sha, p_signers: people.map((p, i) => ({ email: chosen[i], name: p.name })) });
+      const r = await S.sb.rpc("request_signatures", { p_document: d.id, p_sha256: sha, p_signers: rows.map((x) => ({ email: x.email, name: label(x), places: x.places })) });
       if (r.error) { ok.disabled = false; msg.textContent = r.error.message; return; }
       await reload();
       const req = requestOf(d);
       if (req) openRequestState(d, req); else closeSign();
     } },
-      h("p", { class: "small" }, "Noms trouvés dans le document. Vérifiez le compte de chaque personne :"),
-      people.map((p, i) => h("div", { class: "sign-field" }, h("label", { htmlFor: "sign-who" + i }, p.name + (p.count > 1 ? " (" + p.count + " emplacements)" : "")), selects[i])),
-      h("p", { class: "small muted" }, "Chaque signataire pourra lire ce document. Ne le modifiez plus ensuite : tout le monde doit signer la même version."),
-      msg, h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "ghost", onclick: closeSign }, "Annuler"), ok)));
+      h("p", { class: "small muted" }, found ? "Ces personnes ont été trouvées dans le document. Vérifiez leur compte, retirez ou ajoutez quelqu'un si besoin." : "Aucun emplacement prévu n'a été trouvé : choisissez qui signe, puis où."),
+      list,
+      h("div", {}, h("button", { type: "button", class: "small", onclick: () => { active = { name: "", email: "", places: [] }; rows.push(active); msg.textContent = ""; refresh(); list.lastElementChild.querySelector("select").focus(); } }, icon("plus"), "Ajouter une personne")),
+      h("p", { class: "small muted" }, "« Signer » apparaîtra seulement pour ces personnes. Ne modifiez plus le document ensuite : tout le monde doit signer la même version."),
+      msg, h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "ghost", onclick: closeSign }, "Annuler"), ok));
+    overlay.firstElementChild.classList.add("sign-dialog");
+    body.replaceChildren(hint, h("div", { class: "sign-cols" }, paper.el, form));
+    refresh();
+    const first = rows.flatMap((r) => r.places)[0], l = paper.lines.get(first);
+    if (l) paper.el.scrollTop = Math.max(0, l.offsetTop - paper.el.offsetTop - 80);
   } catch (e) {
     body.replaceChildren(h("p", { class: "error" }, "Impossible de préparer la signature : " + (e.message || e)));
   }
