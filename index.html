@@ -5450,7 +5450,7 @@ async function signalEditing(docId, first) {
 function startEdit(d) {
   if (isSignedCopy(d)) { S.error = "Cette charte est signée : elle ne peut plus être modifiée."; return updateToasts(); }
   const req = requestOf(d);
-  if (req && req.signers.some((x) => x.signed_at)) { S.error = "Des personnes ont déjà signé ce document : annulez la demande de signatures avant de le modifier."; return updateToasts(); }
+  if (req) { S.error = SIGNING_LOCK; return updateToasts(); }
   const kind = editorKind(d);
   return kind ? openSimpleEditor(d, kind) : startLocalEdit(d);
 }
@@ -9279,6 +9279,7 @@ function newStoragePath(doc) { return doc.id + "/" + Date.now().toString(36) + "
 
 // Remplacer le contenu : le nouveau fichier est envoyé à côté de l'ancien, que la base garde comme version
 async function replaceDocContent(doc, file) {
+  await keepSigned(doc, async () => file);
   const type = file.type || doc.mime_type || undefined;
   const now = new Date().toISOString();
   if (v8()) {
@@ -9473,6 +9474,7 @@ async function restoreVersion(doc, v) {
     message: "La version du " + new Date(v.saved_at || v.replaced_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) +
       " redevient la version actuelle de « " + doc.name + " ». La version actuelle n'est pas perdue : elle rejoint l'historique." })) return;
   run("Restauration de la version…", async () => {
+    await keepSigned(doc, async () => check(await S.sb.storage.from("documents").download(v.storage_path)));
     const path = newStoragePath(doc);
     const cp = await S.sb.storage.from("documents").copy(v.storage_path, path);
     if (cp.error) {
@@ -15433,6 +15435,14 @@ const inRequest = (r) => r.signers.find((x) => x.signer_email === S.me.email);
 const awaitsMe = (r) => !r.signed_document_id && !!inRequest(r) && !inRequest(r).signed_at;
 // Tout le monde a signé, mais la copie finale n'a pas pu être créée (connexion coupée…)
 const toFinish = (r) => !r.signed_document_id && !!inRequest(r) && r.signers.every((x) => x.signed_at);
+const SIGNING_LOCK = "Ce document est en cours de signature : annulez la demande de signatures avant de le modifier.";
+// Tout le monde doit signer le même fichier : tant que la demande est en cours, seul ce fichier-là peut être (re)mis en place.
+// La base est relue, car la demande a pu être faite après l'ouverture de la page. getBlob() donne le nouveau contenu.
+async function keepSigned(d, getBlob) {
+  if (S.noV21 !== false) return;
+  const [r] = check(await S.sb.from("signature_requests").select("source_sha256").eq("document_id", d.id).is("signed_document_id", null).limit(1));
+  if (r && await sha256(await (await getBlob()).arrayBuffer()) !== r.source_sha256) throw new Error(SIGNING_LOCK);
+}
 // La demande de signatures en cours sur ce document
 function requestOf(d) { return (S.sigReqs || []).find((r) => r.document_id === d.id && !r.signed_document_id) || null; }
 // Toute personne qui voit un document Word peut le faire signer (les chartes ont leur propre bouton)
